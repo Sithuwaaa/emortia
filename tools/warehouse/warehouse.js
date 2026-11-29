@@ -1757,6 +1757,66 @@ function impParse(text){
   row.push(cur); rows.push(row);
   return rows.filter(r=>r.some(c=>String(c).trim()!==''));
 }
+/* AN .XLSX IS A FILE HE ALREADY HAS, so it should not need turning
+   into a paste first. tools/_lib/xlsx.js reads one with nothing
+   shipped to do it; everything below here - impPlan, the counts-row
+   skip, the refusal on a column nobody recognises - works on a grid
+   and does not care where the grid came from.
+
+   HIS OUTBOUND SHEET IS 5,825 ROWS OF WHICH 4,982 ARE BLANK - padding
+   formatted down to row 5860 - so the same empty-row filter the paste
+   path has runs here too. Without it the import would offer to file
+   five thousand notes with nothing in them. */
+/* typing replaces a loaded workbook: the grid, the book and the
+   sheet name all go, or the preview would keep naming a sheet that
+   is no longer what it is reading. */
+function impTyped(st,v){ st.grid=null; st.book=null; st.sheetName=''; st.text=v; }
+const impTrim=rows=>rows.filter(r=>r.some(c=>String(c==null?'':c).trim()!==''));
+/* The sheet to read: the one whose header row this recognises, which
+   is the right answer for a workbook with a data sheet and a notes
+   sheet beside it. Falls back to the first, and says which it took. */
+function impPickSheet(book){
+  const score=s=>{ const h=(s.rows[0]||[]).map(impField).filter(Boolean).length; return h; };
+  let best=book.sheets[0], n=score(book.sheets[0]);
+  for(const s of book.sheets.slice(1)){ const k=score(s); if(k>n){ best=s; n=k; } }
+  return best;
+}
+/* WHAT THE FILE IS, not what it is called. Keying on ".xlsx" meant a
+   workbook saved with any other extension - or handed over by
+   something that did not set a name - was decoded as text, and a zip
+   read as text produces a page of mojibake that the importer then
+   reports as three unrecognised columns. Every zip starts PK\x03\x04,
+   so the file says what it is and the name is not asked. */
+async function impFile(el,into,msgSel,textSel,rescan){
+  const f=el.files&&el.files[0]; if(!f) return;
+  const msg=$(msgSel);
+  try{
+    const buf=await f.arrayBuffer();
+    const sig=new Uint8Array(buf,0,Math.min(4,buf.byteLength));
+    const zip=sig.length===4&&sig[0]===0x50&&sig[1]===0x4B&&sig[2]===0x03&&sig[3]===0x04;
+    if(zip){
+      if(msg) msg.textContent='Reading '+(f.name||'the workbook')+'…';
+      await impLoadBook(buf,into,rescan);
+      const t=$(textSel); if(t) t.value='';
+      return;
+    }
+    impTyped(into,new TextDecoder().decode(buf));
+    const t=$(textSel); if(t) t.value=into.text;
+    rescan();
+  }catch(e){ if(msg) msg.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }
+}
+async function impLoadBook(buf,into,rescan){
+  const book=await xlsxRead(buf);
+  const sheet=impPickSheet(book);
+  into.book=book; into.sheetName=sheet.name;
+  into.grid=impTrim(sheet.rows);
+  into.text='';
+  rescan();
+}
+function impUseSheet(name,into,rescan){
+  const s=into.book&&into.book.sheets.find(x=>x.name===name); if(!s) return;
+  into.sheetName=name; into.grid=impTrim(s.rows); rescan();
+}
 /* A header row is one where enough cells name a field we know. Otherwise
    the first line is data and the columns go in form order. */
 const IMP_ORDER=['code','name','cat','uom','qty','sn','loc','remarks'];
@@ -1852,9 +1912,9 @@ function impOutPayload(grp){
       is_new:!!(r.code&&!MC.has(r.code)), read_start:null, read_end:null,
       remarks:r.remarks||''}))};
 }
-function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false}; drawImportOut(); }
+function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false,grid:null,book:null,sheetName:''}; drawImportOut(); }
 function impoScan(){
-  const rows=impParse(IMPO.text);
+  const rows=IMPO.grid||impParse(IMPO.text);
   IMPO.plan=impPlan(rows);
   IMPO.rows=IMPO.plan?impRows(IMPO.plan):[];
   IMPO.groups=impOutGroups(IMPO.rows);
@@ -1863,6 +1923,7 @@ function impoScan(){
   const noSite=IMPO.groups.filter(g=>!g.site).length;
   const noDate=IMPO.groups.filter(g=>!g.date).length;
   m.innerHTML='<b>'+IMPO.rows.length+'</b> row'+(IMPO.rows.length===1?'':'s')
+    +(IMPO.sheetName?' from sheet <b>'+esc(IMPO.sheetName)+'</b>'+impSheetPicker(IMPO,'impoScan'):'')
     +' · <b>'+IMPO.groups.length+'</b> note'+(IMPO.groups.length===1?'':'s')
     +' <span style="color:var(--dim)">(one per site, date and project)</span>'
     +' · columns read: '+esc(IMPO.plan.map.filter(Boolean).join(', '))
@@ -1881,8 +1942,8 @@ function impoCount(){ const b=$('#esav'); if(!b) return;
     :IMPO.groups.length?('File '+IMPO.groups.length+' note'+(IMPO.groups.length===1?'':'s')):'File notes'; }
 function drawImportOut(){
   const html='<div class="f"><label>Paste the Outbound sheet</label>'
-    +'<textarea class="in" id="impoText" rows="7" placeholder="Select the cells in Excel, copy, and paste here." oninput="IMPO.text=this.value;impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
-    +'<small>or choose a .csv / .txt file <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="impoRead(this)" style="margin-left:6px"></small></div>'
+    +'<textarea class="in" id="impoText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMPO,this.value);impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
+    +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impoRead(this)" style="margin-left:6px"></small></div>'
     +'<p class="esub" id="impoMsg" style="margin:12px 0 0"></p>'
     +'<div id="impoLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
   sheet({ title:'Bring an outbound sheet in', save:'File notes',
@@ -1890,13 +1951,7 @@ function drawImportOut(){
     html:html, onSave:impoApply });
   setTimeout(function(){ const t=$('#impoText'); if(t) t.focus(); },30);
 }
-function impoRead(el){
-  const f=el.files&&el.files[0]; if(!f) return;
-  if(/\.xlsx$/i.test(f.name)){ $('#impoMsg').textContent='An .xlsx cannot be read here. Open it, select the rows and paste them above, or save it as CSV.'; return; }
-  const r=new FileReader();
-  r.onload=()=>{ IMPO.text=String(r.result||''); const t=$('#impoText'); if(t) t.value=IMPO.text; impoScan(); };
-  r.readAsText(f);
-}
+async function impoRead(el){ return impFile(el,IMPO,'#impoMsg','#impoText',impoScan); }
 async function impoApply(){
   if(!IMPO||!IMPO.groups.length) throw new Error('Nothing to file yet - paste some rows first.');
   if(IMPO.plan&&IMPO.plan.ignored.length)
@@ -1929,21 +1984,12 @@ async function impoApply(){
 let IMP=null;
 function openImport(){
   if(!nIn){ toast('Open an inbound note first.'); return; }
-  IMP={ text:'', plan:null, rows:[] };
+  IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'' };
   drawImport();
 }
-function impRead(el){
-  const f=el.files&&el.files[0]; if(!f) return;
-  if(/\.xlsx$/i.test(f.name)){
-    $('#impMsg').textContent='An .xlsx cannot be read here. Open it, select the rows and paste them above, or save it as CSV.';
-    return;
-  }
-  const r=new FileReader();
-  r.onload=()=>{ IMP.text=String(r.result||''); const t=$('#impText'); if(t) t.value=IMP.text; impScan(); };
-  r.readAsText(f);
-}
+async function impRead(el){ return impFile(el,IMP,'#impMsg','#impText',impScan); }
 function impScan(){
-  const rows=impParse(IMP.text);
+  const rows=IMP.grid||impParse(IMP.text);
   IMP.plan=impPlan(rows);
   IMP.rows=IMP.plan?impRows(IMP.plan):[];
   const m=$('#impMsg'); if(!m) return;
@@ -1959,6 +2005,7 @@ function impScan(){
   if(wh.many.length)  clash.push('warehouse ('+esc(wh.many.join(', '))+')');
   if(ven.many.length) clash.push('vendor ('+esc(ven.many.join(', '))+')');
   m.innerHTML='<b>'+IMP.rows.length+'</b> row'+(IMP.rows.length===1?'':'s')
+    +(IMP.sheetName?' from sheet <b>'+esc(IMP.sheetName)+'</b>'+impSheetPicker(IMP,'impScan'):'')
     +' · columns read: '+esc(cols.join(', '))
     +(IMP.plan.header?'':' <i>(no header row found, columns taken in form order)</i>')
     +(notes.length?'<br>will set '+notes.join(' and ')+' on the note':'')
@@ -1975,6 +2022,16 @@ function impScan(){
        +'</b><br>Rename them to match the form, or delete them from the sheet. Nothing is imported until they are gone - a column that is not read would arrive as blanks.</span>':'');
   impCount();
 }
+/* A workbook with one sheet says which it read and nothing more. One
+   with several lets him choose, because "it picked the right sheet"
+   is not something he should have to take on trust. */
+function impSheetPicker(st,rescan){
+  if(!st.book||st.book.sheets.length<2) return '';
+  return ' <select class="in" style="width:auto;display:inline-block;padding:2px 6px;font-size:11.5px"'
+    +' onchange="impUseSheet(this.value,'+(rescan==='impoScan'?'IMPO':'IMP')+','+rescan+')">'
+    +st.book.sheets.map(s=>'<option'+(s.name===st.sheetName?' selected':'')+'>'+esc(s.name)+'</option>').join('')
+    +'</select>';
+}
 function impCount(){ const b=$('#esav'); if(!b) return;
   const stop=IMP.plan&&IMP.plan.ignored.length;
   b.disabled=!!stop||!IMP.rows.length;
@@ -1982,11 +2039,11 @@ function impCount(){ const b=$('#esav'); if(!b) return;
     :IMP.rows.length?('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')):'Add rows'; }
 function drawImport(){
   const html='<div class="f"><label>Paste from Excel</label>'
-    +'<textarea class="in" id="impText" rows="7" placeholder="Select the cells in Excel, copy, and paste here." oninput="IMP.text=this.value;impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
-    +'<small>or choose a .csv / .txt file <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="impRead(this)" style="margin-left:6px"></small></div>'
+    +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
+    +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impRead(this)" style="margin-left:6px"></small></div>'
     +'<p class="esub" id="impMsg" style="margin:12px 0 0"></p>';
   sheet({ title:'Bring a sheet in', save:'Add rows',
-    sub:'The rows land in the form, not in the database - check them and press Save inbound as usual. A .xlsx cannot be read here; copy its cells or save it as CSV.',
+    sub:'The rows land in the form, not in the database - check them and press Save inbound as usual. An .xlsx is read straight off the file; so is a .csv, or paste the cells.',
     html:html, onSave:impApply });
   setTimeout(function(){ const t=$('#impText'); if(t) t.focus(); },30);
 }
