@@ -1467,8 +1467,29 @@ const IMP_FIELDS=[
   ['siteName',   ['site name','sitename']],
   ['reservation',['reservation','reservation no','reservation no box no','rsv','box no']],
   ['wh',         ['wh','warehouse','from wh','source wh','from warehouse']],
-  ['vendor',     ['vendor','owner','operator']]
+  ['vendor',     ['vendor','owner','operator']],
+  /* 2026-11-29: both sheets carry a date, a project and a person, and
+     the outbound one carries two people. "Inbound  Date" has two
+     spaces between the words in his file; impNorm collapses them, so
+     nothing here needs to know that. */
+  ['date',       ['date','inbound date','outbound date','issue date','received date']],
+  ['project',    ['project','pj']],
+  ['receiver',   ['received by','receiver','received']],
+  ['requestedBy',['requested by','requested','requester']]
 ];
+/* Excel hands over whatever the cell is formatted as. A date the form
+   can use is yyyy-mm-dd; d/m/yyyy and dd-mm-yy are what his sheets
+   actually contain. Anything else is left alone rather than guessed
+   at, and the note keeps the date it already had. */
+function impDate(v){
+  const t=String(v==null?'':v).trim(); if(!t) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if(!m) return '';
+  let [,d,mo,y]=m; if(y.length===2) y='20'+y;
+  if(+mo<1||+mo>12||+d<1||+d>31) return '';
+  return y+'-'+pad(+mo)+'-'+pad(+d);
+}
 const impNorm=h=>String(h==null?'':h).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function impField(header){
   const n=impNorm(header);
@@ -1502,6 +1523,16 @@ const IMP_ORDER=['code','name','cat','uom','qty','sn','loc','remarks'];
    are still note-level, so they are lifted to the note only when the
    whole sheet agrees; see impLift. */
 const IMP_NOTE_LEVEL=['wh','vendor'];
+/* ROW 2 OF HIS SHEETS IS A COUNTS ROW. Both the inbound and the
+   outbound file put a row of bare numbers under the header - how many
+   values are in each column - and importing it would book a material
+   called "1" with a quantity of "5859". It is recognisable without
+   guessing: every non-empty cell is a bare number, and a real row
+   always carries a material name or a code, which never is. */
+const impCountsRow=r=>{
+  const cells=r.map(c=>String(c==null?'':c).trim()).filter(v=>v!=='');
+  return cells.length>0 && cells.every(v=>/^[0-9][0-9,. ]*$/.test(v));
+};
 function impPlan(rows){
   if(!rows.length) return null;
   const first=rows[0];
@@ -1510,7 +1541,9 @@ function impPlan(rows){
   const header=named>=Math.max(2,Math.ceil(first.length/2));
   const map=header?hit:first.map((_,i)=>IMP_ORDER[i]||null);
   const ignored=header?first.filter((h,i)=>!hit[i]&&String(h).trim()!=='').map(String):[];
-  return { header:header, map:map, ignored:ignored, body:rows.slice(header?1:0) };
+  let body=rows.slice(header?1:0), counts=0;
+  while(body.length&&impCountsRow(body[0])){ body=body.slice(1); counts++; }
+  return { header:header, map:map, ignored:ignored, body:body, counts:counts };
 }
 function impRows(plan){
   return plan.body.map(r=>{
@@ -1520,6 +1553,7 @@ function impRows(plan){
                 qty:o.qty?(+String(o.qty).replace(/[^0-9.\-]/g,'')||1):1, sn:o.sn||'', loc:o.loc||'',
                 remarks:o.remarks||'',
                 res:o.reservation||'', site:(o.site||'').toUpperCase(),
+                _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'',
                 siteName:o.siteName||(o.site?siteLookup(o.site):'')||'',
                 _wh:o.wh||'', _vendor:o.vendor||'' };
     if(o.code&&MC.has(o.code)){ const m=MC.get(o.code);
@@ -1561,7 +1595,8 @@ function impScan(){
   if(!IMP.rows.length){ m.textContent=IMP.text.trim()?'Nothing in that looks like a row.':''; impCount(); return; }
   const cols=IMP.plan.map.filter(Boolean);
   const wh=impLift(IMP.rows,'_wh'), ven=impLift(IMP.rows,'_vendor');
-  IMP.lift={wh:wh.one,vendor:ven.one};
+  const dt=impLift(IMP.rows,'_date'), pj=impLift(IMP.rows,'_project'), rc=impLift(IMP.rows,'_receiver');
+  IMP.lift={wh:wh.one,vendor:ven.one,date:impDate(dt.one),project:pj.one,receiver:rc.one};
   const notes=[];
   if(wh.one)  notes.push('from warehouse <b>'+esc(wh.one)+'</b>');
   if(ven.one) notes.push('vendor <b>'+esc(ven.one)+'</b>');
@@ -1574,10 +1609,22 @@ function impScan(){
     +(notes.length?'<br>will set '+notes.join(' and ')+' on the note':'')
     +(clash.length?'<br><span style="color:var(--warn)">rows disagree on '+clash.join(' and ')
        +' - these are written once per note, so none is taken; set them per item afterwards</span>':'')
-    +(IMP.plan.ignored.length?'<br><span style="color:var(--warn)">ignored: '+esc(IMP.plan.ignored.join(', '))+'</span>':'');
+    +(IMP.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMP.plan.counts+' counts row'+(IMP.plan.counts===1?'':'s')+' under the header</span>':'')
+    /* NOT "ignored" ANY MORE. A column this does not know used to be
+       listed and then dropped, which is the quiet failure the whole
+       importer exists to avoid - his WH column went in silently for
+       weeks. An unknown header now stops the import and says which,
+       so the sheet gets fixed instead of the data. */
+    +(IMP.plan.ignored.length?'<br><span style="color:var(--bad)"><b>'+IMP.plan.ignored.length
+       +' column'+(IMP.plan.ignored.length===1?' is':'s are')+' not recognised: '+esc(IMP.plan.ignored.join(', '))
+       +'</b><br>Rename them to match the form, or delete them from the sheet. Nothing is imported until they are gone - a column that is not read would arrive as blanks.</span>':'');
   impCount();
 }
-function impCount(){ const b=$('#esav'); if(b) b.textContent=IMP.rows.length?('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')):'Add rows'; }
+function impCount(){ const b=$('#esav'); if(!b) return;
+  const stop=IMP.plan&&IMP.plan.ignored.length;
+  b.disabled=!!stop||!IMP.rows.length;
+  b.textContent=stop?('Fix '+IMP.plan.ignored.length+' column'+(IMP.plan.ignored.length===1?'':'s')+' first')
+    :IMP.rows.length?('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')):'Add rows'; }
 function drawImport(){
   const html='<div class="f"><label>Paste from Excel</label>'
     +'<textarea class="in" id="impText" rows="7" placeholder="Select the cells in Excel, copy, and paste here." oninput="IMP.text=this.value;impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
@@ -1590,9 +1637,19 @@ function drawImport(){
 }
 function impApply(){
   if(!IMP||!IMP.rows.length) throw new Error('Nothing to add yet - paste some rows first.');
+  if(IMP.plan&&IMP.plan.ignored.length)
+    throw new Error(IMP.plan.ignored.length+' column'+(IMP.plan.ignored.length===1?' is':'s are')
+      +' not recognised: '+IMP.plan.ignored.join(', ')+'. Rename or remove them - importing would put blanks where they should be.');
   if(IMP.lift){ if(IMP.lift.wh&&!nIn.wh) nIn.wh=IMP.lift.wh;
-                if(IMP.lift.vendor&&!nIn.vendor) nIn.vendor=IMP.lift.vendor; }
-  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; });
+                if(IMP.lift.vendor&&!nIn.vendor) nIn.vendor=IMP.lift.vendor;
+                /* the same rule as warehouse and vendor: one value for
+                   the whole sheet or none, because these are written
+                   once per note and guessing which of three dates 300
+                   rows belong to is not this tool's job */
+                if(IMP.lift.date&&!nIn.date) nIn.date=IMP.lift.date;
+                if(IMP.lift.receiver&&!nIn.by) nIn.by=IMP.lift.receiver;
+                if(IMP.lift.project) nIn.project=nIn.project||IMP.lift.project; }
+  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; delete r._date; delete r._project; delete r._receiver; });
   const blank=nIn.rows.filter(r=>Object.keys(r).length===0).length;
   nIn.rows=nIn.rows.filter(r=>Object.keys(r).length>0).concat(IMP.rows);
   const n=IMP.rows.length; IMP=null;
