@@ -141,7 +141,14 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
      L.sn||...) - so two mentions went with them, and both were inside
      an escaper, which is why the count below fell by two as well.
      Moved, having looked. */
-  is('the page mentions a serial exactly where it did', n, 39);
+  /* 39 -> 42 on 071. Looked at all three: one is partable(), a
+     predicate that prints nothing, and two are the refusals a
+     part-issue raises - "There are only 30 EA of X in stock" and
+     "How much of X is going?". Both go to bad(), which is
+     m.innerHTML with esc(t) around the whole message, so the serial
+     in them is escaped one level out rather than at the mention. That
+     is why the escaped-idiom count below did not move with them. */
+  is('the page mentions a serial exactly where it did', n, 42);
   is('and ten of those are inside something that escapes',
      (src.match(/(?:esc|hlt|snHtml|rowEdit|rowDel)\([^()]*L\.sn/g) || []).length, 8);
 }

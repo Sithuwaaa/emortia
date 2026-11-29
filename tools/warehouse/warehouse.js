@@ -902,6 +902,15 @@ function drawDispatch(){
   <div class="ff"><div class="msg" id="dMsg">Type a code, SN or name in a row. Stock links itself; anything else (local purchase, not received yet) goes out as a <b style="color:var(--warn)">direct issue</b> and waits for you to receive it later.</div><button class="btn" onclick="${E?`openTicket('${esc(E)}')`:'newDispatch()'}">${E?'Cancel':'Clear'}</button><button class="btn pri" onclick="saveDispatch()">${E?'Save changes':'Save outbound'}</button></div>`;
   drawDRows();
 }
+/* WHICH ROWS CAN BE PART-ISSUED. A drum always could - it has
+   readings to move. A count could not, because the whole row went, and
+   that is the headline bug: thirty jumpers on one row because they
+   came on one line of one GIN, and twenty-four of them going out.
+
+   A serial is the exception and stays one. It names a single unit, so
+   the row goes whole or not at all - 071 refuses it on the other side
+   too, and this is the same rule said once on each. */
+const partable=L=>!!L&&!L.drum&&!String(L.sn||'').trim()&&+L.qty>1;
 function drawDRows(){
   $('#dBody').innerHTML=nDn.rows.map((r,i)=>{
     const L=r.lineId?lById(r.lineId):null, ro=L?'readonly':'';
@@ -914,7 +923,7 @@ function drawDRows(){
     <td><input class="in" value="${esc(r.name||'')}" placeholder="${has?'type the material name':'fills in, or type it'}" ${L||r.known?'readonly':''} oninput="nDn.rows[${i}].name=this.value"></td>
     <td>${L||r.known?`<input class="in" readonly value="${esc(r.cat||'')}">`:`<select class="in" onchange="nDn.rows[${i}].cat=this.value"><option value="">category · later</option>${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select>`}</td>
     <td><select class="in" ${L?'disabled':''} onchange="nDn.rows[${i}].uom=this.value">${['EA','M','SET','ROLL','BOX','PKT'].map(u=>`<option ${(r.uom||'EA')===u?'selected':''}>${u}</option>`).join('')}</select></td>
-    <td><input class="in mono" id="dq${i}" style="text-align:right" value="${(L&&L.drum&&r.whole)?fmt(L.drum.cur-L.drum.lower):cab?(r.qty||''):(r.qty??1)}" ${cab||(L&&!L.drum)||(L&&L.drum&&r.whole)?'readonly':''} placeholder="${cab?'from readings':''}" oninput="nDn.rows[${i}].qty=+this.value"></td>
+    <td><input class="in mono" id="dq${i}" style="text-align:right" value="${(L&&L.drum&&r.whole)?fmt(L.drum.cur-L.drum.lower):cab?(r.qty||''):(r.qty??1)}" ${cab||(L&&!L.drum&&!partable(L))||(L&&L.drum&&r.whole)?'readonly':''} placeholder="${cab?'from readings':''}" oninput="nDn.rows[${i}].qty=+this.value">${L&&partable(L)&&+r.qty<L.qty?`<span class="mstate ok">${fmt(L.qty-(+r.qty||0))} of ${fmt(L.qty)} stays in stock</span>`:''}</td>
     <td><input class="in mono" value="${esc(r.sn||'')}" ${ro||cab?'readonly':''} placeholder="${cab?'—':'scan or type'}" oninput="nDn.rows[${i}].sn=this.value;snWarn(${i},1)"><span id="snw1_${i}">${L?'':(dtw?twinSays(dtw):'')}</span></td>
     <td><input class="in" value="${esc(r.remarks||'')}" oninput="nDn.rows[${i}].remarks=this.value"></td>
     <td class="rowx"><button class="tick${r.ok?' on':''}" title="${r.ok?'Checked - press to unlock':'Mark this row checked'}" onclick="nDn.rows[${i}].ok=!nDn.rows[${i}].ok;drawDRows()">✓</button><button class="btn sm" style="padding:6px 9px" onclick="nDn.rows.splice(${i},1);drawDRows()">✕</button></td></tr>
@@ -995,8 +1004,13 @@ async function reconcileInbound(ok,msg){
 /* and one description of an outbound row, for the same reason */
 function dnItem(r){
   const L=r.lineId&&lById(r.lineId);
+  /* 071: "part" is sent only when it IS a part. Equal to what is in
+     stock means the whole row goes, through the branch that has always
+     done that, so nothing about a full issue changes. */
   if(L) return {item_id:L.id,whole:!!(L.drum&&r.whole),cut:(L.drum&&!r.whole)?+r.qty:null,
-    cut_end:(L.drum&&!r.whole)?(r.cutEnd||'upper'):null,remarks:r.remarks||''};
+    cut_end:(L.drum&&!r.whole)?(r.cutEnd||'upper'):null,
+    part:(partable(L)&&+r.qty>0&&+r.qty<L.qty)?+r.qty:null,
+    remarks:r.remarks||''};
   return {code:r.code||'',name:r.name,cat:r.cat||'Other',uom:r.cable?'M':(r.uom||'EA'),qty:+r.qty,sn:r.sn||'',is_new:!!(r.code&&!MC.has(r.code)),
     read_start:r.cable?+r.ra:null,read_end:r.cable?+r.rb:null,remarks:r.remarks||''};
 }
@@ -1018,6 +1032,10 @@ async function saveDispatch(){
   if(!rows.length) return bad('Add at least one item.');
   for(const r of rows){ const L=r.lineId&&lById(r.lineId);
     if(L&&L.drum&&!r.whole&&(!(+r.qty>0)||+r.qty>L.qty)) return bad(`Give drum ${L.drum.name} a cut length that fits what is left on it, or send the whole drum.`);
+    /* the same refusal 071 raises, said here first so he does not have
+       to wait for the round trip to find out */
+    if(L&&partable(L)&&+r.qty>L.qty) return bad(`There are only ${fmt(L.qty)} ${L.uom||'EA'} of ${L.sn||L.name} in stock - ${fmt(+r.qty)} will not go.`);
+    if(L&&partable(L)&&!(+r.qty>0)) return bad(`How much of ${L.sn||L.name} is going? Give a number above zero.`);
     if(!L&&!r.name) return bad('Every manual row needs a material name.');
     if(!L&&r.cable&&(r.ra==null||r.rb==null||r.ra===''||r.rb==='')) return bad('A cable piece needs its start and end readings.');
     if(!L&&!(+r.qty>0)) return bad('Every manual row needs a quantity.'); }
