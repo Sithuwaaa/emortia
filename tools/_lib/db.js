@@ -1374,6 +1374,8 @@
   const whFixCode  = p => whRpc('wh_fix_code',  { p });
   /* 073: tick off a direct issue once its paperwork is found. */
   const whMarkReconciled = p => whRpc('wh_mark_reconciled', { p });
+  /* 074: take a wrong value off a pick list, if nothing holds it. */
+  const whDeleteLookup = p => whRpc('wh_delete_lookup', { p });
   async function whSubscribe(fn){
     const c = await client(); if (!c) return;
     return liveChannel(
@@ -3111,7 +3113,7 @@
                 swapList, swapSave, swapDelete, swapDropFiles, swapUpload, swapLink, swapSubscribe,
                 whLoad, whInbound, whOutbound, whNext, whSetSN, whRename, whPin, whMin,
                 whAddLookup, whAddMaterial, whSubscribe,
-                whDeleteNote, whDeleteItem, whUpdateNote, whDeleteLine, whUpdateItem, whReturn, whReconcile, whFixCode, whMarkReconciled,
+                whDeleteNote, whDeleteItem, whUpdateNote, whDeleteLine, whUpdateItem, whReturn, whReconcile, whFixCode, whMarkReconciled, whDeleteLookup,
                 WH24_LIST: WH24_LIST, WH24_HEAVY: WH24_HEAVY, wh24Narrow: wh24Narrow,
                 goalsLoad: goalsLoad, goalsWrite: goalsWrite, goalsRemove: goalsRemove,
                 goalsCurrency: goalsCurrency, goalsSubscribe: goalsSubscribe,

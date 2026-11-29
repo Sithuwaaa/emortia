@@ -52,20 +52,30 @@ is('no field builds its own <datalist> any more', /<datalist/.test(live), false)
 const esc = s => String(s == null ? '' : s)
   .replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const grab = re => (src.match(re) || [''])[0];
+/* OWNER is a dependency now, because 074 put "✕ Remove a …" in the
+   same box as "+ New …" - adding and removing a value from a list is
+   one job, and splitting it across two places is how this file ended
+   up with two lookup mechanisms the first time. The sandbox hands it
+   in so the option can be checked both ways round. */
 const sandbox = [
   grab(/const LOOKLABEL=\{[\s\S]*?\};/),
   grab(/const NEWOPT=[^\n]*/),
   grab(/const isNewOpt=[^\n]*/),
+  grab(/const DELOPT=[^\n]*/),
+  grab(/const isDelOpt=[^\n]*/),
   grab(/function pickBox\(kind,o\)\{[\s\S]*?\n\}/)
 ].join('\n');
 is('the component was found whole', sandbox.length > 400, true);
+is('and the remove marker came with it', /const DELOPT=/.test(sandbox), true);
 
-const made = new Function('esc', 'LOOK', 'lookList',
-  sandbox + '; return {pickBox,NEWOPT,isNewOpt,LOOKLABEL};');
+let IS_OWNER = true;
+const made = new Function('esc', 'LOOK', 'lookList', 'OWNER',
+  sandbox + '; return {pickBox,NEWOPT,isNewOpt,DELOPT,isDelOpt,LOOKLABEL};');
 const LOOK = { project: ['Austin D2', 'RRU Removal'], party: ['Browns', 'DAR', 'Fame'],
   source: [], vendor: [], location: ['DY-01'],
   purpose: ['Loan', 'Repair', 'Return to vendor', 'Scrap', 'Testing', 'Transfer'] };
-const { pickBox, NEWOPT, isNewOpt, LOOKLABEL } = made(esc, LOOK, k => LOOK[k] || []);
+const { pickBox, NEWOPT, isNewOpt, DELOPT, isDelOpt, LOOKLABEL } =
+  made(esc, LOOK, k => LOOK[k] || [], () => IS_OWNER);
 
 const opts = html => [...html.matchAll(/<option([^>]*)>([^<]*)</g)]
   .map(m => ({ attrs: m[1], text: m[2] }));
@@ -73,10 +83,36 @@ const opts = html => [...html.matchAll(/<option([^>]*)>([^<]*)</g)]
 console.log('\n--- every list offers its own add ---');
 for (const kind of ['project', 'party', 'purpose', 'vendor', 'source', 'location']) {
   const o = opts(pickBox(kind, {}));
-  const last = o[o.length - 1];
-  is(kind + ' ends with a + New option', /^\+ New /.test(last.text), true);
-  is(kind + " names itself in it", last.text, '+ New ' + LOOKLABEL[kind] + '…');
-  is(kind + ' carries its kind in the value', last.attrs.includes('value="' + NEWOPT(kind) + '"'), true);
+  /* "ends with" was true until 074 put the remove option after it.
+     The invariant is that the add is OFFERED and names its kind, not
+     where it sits, so it is found rather than indexed - and the
+     remove's own position is asserted in its own block below. */
+  const add = o.find(x => /^\+ New /.test(x.text));
+  is(kind + ' offers a + New option', !!add, true);
+  is(kind + " names itself in it", add.text, '+ New ' + LOOKLABEL[kind] + '…');
+  is(kind + ' carries its kind in the value', add.attrs.includes('value="' + NEWOPT(kind) + '"'), true);
+}
+
+console.log('\n--- and a way to take one off, for the owner only ---');
+{
+  const owned = opts(pickBox('party', {}));
+  const last = owned[owned.length - 1];
+  is('the owner is offered a remove', /^✕ Remove /.test(last.text), true);
+  is('it names the kind too', last.text, '✕ Remove a company…');
+  is('and carries the kind in its value', last.attrs.includes('value="' + DELOPT('party') + '"'), true);
+  is('the marker is recognised', isDelOpt(DELOPT('party')), true);
+  is('and is not confused with the add', isNewOpt(DELOPT('party')), false);
+  is('nor the add with it', isDelOpt(NEWOPT('party')), false);
+
+  IS_OWNER = false;
+  const plain = opts(pickBox('party', {}));
+  is('anyone else is not offered it', plain.some(x => /^✕ Remove /.test(x.text)), false);
+  is('but still gets the add', plain.some(x => /^\+ New /.test(x.text)), true);
+  IS_OWNER = true;
+
+  /* an empty list has nothing to remove, so it does not offer to */
+  is('an empty list offers no remove',
+     opts(pickBox('source', {})).some(x => /^✕ Remove /.test(x.text)), false);
 }
 
 console.log('\n--- the three his screenshots were about ---');
@@ -87,10 +123,12 @@ console.log('\n--- the three his screenshots were about ---');
   const u = opts(pickBox('purpose', { value: 'Repair' }));
   is('purpose comes from the list, not from the page',
      u.map(x => x.text).includes('Return to vendor'), true);
-  is('purpose has eight options: blank, six, and the add', u.length, 8);
+  /* nine since 074: blank, the six, the add and the remove */
+  is('purpose has nine options: blank, six, the add and the remove', u.length, 9);
   const j = opts(pickBox('project', { value: 'Austin D2' }));
   is('project still works the way it always did',
-     j.map(x => x.text), ['Pick a project…', 'Austin D2', 'RRU Removal', '+ New project…']);
+     j.map(x => x.text),
+     ['Pick a project…', 'Austin D2', 'RRU Removal', '+ New project…', '✕ Remove a project…']);
 }
 
 console.log('\n--- a value the list has never heard of ---');
@@ -131,8 +169,13 @@ is('three callers in all, the listener and those two',
    (live.match(/isNewOpt\(/g) || []).length, 3);
 is('and no literal "+ New project" is compared against anywhere',
    /===\s*'\+ New/.test(live) || /\+ New project…'\s*(?:===|!==)/.test(live), false);
-is('one listener serves every kind',
-   /!isNewOpt\(el\.value\)\) return;\s*\n\s*askNew\(el,el\.value\.slice\(5\)\)/.test(live), true);
+is('one listener serves every kind and both jobs',
+   /if\(isNewOpt\(el\.value\)\) return askNew\(el,el\.value\.slice\(5\)\);/.test(live)
+   && /if\(isDelOpt\(el\.value\)\) return askRemove\(el,el\.value\.slice\(5\)\);/.test(live), true);
+is('removing refuses through the database, not the page',
+   /DB\.whDeleteLookup\(whOnly\(WH_SENDS_wh_delete_lookup/.test(live), true);
+is('and shows the refusal where he is looking, not in a toast',
+   /box\.querySelector\('\.lkmsg'\)/.test(live), true);
 
 /* ---- no silent add: the real lookAdd, against a DB that refuses ---- */
 console.log('\n--- what lookAdd says happened ---');

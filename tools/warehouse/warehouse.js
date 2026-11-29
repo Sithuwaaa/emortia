@@ -66,6 +66,14 @@ const LOOKLABEL={project:'project',party:'company',source:'warehouse',
   vendor:'vendor',location:'bin',purpose:'purpose'};
 const NEWOPT=k=>'+new:'+k;
 const isNewOpt=v=>typeof v==='string'&&v.startsWith('+new:');
+/* AND TAKING ONE OFF. A value typed into a list stayed there for
+   ever - a project spelled two ways, a vendor entered as a test - and
+   the next person picks the wrong one of the pair. It sits beside the
+   add, in the same box, because adding and removing a value from a
+   list is one job and splitting it across two places is how this file
+   ended up with two lookup mechanisms the first time. */
+const DELOPT=k=>'-del:'+k;
+const isDelOpt=v=>typeof v==='string'&&v.startsWith('-del:');
 function pickBox(kind,o){
   o=o||{};
   const v=o.value==null?'':String(o.value), list=lookList(kind);
@@ -74,7 +82,9 @@ function pickBox(kind,o){
     + `<option value=""${v?'':' selected'}>${esc(o.first||'Pick a '+(LOOKLABEL[kind]||kind)+'…')}</option>`
     + (kept?`<option selected>${esc(v)}</option>`:'')
     + list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')
-    + `<option value="${NEWOPT(kind)}">+ New ${esc(LOOKLABEL[kind]||kind)}…</option></select>`;
+    + `<option value="${NEWOPT(kind)}">+ New ${esc(LOOKLABEL[kind]||kind)}…</option>`
+    + (OWNER()&&list.length?`<option value="${DELOPT(kind)}">✕ Remove a ${esc(LOOKLABEL[kind]||kind)}…</option>`:'')
+    + `</select>`;
 }
 /* REMEMBERING A NAME IS NEVER ALLOWED TO FAIL THE THING THAT USED IT -
    which was true, and was implemented as catch(e){}, which is a
@@ -348,9 +358,42 @@ function fillSelects(){
    prompt - some app windows block those). Saved for everybody. The kind
    travels in the option's value, so one listener serves all six. */
 document.addEventListener('change',e=>{
-  const el=e.target; if(el.tagName!=='SELECT'||!isNewOpt(el.value)) return;
-  askNew(el,el.value.slice(5));
+  const el=e.target; if(el.tagName!=='SELECT') return;
+  if(isNewOpt(el.value)) return askNew(el,el.value.slice(5));
+  if(isDelOpt(el.value)) return askRemove(el,el.value.slice(5));
 });
+/* the list, each with a ✕. The refusal comes from 074 and names what
+   is holding the value, so it is shown where he is looking rather
+   than as a toast that has gone by the time he reads it. */
+function askRemove(sel,kind){
+  const label=LOOKLABEL[kind]||kind;
+  const host=sel.closest('.f')||sel.parentNode;
+  let box=host.querySelector('.npj'); if(box) box.remove();
+  box=document.createElement('div'); box.className='npj';
+  const draw=()=>{ box.innerHTML='<div style="width:100%"><b style="font-size:11.5px">Remove a '+esc(label)+'</b>'
+    +'<div class="lkdel">'+lookList(kind).map(v=>'<div><span>'+esc(v)+'</span>'
+      +'<button class="btn sm danger" type="button" data-v="'+esc(v)+'">✕</button></div>').join('')
+    +'</div><div class="lkmsg" style="color:var(--bad);font-size:11.5px"></div>'
+    +'<button class="btn sm" type="button" data-done="1">Done</button></div>'; };
+  draw(); host.appendChild(box);
+  box.onclick=async ev=>{
+    const b=ev.target.closest('button'); if(!b) return;
+    ev.preventDefault();
+    if(b.getAttribute('data-done')){ box.remove(); sel.value=''; return; }
+    const v=b.getAttribute('data-v'); if(!v) return;
+    b.disabled=true;
+    try{ await DB.whDeleteLookup(whOnly(WH_SENDS_wh_delete_lookup,{kind,name:v},'wh_delete_lookup'));
+      const i=LOOK[kind].indexOf(v); if(i>=0) LOOK[kind].splice(i,1);
+      if(kind==='project') fillSelects();
+      toast('"'+v+'" taken off the '+label+' list');
+      draw();
+      document.querySelectorAll('select').forEach(s=>{
+        [...s.options].forEach(o=>{ if(o.value===DELOPT(kind)||o.value===NEWOPT(kind)) return;
+          if(o.textContent===v&&s.value!==v) o.remove(); }); });
+    }catch(e){ b.disabled=false; const m=box.querySelector('.lkmsg'); if(m) m.textContent=e.message; }
+  };
+  sel.value='';
+}
 function askNew(sel,kind){
   const label=LOOKLABEL[kind]||kind;
   const host=sel.closest('.f')||sel.parentNode;
@@ -1347,6 +1390,7 @@ const WH_SENDS_wh_update_note={id:1,note_date:1,note_time:1,project:1,ref:1,rese
 const WH_SENDS_wh_reconcile={id:1,header:1,note:1,rows:1};
 const WH_SENDS_wh_fix_code={code:1,new_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
 const WH_SENDS_wh_mark_reconciled={ids:1,undo:1};
+const WH_SENDS_wh_delete_lookup={kind:1,name:1};
 const WH_SENDS_wh_update_item={id:1,name:1,code:1,cat:1,uom:1,bin:1,sn:1,cond:1,project:1,vendor:1,source:1,remarks:1,
   reservation_no:1,site_id:1,site_name:1,from_wh:1,
   drum_name:1,drum_lower:1,drum_upper:1,read_start:1,read_end:1,qty:1};
