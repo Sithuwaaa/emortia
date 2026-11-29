@@ -280,6 +280,49 @@ function fromDB(d){
   PROJECTS=LOOK.project;
   newMats=new Map(); lines.filter(L=>L.isNew&&L.code&&!MC.has(L.code)).forEach(L=>{ if(!newMats.has(L.code)) newMats.set(L.code,{code:L.code,name:L.name,cat:L.cat,first:L.inDate||L.outDate}); });
 }
+/* A REFRESH MUST NOT TAKE THE FORM AWAY WHILE HE IS TYPING IN IT.
+
+   The subscription re-rendered everything on every database change,
+   and db.js runs a periodic reconcile besides. Either one landing
+   mid-entry redrew the form from the server and his half-typed note
+   was gone - no error, no undo, nothing saying what happened.
+
+   LENGTHENING THE INTERVAL WOULD MAKE IT RARER, NOT FIXED, and rarer
+   is worse: a thing that eats your work twice a day teaches you to
+   save often, a thing that eats it twice a month catches you out.
+
+   So a refresh that arrives while a form is open and dirty is HELD.
+   The bar says so - quietly, at the bottom, not as a dialog - and it
+   lands the moment he saves, clears or closes. He can also take it
+   immediately, which is the right button to offer someone who has
+   just realised they are editing something stale. */
+let pendingSync=false;
+function formDirty(){
+  if(document.querySelector('.esh')) return true;          /* any sheet or dialog */
+  if(IMP||IMPO) return true;                                /* an import mid-paste */
+  if(nIn&&(nIn.edit||nIn.rows.some(r=>Object.keys(r).length))) return true;
+  if(nDn&&(nDn.edit||nDn.rows.some(r=>Object.keys(r).length))) return true;
+  if(RTN) return true;                                      /* a return being filled */
+  return false;
+}
+function syncArrived(){
+  if(!formDirty()) return reload();
+  pendingSync=true; drawSyncBar();
+}
+/* called wherever a form stops being a form */
+function syncSettle(){
+  if(!pendingSync) return false;
+  pendingSync=false; drawSyncBar();
+  reload(); return true;
+}
+function syncNow(){ pendingSync=false; drawSyncBar(); reload(); }
+function drawSyncBar(){
+  const b=$('#syncBar'); if(!b) return;
+  b.hidden=!pendingSync;
+  if(pendingSync) b.innerHTML='<span>Newer data arrived while you were typing. '
+    +'Nothing here has been touched - it will load when you save or close this.</span>'
+    +'<button class="btn sm" onclick="syncNow()">Load it now</button>';
+}
 let loading=null, lookWarned=null;
 async function reload(){
   if(loading) return loading;
@@ -497,7 +540,7 @@ function renderIList(){
   $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
   $('#nDn').textContent=tickets.filter(t=>t.type==='DN').length;
 }
-function openTicket(id){
+function openTicket(id){ syncSettle();
   $('#gr').hidden=true; const t=tById(id); if(!t) return;
   if(t.type==='DN'){ iSel=id; go('iss'); renderIList(); showDispatch(t); }
   else { rSel=id; go('rcv'); renderRList(); showInbound(t); }
@@ -542,7 +585,7 @@ function showInbound(t){
   </div>`;
 }
 let nIn=null;
-function newInbound(){ rSel=null; renderRList(); /* ONE blank row. It used to start with three, which is a guess about
+function newInbound(){ syncSettle(); rSel=null; renderRList(); /* ONE blank row. It used to start with three, which is a guess about
      how many things are on the paper - usually wrong, and the empties sit
      there looking like work not done. + Add row costs one click. */
   nIn={type:'IN',rows:[{}]}; drawInbound(); }
@@ -909,7 +952,7 @@ function showDispatch(t){
   </div>`;
 }
 let nDn=null;
-function newDispatch(){ iSel=null; renderIList(); nDn={dest:'site',party:'',purpose:'Repair',partyRef:'',date:today(),time:nowHM(),site:'',siteName:'',project:'',requestedBy:'',receiver:'',vehicle:'',driver:'',driverNic:'',contact:'',issuedBy:ME(),issuedContact:'',rows:[{}]}; drawDispatch(); }
+function newDispatch(){ syncSettle(); iSel=null; renderIList(); nDn={dest:'site',party:'',purpose:'Repair',partyRef:'',date:today(),time:nowHM(),site:'',siteName:'',project:'',requestedBy:'',receiver:'',vehicle:'',driver:'',driverNic:'',contact:'',issuedBy:ME(),issuedContact:'',rows:[{}]}; drawDispatch(); }
 function drawDispatch(){
   const f=(k,l,ph,cls='')=>`<div class="f"><label>${l}</label><input class="in ${cls}" value="${esc(nDn[k])}" placeholder="${ph}" oninput="nDn['${k}']=this.value${k==='site'?";const n=siteLookup(this.value);if(n){nDn.siteName=n;$('#dSn').value=n}":''}" ${k==='siteName'?'id="dSn"':''}></div>`;
   const E=nDn.edit;
@@ -1195,7 +1238,7 @@ window.today=today;
   try{ SITES=buildSiteIndex(await DB.load('site_access')); }catch(e){ SITES={}; }
   const ok=await reload(); if(!ok) return;
   newInbound(); newDispatch(); go('ov');
-  try{ DB.whSubscribe(()=>reload()); }catch(e){}
+  try{ DB.whSubscribe(()=>syncArrived()); }catch(e){}
 })();
 
 /* ---- editing -------------------------------------------------------
