@@ -118,13 +118,15 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
   is('snHtml exists', snHtml.length > 20, true);
   is('and escapes a dummy serial', /class="dmy">\$\{esc\(sn\)\}/.test(snHtml), true);
   is('and escapes a real one', /esc\(sn\|\|'—'\)/.test(snHtml), true);
-  /* two call sites, and the definition is an arrow so it is not one of
-     them - I wrote >= 3 expecting it to be, which was arithmetic, not a
-     weaker rule. Exactly two is the tighter statement: the Inventory
-     grid and the note's item table, which are the two places a stored
-     serial is printed. */
-  is('it is used at both places a stored serial is printed',
-     (src.match(/snHtml\(/g) || []).length, 2);
+  /* THREE call sites now, and the definition is an arrow so it is not
+     one of them. It was two - the Inventory grid and the inbound
+     note's item table - and the outbound note gained an SN column of
+     its own, which is the third. That is more coverage rather than
+     less: the point of the number is that every place printing a
+     stored serial goes through the helper that escapes it, and one
+     more place doing so is the right direction. */
+  is('it is used at every place a stored serial is printed',
+     (src.match(/snHtml\(/g) || []).length, 3);
 
   const n = (src.match(/\bL\.sn\b/g) || []).length;
   console.log('  serial mentions in the page: ' + n);
@@ -148,7 +150,11 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
      m.innerHTML with esc(t) around the whole message, so the serial
      in them is escaped one level out rather than at the mention. That
      is why the escaped-idiom count below did not move with them. */
-  is('the page mentions a serial exactly where it did', n, 42);
+  /* 42 -> 40. noteRows stopped building its own "name - serial"
+     string, which is the whole of what changed: that expression
+     carried two mentions and the new sn field carries one. The
+     serial is printed through snHtml now, which is counted above. */
+  is('the page mentions a serial exactly where it did', n, 40);
   is('and ten of those are inside something that escapes',
      (src.match(/(?:esc|hlt|snHtml|rowEdit|rowDel)\([^()]*L\.sn/g) || []).length, 8);
 }

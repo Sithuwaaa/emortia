@@ -920,9 +920,21 @@ const directChip=L=>!L||L.source!=='pending'&&L.source!=='direct'?''
   :'<span class="chip nrx">NOT RECEIVED</span>';
 const drumText=(L,x)=>!L.drum?'':'drum '+L.drum.name+(x.cut?' · '+x.cut.to+'→'+x.cut.from+' m'
   :' · whole, '+fmt(L.drum.origUpper-L.drum.origLower)+' m');
+/* DESCRIPTION IS THE MATERIAL. ALL OF IT.
+
+   A serialised line printed "ACE - 34A00111RW000568" - the first
+   underscore-separated piece of the material name, which reads as a
+   vendor, and then the serial. The material name appeared nowhere, on
+   the one column that is supposed to say what went out. modelOf was
+   trimming a name to fit a column, and then split('_')[0] trimmed the
+   trimming.
+
+   The name goes in whole. The serial has its own column now, beside
+   the quantities, which is where a serial belongs on a dispatch note
+   and where the printed copy has always had one. */
 function noteRows(t){ // one printed line per item; the drum goes in remarks
-  return t.items.map(x=>{ const L=lById(x.lineId); const short=L.pending?L.name.replace(/ \(local purchase\)/,'').slice(0,26):L.sn?modelOf(L.name).split('_')[0]:modelOf(L.name);
-    return {desc: L.drum?L.name:`${short}${L.sn?' - '+L.sn:''}${x.cut?' · '+x.cut.to+'→'+x.cut.from+' m':''}`,
+  return t.items.map(x=>{ const L=lById(x.lineId);
+    return {desc: L.name, sn: L.sn||'',
       unit:L.uom==='M'?'M':'PCS', qty:x.qty, remarks:x.remarks||drumText(L,x), code:L.code, L, x}; });
 }
 /* WHAT CAME BACK, ON THE NOTE THAT SENT IT.
@@ -961,8 +973,8 @@ function showDispatch(t){
     <div class="box"><h4>Outbound details</h4><div class="fh five">
       ${[['Date',dtshort(t)],...(t.dest==='party'?[['3rd party',t.party],['Purpose',t.purpose],['Their ref / PO',t.partyRef]]:[]),['Project',t.project],['Requested by',t.requestedBy],['Issued by',t.issuedBy],['Receiver',t.receiver],['Vehicle no',t.vehicle],['Driver name',t.driver],['Driver NIC',t.driverNic],['Contact no',t.contact],['Issuer contact',t.issuedContact],['Items',t.items.length+(t.items.length===1?' line':' lines')]].map(([k,v])=>`<div class="f"><label>${k}</label><div class="in" style="background:rgba(5,10,28,.25)">${esc(v)||'<span style="color:var(--dim)">—</span>'}</div></div>`).join('')}
     </div></div>
-    <div class="rows"><table><thead><tr><th style="width:36px">No</th><th style="width:120px">Code</th><th>Items &amp; description</th><th style="width:60px">Unit</th><th style="width:80px;text-align:right">Issued</th><th style="width:130px">Returned</th><th style="width:110px">Remarks</th><th style="width:200px">Current location</th><th style="width:40px"></th></tr></thead><tbody>
-    ${R.map((r,i)=>{const w=whereOf(r.L);return `<tr><td class="dt">${i+1}</td><td class="code">${r.code}</td><td class="name" style="max-width:none">${esc(r.desc)} ${directChip(r.L)}</td><td>${r.unit}</td><td class="num">${fmt(r.qty)}</td><td class="dt rtcell">${returnCell(r.x)}</td><td class="dt">${esc(r.remarks)}</td><td class="dt" style="color:${w.cls==='tp'?'var(--tp)':w.cls==='st'?'var(--site)':'var(--ok)'}">${esc(w.top)}</td><td>${rowDel(t,r.L.id,r.L.sn||r.L.name)}</td></tr>`}).join('')}
+    <div class="rows"><table><thead><tr><th style="width:36px">No</th><th style="width:120px">Code</th><th>Items &amp; description</th><th style="width:60px">Unit</th><th style="width:180px">SN</th><th style="width:80px;text-align:right">Issued</th><th style="width:130px">Returned</th><th style="width:110px">Remarks</th><th style="width:200px">Current location</th><th style="width:40px"></th></tr></thead><tbody>
+    ${R.map((r,i)=>{const w=whereOf(r.L);return `<tr><td class="dt">${i+1}</td><td class="code">${r.code}</td><td class="name" style="max-width:none">${esc(r.desc)} ${directChip(r.L)}</td><td>${r.unit}</td><td class="sn">${r.L.drum?`<span class="drumtag">${esc(r.L.drum.name)}</span>`:snHtml(r.sn)}</td><td class="num">${fmt(r.qty)}</td><td class="dt rtcell">${returnCell(r.x)}</td><td class="dt">${esc(r.remarks)}</td><td class="dt" style="color:${w.cls==='tp'?'var(--tp)':w.cls==='st'?'var(--site)':'var(--ok)'}">${esc(w.top)}</td><td>${rowDel(t,r.L.id,r.L.sn||r.L.name)}</td></tr>`}).join('')}
     </tbody></table></div>
   </div>`;
 }
@@ -1167,7 +1179,7 @@ function noteHTML(t){
     <table><colgroup><col style="width:5.5%"><col style="width:27%"><col style="width:26%"><col style="width:7%"><col style="width:8%"><col style="width:9%"><col style="width:17.5%"></colgroup>
       <thead><tr><th>No</th><th>Items &amp; Description</th><th>Serial No</th><th>Unit</th><th>Issued Qty</th><th>Returned Qty</th><th>Remarks</th></tr></thead>
       <tbody>${Array.from({length:PER},(_,i)=>{ const r=P[i], n=pi*PER+i+1; if(!r) return `<tr><td class="n">${n}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
-        const L=r.L, x=r.x, desc=L.drum?`Cable drum ${L.drum.name}`:(L.pending?L.name.replace(/ \(local purchase\)/,''):modelOf(L.name).replace(/_/g,' '));
+        const L=r.L, x=r.x, desc=(L.code?L.code+'  ':'')+(L.pending?L.name.replace(/ \(local purchase\)/,''):L.name);
         const sn=x.cut?`${x.cut.to} → ${x.cut.from} m`:(L.sn||'');
         return `<tr><td class="n">${n}</td><td class="hw">${esc(desc)}</td><td class="hw s">${esc(sn)}</td><td class="c hw">${r.unit}</td><td class="c hw">${String(r.qty).padStart(2,'0')}</td><td class="c hw">${returnedQty(r.x)}</td><td class="hw">${esc(r.remarks)}</td></tr>`; }).join('')}</tbody></table>
     <div class="sg">
