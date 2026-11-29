@@ -222,6 +222,7 @@ function fromDB(d){
   lines=d.items.map(r=>({id:r.id,code:r.code||'',name:r.name,cat:r.cat||'Other',uom:r.uom||'EA',qty:+r.qty,sn:r.sn||'',loc:r.bin||'',project:r.project||'',
     status:r.status,source:r.source==='direct'?'pending':r.source,pending:r.source==='direct',cond:r.cond||'',
     vendor:r.vendor||'',pack:r.pack||'',fromWh:r.from_wh||'',remarks:r.remarks||'',fromDrum:r.from_drum||'',
+    reconciled:r.reconciled_at||'',
     inTicket:r.in_note||'',inDate:r.in_date||'',fromSite:r.from_site||'',fromSiteName:r.from_site_name||'',res:r.reservation_no||'',
     outTicket:r.out_note||'',outDate:r.out_date||'',site:r.site_id||'',siteName:r.site_name||'',party:r.party||'',isNew:!!r.is_new,
     /* 068: a returned piece can be NAMED before it is MEASURED, so a
@@ -501,6 +502,11 @@ function renderInv(hiId){
     if(fSt==='local') rows=rows.filter(L=>L.source==='local');
     if(fSt==='redep') rows=rows.filter(L=>L.source==='redep');
     if(fPin==='1') rows=rows.filter(L=>pins.has(L.code)); if(fPin==='s') rows=rows.filter(L=>(S.get(L.code)||{}).state==='short'); if(fPin==='d') rows=rows.filter(L=>isDummy(L.sn)); if(fPin==='u') rows=rows.filter(L=>!L.code);
+    /* 073: issued but never received, and nobody has been through it
+       yet. The tick is what takes a row off this list - source stays
+       'direct' for ever, because how a row came into being is history
+       and does not change when the history is explained. */
+    if(fPin==='n') rows=rows.filter(L=>(L.source==='pending'||L.source==='direct')&&!L.reconciled);
     rows.sort((a,b)=>(b.outDate||b.inDate).localeCompare(a.outDate||a.inDate));
     $('#tbl').innerHTML=`<thead><tr>${OWNER()?'<th style="width:34px"><input type="checkbox" class="tickbox" onchange="selAllShown(this.checked)" title="Select every row shown"></th>':''}<th style="width:44px">Pin</th><th>Material code</th><th>Material name</th><th>Category</th><th>Project</th><th>UoM</th><th style="text-align:right">Qty</th><th>SN / drum</th><th>Inbound date</th><th>Inbound ref</th><th>From</th><th>Reservation no</th><th>Current location</th><th>Outbound date</th><th>Outbound ref</th><th>Status</th><th style="width:40px"></th></tr></thead><tbody>${
       /* SITE ID / PARTY AND SITE NAME ARE GONE FROM THIS GRID. Current
@@ -903,6 +909,15 @@ function modelOf(n){ n=n.replace(/^HUA_|^Huawei_|^HW_?|^Hua_/i,''); if(/_/.test(
    asking - so opening such a note threw "Cannot read properties of
    null" and left the previous note on screen. Reproduced on the
    rendered page before changing it. */
+/* NEVER BOOKED IN. The warehouse ran for years before the tool, so he
+   routinely issues stock that was never received into it - that path
+   has always worked and creates the item as issued. What it never did
+   was SAY SO anywhere he would see it while reading the note, and
+   there was no way to put the flag down once he had chased the
+   paperwork. */
+const directChip=L=>!L||L.source!=='pending'&&L.source!=='direct'?''
+  :L.reconciled?'<span class="chip org" title="reconciled '+esc(String(L.reconciled).slice(0,10))+'">✓ reconciled</span>'
+  :'<span class="chip nrx">NOT RECEIVED</span>';
 const drumText=(L,x)=>!L.drum?'':'drum '+L.drum.name+(x.cut?' · '+x.cut.to+'→'+x.cut.from+' m'
   :' · whole, '+fmt(L.drum.origUpper-L.drum.origLower)+' m');
 function noteRows(t){ // one printed line per item; the drum goes in remarks
@@ -947,7 +962,7 @@ function showDispatch(t){
       ${[['Date',dtshort(t)],...(t.dest==='party'?[['3rd party',t.party],['Purpose',t.purpose],['Their ref / PO',t.partyRef]]:[]),['Project',t.project],['Requested by',t.requestedBy],['Issued by',t.issuedBy],['Receiver',t.receiver],['Vehicle no',t.vehicle],['Driver name',t.driver],['Driver NIC',t.driverNic],['Contact no',t.contact],['Issuer contact',t.issuedContact],['Items',t.items.length+(t.items.length===1?' line':' lines')]].map(([k,v])=>`<div class="f"><label>${k}</label><div class="in" style="background:rgba(5,10,28,.25)">${esc(v)||'<span style="color:var(--dim)">—</span>'}</div></div>`).join('')}
     </div></div>
     <div class="rows"><table><thead><tr><th style="width:36px">No</th><th style="width:120px">Code</th><th>Items &amp; description</th><th style="width:60px">Unit</th><th style="width:80px;text-align:right">Issued</th><th style="width:130px">Returned</th><th style="width:110px">Remarks</th><th style="width:200px">Current location</th><th style="width:40px"></th></tr></thead><tbody>
-    ${R.map((r,i)=>{const w=whereOf(r.L);return `<tr><td class="dt">${i+1}</td><td class="code">${r.code}</td><td class="name" style="max-width:none">${esc(r.desc)}</td><td>${r.unit}</td><td class="num">${fmt(r.qty)}</td><td class="dt rtcell">${returnCell(r.x)}</td><td class="dt">${esc(r.remarks)}</td><td class="dt" style="color:${w.cls==='tp'?'var(--tp)':w.cls==='st'?'var(--site)':'var(--ok)'}">${esc(w.top)}</td><td>${rowDel(t,r.L.id,r.L.sn||r.L.name)}</td></tr>`}).join('')}
+    ${R.map((r,i)=>{const w=whereOf(r.L);return `<tr><td class="dt">${i+1}</td><td class="code">${r.code}</td><td class="name" style="max-width:none">${esc(r.desc)} ${directChip(r.L)}</td><td>${r.unit}</td><td class="num">${fmt(r.qty)}</td><td class="dt rtcell">${returnCell(r.x)}</td><td class="dt">${esc(r.remarks)}</td><td class="dt" style="color:${w.cls==='tp'?'var(--tp)':w.cls==='st'?'var(--site)':'var(--ok)'}">${esc(w.top)}</td><td>${rowDel(t,r.L.id,r.L.sn||r.L.name)}</td></tr>`}).join('')}
     </tbody></table></div>
   </div>`;
 }
@@ -1319,6 +1334,7 @@ const WH_SENDS_wh_update_note={id:1,note_date:1,note_time:1,project:1,ref:1,rese
    below because that is the function that applies them. */
 const WH_SENDS_wh_reconcile={id:1,header:1,note:1,rows:1};
 const WH_SENDS_wh_fix_code={code:1,new_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
+const WH_SENDS_wh_mark_reconciled={ids:1,undo:1};
 const WH_SENDS_wh_update_item={id:1,name:1,code:1,cat:1,uom:1,bin:1,sn:1,cond:1,project:1,vendor:1,source:1,remarks:1,
   reservation_no:1,site_id:1,site_name:1,from_wh:1,
   drum_name:1,drum_lower:1,drum_upper:1,read_start:1,read_end:1,qty:1};
@@ -2024,13 +2040,28 @@ function drawSelBar(){
   const n=selIds.size;
   bar.hidden=!(n&&invMode==='lines'&&OWNER());
   if(bar.hidden) return;
+  const direct=[...selIds].map(lById).filter(L=>L&&(L.source==='pending'||L.source==='direct'));
   bar.innerHTML=`<b>${n}</b> row${n===1?'':'s'} selected<div class="sp"></div>`
+    +(direct.length?`<button class="btn sm" onclick="reconcileSelected(false)" title="Mark as chased up and accounted for">✓ Reconcile ${direct.length}</button>`
+       +(direct.some(L=>L.reconciled)?`<button class="btn sm" onclick="reconcileSelected(true)">Undo</button>`:''):'')
     +`<button class="btn sm" onclick="selClear()">Clear</button>`
     +`<button class="btn sm danger" onclick="removeSelected()">Remove ${n} item${n===1?'':'s'}</button>`;
 }
 const tickBox=L=>OWNER()&&invMode==='lines'
   ? `<input type="checkbox" class="tickbox" data-id="${L.id}"${selIds.has(L.id)?' checked':''} onchange="invTick(${L.id},this.checked)" title="Select for removal">`
   : '';
+/* PUTTING THE FLAG DOWN. A flag that can only be raised is not a
+   flag, it is an accusation - his own spreadsheet has 62 rows in that
+   column and no way to tick one off either. */
+async function reconcileSelected(undo){
+  const ids=[...selIds].map(lById).filter(L=>L&&(L.source==='pending'||L.source==='direct')).map(L=>L.id);
+  if(!ids.length) return;
+  try{ const r=await DB.whMarkReconciled(whOnly(WH_SENDS_wh_mark_reconciled,{ids,undo:!!undo},'wh_mark_reconciled'));
+    const n=(r&&r.rows)||ids.length;
+    toast(n+' row'+(n===1?'':'s')+(undo?' put back on the list':' reconciled'));
+    selIds.clear(); await reload();
+  }catch(e){ toast(e.message); }
+}
 async function removeSelected(){
   const ids=[...selIds]; if(!ids.length) return;
   const label=id=>{ const L=lById(id); return L?(L.sn||(L.drum&&L.drum.name)||L.code||L.name):('item '+id); };

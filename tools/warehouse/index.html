@@ -23,7 +23,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=12"></script>
+<script src="../_lib/db.js?v=13"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <script src="../_lib/ask.js?v=1"></script>
@@ -192,6 +192,8 @@ td.sn,td.dt{font-family:'Space Mono';font-size:12px;color:var(--soft)}
 .chip.org.rd{background:rgba(196,155,255,.14);color:var(--new);border-color:rgba(196,155,255,.3)}
 .chip.org.lp{background:rgba(242,176,94,.13);color:var(--warn);border-color:rgba(242,176,94,.3)}
 .chip.org.st{background:rgba(247,168,107,.13);color:var(--site);border-color:rgba(247,168,107,.32)}
+/* issued, never received, nobody has been through it yet */
+.chip.nrx{background:rgba(242,112,126,.13);color:var(--bad);border-color:rgba(242,112,126,.32)}
 .chip.pj{background:rgba(255,255,255,.05);color:var(--ink);border-color:var(--line)}
 .tk{font-family:'Space Mono';font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px;cursor:pointer;border:1px solid transparent;background:rgba(117,155,235,.14);color:var(--acc2)}
 .tk:hover{border-color:rgba(157,184,245,.5)}
@@ -654,7 +656,7 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
         <input class="in" id="q" style="width:300px" placeholder="Filter: code, name, SN, drum, site, ticket…">
         <select class="in" id="fCat"><option value="">All categories</option></select>
         <div class="seg" id="fSt"><button data-s="all" class="on">All</button><button data-s="in">In stock</button><button data-s="out">Issued</button><button data-s="rt">Site returns</button><button data-s="tp">3rd party</button><button data-s="pend">Direct issue</button><button data-s="local">Local purchase</button><button data-s="redep">REDEP</button></div>
-        <div class="seg" id="fPin"><button data-p="0" class="on">All</button><button data-p="1">📌 Pinned</button><button data-p="s">Shortage</button><button data-p="d">Dummy SN</button><button data-p="u">No code yet</button></div>
+        <div class="seg" id="fPin"><button data-p="0" class="on">All</button><button data-p="1">📌 Pinned</button><button data-p="s">Shortage</button><button data-p="d">Dummy SN</button><button data-p="u">No code yet</button><button data-p="n">Not received</button></div>
         <div style="flex:1"></div>
         <button class="btn sm">Export Excel</button>
       </div>
@@ -725,6 +727,6 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=58"></script>
+<script src="warehouse.js?v=59"></script>
 </body>
 </html>

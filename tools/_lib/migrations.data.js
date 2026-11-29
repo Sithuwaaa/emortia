@@ -228,6 +228,11 @@
         "file": "068_warehouse_overissue_and_returned_piece.sql",
         "table": "wh_items",
         "col": "from_drum"
+      },
+      {
+        "file": "073_warehouse_reconcile_direct.sql",
+        "table": "wh_items",
+        "col": "reconciled_at"
       }
     ],
     "unverifiable": [
