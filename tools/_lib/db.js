@@ -1370,6 +1370,8 @@
      and new ones - settled in one transaction by the functions that
      already own each job. */
   const whReconcile = p => whRpc('wh_reconcile', { p });
+  /* 072: correct a code once and every item carrying it follows. */
+  const whFixCode  = p => whRpc('wh_fix_code',  { p });
   async function whSubscribe(fn){
     const c = await client(); if (!c) return;
     return liveChannel(
@@ -3107,7 +3109,7 @@
                 swapList, swapSave, swapDelete, swapDropFiles, swapUpload, swapLink, swapSubscribe,
                 whLoad, whInbound, whOutbound, whNext, whSetSN, whRename, whPin, whMin,
                 whAddLookup, whAddMaterial, whSubscribe,
-                whDeleteNote, whDeleteItem, whUpdateNote, whDeleteLine, whUpdateItem, whReturn, whReconcile,
+                whDeleteNote, whDeleteItem, whUpdateNote, whDeleteLine, whUpdateItem, whReturn, whReconcile, whFixCode,
                 WH24_LIST: WH24_LIST, WH24_HEAVY: WH24_HEAVY, wh24Narrow: wh24Narrow,
                 goalsLoad: goalsLoad, goalsWrite: goalsWrite, goalsRemove: goalsRemove,
                 goalsCurrency: goalsCurrency, goalsSubscribe: goalsSubscribe,

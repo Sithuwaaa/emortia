@@ -679,6 +679,35 @@ function toggleDrum(i,pack){ const r=nIn.rows[i]; pack=pack||'drum';
   else { delete r.cable; r.drum={name:'',lower:'',upper:''}; r.pack=pack; r.uom='M'; r.loc=r.loc||'DY-01'; }
   drawRows(); }
 function drumLen(i){ const d=nIn.rows[i].drum; $('#dl'+i).querySelector('b').textContent=fmt(Math.max(0,(d.upper||0)-(d.lower||0)))+' m'; }
+/* CORRECT IT ONCE AND EVERY ROW FOLLOWS.
+
+   Five items can carry one code and disagree about what it is - his
+   screenshot has one code filed as RRU on one row and Other on four,
+   because each was typed by whoever booked it in. Fixing them one at
+   a time through the item pencil is five edits that can each be done
+   differently, which is how they got out of step to begin with.
+
+   072 takes the corrected values once and applies them to every item
+   carrying the code, and returns how many rows moved - "updated" is
+   not an answer when the whole point is that he did not know how many
+   were wrong. */
+async function fixNew(code,change){
+  const v=String(change.new_code??change.name??change.cat??'').trim();
+  if(!v) { renderNm(); return; }
+  const m=newMats.get(code); if(!m) return;
+  const p=Object.assign({code}, change);
+  /* the category the page shows is the short one; the catalogue
+     stores the long one, so send both and let 072 pick */
+  if(change.cat) p.type=TYPE_OF[change.cat]||change.cat;
+  try{
+    const r=await DB.whFixCode(whOnly(WH_SENDS_wh_fix_code,p,'wh_fix_code'));
+    const n=(r&&r.rows)||0;
+    toast(n+' row'+(n===1?'':'s')+' now read '+((r&&r.code)||code)
+      +(r&&r.moved?' (moved from '+r.was+')':'')
+      +(r&&r.in_catalogue?' · in Material Codes':''));
+    await reload();
+  }catch(e){ toast(e.message); renderNm(); }
+}
 function lookup(code){ return MC.get(code)||newMats.get(code); }
 /* The dropdown is position:fixed now, so it has to be told where to
    be. Anchored to the input it belongs to, flipped above when there is
@@ -1135,7 +1164,13 @@ $('#need').oninput=renderDrums; $('#needMat').onchange=renderDrums;
 function renderNm(){
   const S=stock();
   $('#nmTbl').innerHTML=`<thead><tr><th>Material code</th><th>Material name</th><th>Category</th><th>First received</th><th style="text-align:right">On hand</th><th></th></tr></thead><tbody>${
-    [...newMats.values()].map(m=>`<tr><td class="code">${m.code}<span class="newtag">NEW</span></td><td><input class="in" style="width:100%" value="${esc(m.name)}" onchange="renameNew('${m.code}',this.value)"></td><td><span class="chip">${esc(m.cat)}</span></td><td class="dt">${m.first}</td><td class="num">${fmt((S.get(m.code)||{inQty:0}).inQty)}</td><td><button class="btn sm pri" onclick="addMC('${m.code}')">Add to Material Codes</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Every code in the warehouse is in Material Codes.</td></tr>'}</tbody>`;
+    [...newMats.values()].map(m=>{ const rows=lines.filter(L=>L.code===m.code).length;
+      const cats=new Set(lines.filter(L=>L.code===m.code).map(L=>L.cat||'Other'));
+      return `<tr><td class="code"><input class="in mono" style="width:100%" value="${esc(m.code)}" onchange="fixNew('${esc(m.code)}',{new_code:this.value})" title="Correcting the code moves every row carrying it"><span class="newtag">NEW</span></td>
+      <td><input class="in" style="width:100%" value="${esc(m.name)}" onchange="fixNew('${esc(m.code)}',{name:this.value})"></td>
+      <td><select class="in" onchange="fixNew('${esc(m.code)}',{cat:this.value})">${CATS.map(c=>`<option ${m.cat===c?'selected':''}>${c}</option>`).join('')}</select>${cats.size>1?`<span class="mstate nw">${cats.size} different on ${rows} rows</span>`:''}</td>
+      <td class="dt">${m.first}</td><td class="num">${fmt((S.get(m.code)||{inQty:0}).inQty)}<span class="mstate" style="color:var(--dim)">${rows} row${rows===1?'':'s'}</span></td>
+      <td><button class="btn sm pri" onclick="addMC('${esc(m.code)}')">Add to Material Codes</button></td></tr>`;}).join('')||'<tr><td colspan="6" class="empty">Every code in the warehouse is in Material Codes.</td></tr>'}</tbody>`;
   $('#nNew').textContent=newMats.size;
 }
 async function renameNew(c,v){ v=v.trim(); if(!v) return; try{ await DB.whRename(c,v); newMats.get(c).name=v; lines.forEach(L=>{if(L.code===c)L.name=v}); renderAll(); }catch(e){ toast(e.message); } }
@@ -1240,6 +1275,7 @@ const WH_SENDS_wh_update_note={id:1,note_date:1,note_time:1,project:1,ref:1,rese
    object, which is checked against the wh_update_item declaration
    below because that is the function that applies them. */
 const WH_SENDS_wh_reconcile={id:1,header:1,note:1,rows:1};
+const WH_SENDS_wh_fix_code={code:1,new_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
 const WH_SENDS_wh_update_item={id:1,name:1,code:1,cat:1,uom:1,bin:1,sn:1,cond:1,project:1,vendor:1,source:1,remarks:1,
   reservation_no:1,site_id:1,site_name:1,from_wh:1,
   drum_name:1,drum_lower:1,drum_upper:1,read_start:1,read_end:1,qty:1};
