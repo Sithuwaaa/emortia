@@ -670,7 +670,7 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
   <section class="view" id="v-iss">
     <div class="split">
       <div class="gl tl">
-        <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
+        <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="File a whole Outbound sheet, one note per site, date and project">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
         <div class="tb"><input class="in" id="iq" placeholder="OBN no, site, project, SN inside…"></div>
         <div class="selbar tsel" id="iSel" hidden></div>
         <div class="tlist" id="iList"></div>
@@ -711,6 +711,6 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=55"></script>
+<script src="warehouse.js?v=56"></script>
 </body>
 </html>

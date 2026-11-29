@@ -1553,7 +1553,7 @@ function impRows(plan){
                 qty:o.qty?(+String(o.qty).replace(/[^0-9.\-]/g,'')||1):1, sn:o.sn||'', loc:o.loc||'',
                 remarks:o.remarks||'',
                 res:o.reservation||'', site:(o.site||'').toUpperCase(),
-                _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'',
+                _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'', _requestedBy:o.requestedBy||'',
                 siteName:o.siteName||(o.site?siteLookup(o.site):'')||'',
                 _wh:o.wh||'', _vendor:o.vendor||'' };
     if(o.code&&MC.has(o.code)){ const m=MC.get(o.code);
@@ -1570,6 +1570,119 @@ function impRows(plan){
 function impLift(rows,key){
   const seen=[...new Set(rows.map(r=>r[key]).filter(v=>v&&v.trim()))];
   return { one: seen.length===1?seen[0]:'', many: seen.length>1?seen:[] };
+}
+/* ---- OUTBOUND FROM A SHEET ------------------------------------------
+
+   The inbound import lands rows in a form and he presses Save. An
+   outbound sheet cannot work that way: 5,859 rows of his are not one
+   note, they are hundreds, and the form holds one. So this groups the
+   rows the way the warehouse already does - ONE NOTE PER SITE, DATE
+   AND PROJECT - and files them one at a time.
+
+   Everything about reading the sheet is the inbound importer's:
+   impParse, impPlan, the counts-row skip, the refusal on a column
+   nobody recognises. Only what happens afterwards is different, which
+   is the whole reason this is forty lines and not four hundred.
+
+   FILED IN BATCHES, AND IT SAYS WHAT LANDED. Hundreds of round trips
+   cannot be one promise - a failure halfway would leave him guessing
+   which half. Each note is its own call, each failure is named with
+   its group, and the count on screen moves as they go. */
+let IMPO=null;
+const impOutKey=r=>[(r.site||'').toUpperCase(), r._date||'', r._project||''].join('|');
+function impOutGroups(rows){
+  const g=new Map();
+  rows.forEach(r=>{ const k=impOutKey(r);
+    if(!g.has(k)) g.set(k,{key:k, site:(r.site||'').toUpperCase(), siteName:r.siteName||'',
+      date:impDate(r._date), project:r._project||'', requestedBy:r._requestedBy||'',
+      receiver:r._receiver||'', rows:[]});
+    g.get(k).rows.push(r); });
+  return [...g.values()];
+}
+function impOutPayload(grp){
+  return {date:grp.date||today(), time:'', project:grp.project, dest:'site',
+    site_id:grp.site, site_name:grp.siteName||siteLookup(grp.site)||'',
+    party:'', purpose:'', party_ref:'',
+    requested_by:grp.requestedBy, receiver:grp.receiver, vehicle:'', driver:'',
+    driver_nic:'', contact:'', issued_by:ME(), issued_contact:'',
+    items:grp.rows.map(r=>({code:r.code||'', name:r.name, cat:r.cat||'Other',
+      uom:r.uom||'EA', qty:+r.qty||1, sn:r.sn||'',
+      is_new:!!(r.code&&!MC.has(r.code)), read_start:null, read_end:null,
+      remarks:r.remarks||''}))};
+}
+function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false}; drawImportOut(); }
+function impoScan(){
+  const rows=impParse(IMPO.text);
+  IMPO.plan=impPlan(rows);
+  IMPO.rows=IMPO.plan?impRows(IMPO.plan):[];
+  IMPO.groups=impOutGroups(IMPO.rows);
+  const m=$('#impoMsg'); if(!m) return;
+  if(!IMPO.rows.length){ m.textContent=IMPO.text.trim()?'Nothing in that looks like a row.':''; impoCount(); return; }
+  const noSite=IMPO.groups.filter(g=>!g.site).length;
+  const noDate=IMPO.groups.filter(g=>!g.date).length;
+  m.innerHTML='<b>'+IMPO.rows.length+'</b> row'+(IMPO.rows.length===1?'':'s')
+    +' · <b>'+IMPO.groups.length+'</b> note'+(IMPO.groups.length===1?'':'s')
+    +' <span style="color:var(--dim)">(one per site, date and project)</span>'
+    +' · columns read: '+esc(IMPO.plan.map.filter(Boolean).join(', '))
+    +(IMPO.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMPO.plan.counts+' counts row'+(IMPO.plan.counts===1?'':'s')+' under the header</span>':'')
+    +(noSite?'<br><span style="color:var(--bad)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no site ID</b> - an outbound note cannot be filed without one. Fill the column in and paste again.</span>':'')
+    +(noDate?'<br><span style="color:var(--warn)">'+noDate+' group'+(noDate===1?' has':'s have')+' no usable date - those will be filed under today</span>':'')
+    +(IMPO.plan.ignored.length?'<br><span style="color:var(--bad)"><b>'+IMPO.plan.ignored.length
+       +' column'+(IMPO.plan.ignored.length===1?' is':'s are')+' not recognised: '+esc(IMPO.plan.ignored.join(', '))
+       +'</b><br>Rename them to match the form, or delete them from the sheet. Nothing is imported until they are gone.</span>':'');
+  impoCount();
+}
+function impoCount(){ const b=$('#esav'); if(!b) return;
+  const stop=(IMPO.plan&&IMPO.plan.ignored.length)||IMPO.groups.some(g=>!g.site);
+  b.disabled=!!stop||!IMPO.groups.length||IMPO.busy;
+  b.textContent=IMPO.busy?'Filing…':stop?'Fix the sheet first'
+    :IMPO.groups.length?('File '+IMPO.groups.length+' note'+(IMPO.groups.length===1?'':'s')):'File notes'; }
+function drawImportOut(){
+  const html='<div class="f"><label>Paste the Outbound sheet</label>'
+    +'<textarea class="in" id="impoText" rows="7" placeholder="Select the cells in Excel, copy, and paste here." oninput="IMPO.text=this.value;impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
+    +'<small>or choose a .csv / .txt file <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="impoRead(this)" style="margin-left:6px"></small></div>'
+    +'<p class="esub" id="impoMsg" style="margin:12px 0 0"></p>'
+    +'<div id="impoLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
+  sheet({ title:'Bring an outbound sheet in', save:'File notes',
+    sub:'One note per site, date and project. These go straight into the database, not into a form - each note is filed on its own, and anything refused is listed with the reason.',
+    html:html, onSave:impoApply });
+  setTimeout(function(){ const t=$('#impoText'); if(t) t.focus(); },30);
+}
+function impoRead(el){
+  const f=el.files&&el.files[0]; if(!f) return;
+  if(/\.xlsx$/i.test(f.name)){ $('#impoMsg').textContent='An .xlsx cannot be read here. Open it, select the rows and paste them above, or save it as CSV.'; return; }
+  const r=new FileReader();
+  r.onload=()=>{ IMPO.text=String(r.result||''); const t=$('#impoText'); if(t) t.value=IMPO.text; impoScan(); };
+  r.readAsText(f);
+}
+async function impoApply(){
+  if(!IMPO||!IMPO.groups.length) throw new Error('Nothing to file yet - paste some rows first.');
+  if(IMPO.plan&&IMPO.plan.ignored.length)
+    throw new Error(IMPO.plan.ignored.length+' column'+(IMPO.plan.ignored.length===1?' is':'s are')
+      +' not recognised: '+IMPO.plan.ignored.join(', ')+'. Rename or remove them first.');
+  const noSite=IMPO.groups.filter(g=>!g.site);
+  if(noSite.length) throw new Error(noSite.length+' group'+(noSite.length===1?' has':'s have')+' no site ID. An outbound note cannot be filed without one.');
+  IMPO.busy=true; impoCount();
+  const log=$('#impoLog'), done=[], failed=[];
+  for(let i=0;i<IMPO.groups.length;i++){
+    const g=IMPO.groups[i];
+    try{ const id=await DB.whOutbound(impOutPayload(g)); done.push(id); }
+    catch(e){ failed.push({what:g.site+' · '+(g.date||'today')+' · '+(g.project||'no project'),
+                           why:(e&&e.message)||String(e)}); }
+    if(log) log.innerHTML='<div>'+done.length+' filed, '+failed.length+' refused, '
+      +(IMPO.groups.length-i-1)+' to go</div>'
+      +failed.slice(-6).map(f=>'<div style="color:var(--bad)">'+esc(f.what)+' - '+esc(f.why)+'</div>').join('');
+    /* let the browser draw between notes, so the count is a count and
+       not a frozen tab */
+    if(i%5===4) await new Promise(r=>setTimeout(r,0));
+  }
+  IMPO.busy=false;
+  const n=done.length, f=failed.length; IMPO=null;
+  await reload();
+  if(!f){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
+  reportSheet('Filed '+n+' of '+(n+f),
+    f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.',
+    failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
 }
 let IMP=null;
 function openImport(){
@@ -1649,7 +1762,7 @@ function impApply(){
                 if(IMP.lift.date&&!nIn.date) nIn.date=IMP.lift.date;
                 if(IMP.lift.receiver&&!nIn.by) nIn.by=IMP.lift.receiver;
                 if(IMP.lift.project) nIn.project=nIn.project||IMP.lift.project; }
-  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; delete r._date; delete r._project; delete r._receiver; });
+  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; delete r._date; delete r._project; delete r._receiver; delete r._requestedBy; });
   const blank=nIn.rows.filter(r=>Object.keys(r).length===0).length;
   nIn.rows=nIn.rows.filter(r=>Object.keys(r).length>0).concat(IMP.rows);
   const n=IMP.rows.length; IMP=null;

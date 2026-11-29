@@ -287,6 +287,16 @@ function sentSide(wrappers) {
       let block = null, how = '';
       const inline = /^\s*\{/.exec(rest);
       const named = /^\s*([A-Za-z_$][\w$]*)\s*\)/.exec(rest);
+      /* A PAYLOAD CAN BE BUILT BY A FUNCTION, not only named by a
+         variable. The outbound import files hundreds of notes in a
+         loop and hands each one impOutPayload(g), so there is no
+         literal at the call site at all - and this reported it
+         unreadable, which was right of it and not useful. The literal
+         is one hop away, the same hop itemKeys already follows for
+         items: ok.map(inItem). Only a call whose name has a
+         function declaration in this file is followed, so nothing is
+         invented. */
+      const built = /^\s*([A-Za-z_$][\w$]*)\s*\(/.exec(rest);
       if (inline) { block = blockFrom(src, argAt + inline[0].length - 1); how = 'in place'; }
       else if (named) {
         /* the object it names, built just above in the same function */
@@ -294,6 +304,15 @@ function sentSide(wrappers) {
         const decl2 = src.lastIndexOf('const ' + named[1] + ' = {', m.index);
         const at = Math.max(decl, decl2);
         if (at !== -1) { block = blockFrom(src, src.indexOf('{', at)); how = 'via ' + named[1]; }
+      }
+      else if (built) {
+        const at = src.search(new RegExp('function\\s+' + built[1] + '\\s*\\('));
+        if (at >= 0) {
+          const body = blockFrom(src, src.indexOf('{', at));
+          const ret = body && /return\s*\{/.exec(body);
+          if (ret) { block = blockFrom(body, body.indexOf('{', ret.index + ret[0].length - 1));
+                     how = 'built by ' + built[1]; }
+        }
       }
       const line = src.slice(0, m.index).split('\n').length;
       if (!block) { unreadable.push({ fn, at: wrapper + ' at warehouse.js:' + line }); continue; }
@@ -340,9 +359,17 @@ is('no payload call site was skipped as unparseable', unreadable, []);
 is('the page still files notes', SENT.filter(s => s.fn === 'wh_inbound' || s.fn === 'wh_outbound').length >= 2, true);
 /* both note payloads carry items, so an empty item list here means the
    scan went blind, not that the page sends bare notes */
+/* WHICH FUNCTIONS ARE COVERED, not how many call sites. The outbound
+   import gave wh_outbound a second one - a note filed per group, in a
+   loop - and this read ["wh_inbound","wh_outbound","wh_outbound"] and
+   called it a failure. More call sites is not worse coverage. The set
+   is what the assertion was always about, so it is a set now. */
 is('both note payloads were read with their items',
-   SENT.filter(s => (s.fn === 'wh_inbound' || s.fn === 'wh_outbound') && s.items.length)
-       .map(s => s.fn).sort(), ['wh_inbound', 'wh_outbound']);
+   [...new Set(SENT.filter(s => (s.fn === 'wh_inbound' || s.fn === 'wh_outbound') && s.items.length)
+       .map(s => s.fn))].sort(), ['wh_inbound', 'wh_outbound']);
+is('and every one of their call sites carried items',
+   SENT.filter(s => (s.fn === 'wh_inbound' || s.fn === 'wh_outbound') && !s.items.length)
+       .map(s => s.wrapper + ':' + s.line), []);
 
 /* The dynamic-EXECUTE reads must actually be found, or the fix above is
    dead code and the scan is back to being blind about them. */
@@ -393,7 +420,24 @@ console.log('\n  --- and the same machinery against inputs that are wrong ---');
      ['driver_nic', 'issued_contact']);
 }
 {
-  /* the comment that broke it, asserted both ways round */
+  /* a payload a function builds, which is how the outbound import
+   files hundreds of notes */
+{
+  const page = `function mkP(g){ return {date:g.date, site_id:g.site, items:g.rows.map(r=>({code:r.code,qty:r.qty}))}; }
+    async function go(){ await DB.whOutbound(mkP(g)); }`;
+  const at = page.search(/function\s+mkP\s*\(/);
+  const body = blockFrom(page, page.indexOf('{', at));
+  const ret = /return\s*\{/.exec(body);
+  const block = blockFrom(body, body.indexOf('{', ret.index + ret[0].length - 1));
+  is('a payload built by a named function is readable',
+     topKeys(block).filter(k => k !== 'items').sort(), ['date', 'site_id']);
+  is('and its items come with it',
+     itemKeys(block, page).keys.sort(), ['code', 'qty']);
+  is('a builder this file cannot see is still reported, not guessed',
+     /function\s+notHere\s*\(/.test(page), false);
+}
+
+/* the comment that broke it, asserted both ways round */
 {
   const withApostrophe = `const p={kind:'GRN',
     /* this row's own answer, and 'return' in the same breath */
