@@ -689,6 +689,73 @@ function keepHead(){ ['nPj:project','nRem:removed','nDate:date','nBy:by','nRef:r
    could be unreadable. */
 const CABLECATS=['Cables','Fibers','Jumpers'];
 const isCableRow=r=>!!(r.drum||r.cable)||CABLECATS.includes(r.cat)||r.uom==='M'||r.uom==='ROLL';
+/* ---- ONE LINE, MANY SPOOLS ------------------------------------------
+
+   A GIN line reads 9,000 m of one power cable with no serials.
+   Physically that is sixteen drums of 500, one of 600 and a roll of
+   400 - eighteen objects wearing one row. Booked as a single 9,000 m
+   item it is wrong the moment he cuts from one of them: the readings
+   would describe a spool that does not exist.
+
+   THIS IS THE OTHER HALF OF 071. Part-issuing a count and splitting a
+   delivery into its units are the same assumption failing in two
+   directions - one row standing for many physical things - so they
+   share a vocabulary rather than growing two. 071's wh_assert_splits
+   names the difference when the units do not come to the line, and
+   this says the same sentence in the same shape before he ever
+   reaches the database.
+
+   ONLY POWER, IF AND EARTH CABLES, which is what he asked for. There
+   is no category for those three - Cables and Power are the nearest -
+   so it is matched on the material name, where HUA_PWR_...,
+   ..._IF_... and ..._EARTH_... all say so plainly. A decision, and
+   named as one: a row whose name does not say which kind of cable it
+   is does not get the button. */
+const SPLIT_KINDS=/(^|[^A-Za-z])(PWR|POWER|IF|EARTH|ERTH)([^A-Za-z]|$)/i;
+const canSplit=r=>isCableRow(r)&&!r.drum&&!r.splitOf&&SPLIT_KINDS.test(String(r.name||''));
+/* every row generated from one line, so the sum can be checked and
+   the group can be read back as a group */
+let splitSeq=0;
+function openSplit(i){
+  const r=nIn.rows[i]; if(!canSplit(r)) return;
+  r._split={n:'',each:'',pack:'drum',prefix:'',start:1};
+  drawRows();
+}
+function closeSplit(i){ delete nIn.rows[i]._split; drawRows(); }
+function splitField(i,k,v){ const r=nIn.rows[i]; if(r._split) r._split[k]=v; splitPreview(i); }
+function splitPlan(r){
+  const s=r._split||{}, n=Math.max(0,Math.floor(+s.n||0)), each=+s.each||0;
+  return { n, each, total:n*each, want:+r.qty||0, short:(+r.qty||0)-n*each };
+}
+function splitPreview(i){
+  const el=$('#spv'+i); if(!el) return;
+  const p=splitPlan(nIn.rows[i]);
+  if(!p.n||!p.each){ el.innerHTML='<span style="color:var(--dim)">how many, and how long is each</span>'; return; }
+  el.innerHTML=p.short===0
+    ? '<b style="color:var(--ok)">'+fmt(p.total)+' m in '+p.n+' · exactly the line</b>'
+    : '<b style="color:var(--bad)">'+fmt(p.total)+' m in '+p.n+' · the line says '+fmt(p.want)
+      +' m - a difference of '+fmt(Math.abs(p.short))+' m</b>';
+}
+/* SIXTEEN IDENTICAL DRUMS IS THE COMMON CASE, so they are named in a
+   series rather than sixteen times by hand. The prefix defaults to
+   nothing and he can rename any of them afterwards - they are
+   ordinary rows once they exist. */
+function applySplit(i){
+  const r=nIn.rows[i], p=splitPlan(r), s=r._split||{};
+  if(!p.n||!p.each){ toast('How many, and how long is each?'); return; }
+  const key='S'+(++splitSeq);
+  const pre=String(s.prefix||'').trim(), from=Math.max(1,Math.floor(+s.start||1));
+  const made=[];
+  for(let k=0;k<p.n;k++){
+    made.push(Object.assign({},r,{_split:undefined, splitOf:key, splitTotal:p.want,
+      qty:p.each, uom:'M', pack:s.pack==='roll'?'roll':'drum',
+      drum:{name:pre?pre+'-'+pad(from+k):'', lower:0, upper:p.each}}));
+    delete made[made.length-1]._split;
+  }
+  nIn.rows.splice(i,1,...made);
+  drawRows();
+  toast(p.n+' '+(s.pack==='roll'?'roll':'drum')+(p.n===1?'':'s')+' added · '+fmt(p.total)+' m');
+}
 function mcState(r,i){
   if(!r.code) return '';
   if(r.known){
@@ -725,6 +792,7 @@ function drawRows(){
   /* redrawn with the rows, because the whole point is that it moves
      while he is still entering drums */
   const rr=$('#rsvRoll'); if(rr) rr.innerHTML=rsvStrip(nIn.rows);
+  setTimeout(()=>nIn.rows.forEach((r,i)=>{ if(r._split) splitPreview(i); }),0);
   $('#nBody').innerHTML=nIn.rows.map((r,i)=>{
         /* WHAT THE CODE TURNED OUT TO BE, on the row. A code that resolves
        shows its Material Codes description, because the number means
@@ -737,7 +805,7 @@ function drawRows(){
     const cl=c&&r.ra!==''&&r.rb!==''&&r.ra!=null&&r.rb!=null?Math.abs(+r.rb-+r.ra):'';
     return `<tr><td class="dt">${i+1}</td>
     <td class="cell"><input class="in mono" value="${esc(r.q??r.code??'')}" placeholder="${nIn.local?'name it - no code needed':'code or name'}" oninput="acType(${i},this)" onblur="setTimeout(()=>closeAc(${i},this),180)">${st}
-      ${isCableRow(r)?`<button class="dbtn ${d&&r.pack!=='roll'?'on':''}" onclick="toggleDrum(${i},'drum')">${d&&r.pack!=='roll'?'● Drum':'+ Drum'}</button> <button class="dbtn ${d&&r.pack==='roll'?'on':''}" onclick="toggleDrum(${i},'roll')">${d&&r.pack==='roll'?'● Roll':'+ Roll'}</button>${!d&&!c?'<span class="mstate lenok">a plain length is fine - add Drum or Roll only if it is on one</span>':''}`:''}${RT?` <button class="dbtn ${c?'on':''}" onclick="toggleRCable(${i})">${c?'● Cable':'+ Cable'}</button> <button class="dbtn ${r.redep?'on':''}" title="${r.redep?'kept and redeployed - not going back to Dialog':'going back to Dialog'}" onclick="toggleRedep(${i})">${r.redep?'● REDEP':'+ REDEP'}</button>`:''}<div class="ac" id="ac${i}" hidden></div></td>
+      ${isCableRow(r)?`<button class="dbtn ${d&&r.pack!=='roll'?'on':''}" onclick="toggleDrum(${i},'drum')">${d&&r.pack!=='roll'?'● Drum':'+ Drum'}</button> <button class="dbtn ${d&&r.pack==='roll'?'on':''}" onclick="toggleDrum(${i},'roll')">${d&&r.pack==='roll'?'● Roll':'+ Roll'}</button>${!d&&!c?'<span class="mstate lenok">a plain length is fine - add Drum or Roll only if it is on one</span>':''}${canSplit(r)?` <button class="dbtn" onclick="openSplit(${i})" title="One line that is physically several drums or rolls">⑂ Split into units</button>`:''}`:''}${RT?` <button class="dbtn ${c?'on':''}" onclick="toggleRCable(${i})">${c?'● Cable':'+ Cable'}</button> <button class="dbtn ${r.redep?'on':''}" title="${r.redep?'kept and redeployed - not going back to Dialog':'going back to Dialog'}" onclick="toggleRedep(${i})">${r.redep?'● REDEP':'+ REDEP'}</button>`:''}<div class="ac" id="ac${i}" hidden></div></td>
     <td><input class="in" value="${esc(r.name||'')}" placeholder="${r.code&&!r.known?'type the material name':'fills from Material Codes'}" ${r.known?'readonly':''} oninput="nIn.rows[${i}].name=this.value"></td>
     <td>${r.known?`<input class="in" readonly value="${esc(r.cat)}">`:`<select class="in" onchange="nIn.rows[${i}].cat=this.value"><option value="">category · later</option>${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select>`}</td>
     <td><select class="in" onchange="nIn.rows[${i}].uom=this.value">${['EA','M','SET','ROLL','BOX'].map(u=>`<option ${(r.uom||'EA')===u?'selected':''}>${u}</option>`).join('')}</select></td>
@@ -754,6 +822,15 @@ function drawRows(){
       <div><label>Start reading (m)</label><input class="in mono" style="text-align:right" value="${r.ra??''}" placeholder="marking at one end" oninput="nIn.rows[${i}].ra=this.value;rCabLen(${i})"></div>
       <div><label>End reading (m)</label><input class="in mono" style="text-align:right" value="${r.rb??''}" placeholder="marking at the other" oninput="nIn.rows[${i}].rb=this.value;rCabLen(${i})"></div>
       <div></div><div class="len" id="rl${i}">${manText(r)}</div></div></td></tr>`:''}
+    ${r._split?`<tr class="drumrow"><td colspan="${ncol}"><div class="drumbox">
+      <div><label>How many</label><input class="in mono" style="text-align:right" value="${esc(r._split.n)}" placeholder="16" oninput="splitField(${i},'n',this.value)"></div>
+      <div><label>Each (m)</label><input class="in mono" style="text-align:right" value="${esc(r._split.each)}" placeholder="500" oninput="splitField(${i},'each',this.value)"></div>
+      <div><label>They are</label><select class="in" onchange="splitField(${i},'pack',this.value)"><option value="drum"${r._split.pack!=='roll'?' selected':''}>Drums</option><option value="roll"${r._split.pack==='roll'?' selected':''}>Rolls</option></select></div>
+      <div><label>Name them</label><input class="in mono" value="${esc(r._split.prefix)}" placeholder="ZZ-D" oninput="splitField(${i},'prefix',this.value)"><small>ZZ-D-01, ZZ-D-02 … leave empty to name them yourself</small></div>
+      <div><label>Starting at</label><input class="in mono" style="text-align:right" value="${esc(r._split.start)}" oninput="splitField(${i},'start',this.value)"></div>
+      <div class="len" id="spv${i}"></div>
+      <div><button class="btn sm pri" onclick="applySplit(${i})">Add them</button> <button class="btn sm" onclick="closeSplit(${i})">Cancel</button></div>
+    </div></td></tr>`:''}
     ${d?`<tr class="drumrow"><td colspan="${ncol}"><div class="drumbox">
       <div><label>Drum name</label><input class="in mono" value="${esc(d.name||'')}" placeholder="you name it, e.g. BLK16-04" oninput="nIn.rows[${i}].drum.name=this.value"></div>
       <div><label>Lower reading (m)</label><input class="in mono" style="text-align:right" value="${d.lower??''}" placeholder="inner end" oninput="nIn.rows[${i}].drum.lower=+this.value;drumLen(${i})"></div>
@@ -882,6 +959,20 @@ async function saveInbound(){
      because a line with no name is not a record of anything. */
   if(ok.find(r=>!r.name||!String(r.name).trim())){msg.innerHTML='<b style="color:var(--new)">Every row needs a material name. Everything else can wait.</b>';return}
   if(ok.find(r=>r.drum&&(!r.drum.name||!(+r.drum.upper>+r.drum.lower)))){msg.innerHTML='<b style="color:var(--warn)">Each drum needs a name, and the upper reading must be above the lower.</b>';return}
+  /* 071's wh_assert_splits says this on the other side; it is said
+     here first, in the same shape, so he is not waiting on a round
+     trip to learn that sixteen 500s do not come to 9,000. */
+  {
+    const g=new Map();
+    ok.forEach(r=>{ if(!r.splitOf) return;
+      const e=g.get(r.splitOf)||{n:0,sum:0,want:+r.splitTotal||0,uom:r.uom||'M'};
+      e.n++; e.sum+=Math.max(0,(+r.drum.upper||0)-(+r.drum.lower||0)); g.set(r.splitOf,e); });
+    for(const [,e] of g){ if(e.sum===e.want) continue;
+      msg.innerHTML='<b style="color:var(--bad)">'+e.n+' unit'+(e.n===1?'':'s')+' come to '+fmt(e.sum)
+        +' '+esc(e.uom)+', the line says '+fmt(e.want)+' '+esc(e.uom)
+        +' - a difference of '+fmt(Math.abs(e.want-e.sum))+' '+esc(e.uom)+'.</b>';
+      return; }
+  }
   if(ok.find(r=>r.cable&&(r.ra==null||r.rb==null||r.ra===''||r.rb===''))){msg.innerHTML='<b style="color:var(--warn)">A returned cable piece needs its start and end readings.</b>';return}
   /* 061 made the site a per-row answer in the database and moved the
      refusal into the item loop. The PAGE kept asking the note for it -
