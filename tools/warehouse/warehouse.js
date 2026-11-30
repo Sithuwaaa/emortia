@@ -2849,7 +2849,10 @@ function renderNm(){
      <div class="f"><label>Material name</label><input class="in" id="nmName" value="${esc(m.name)}"${m.isNew?'':' readonly'}>${m.isNew?'':'<small>Material Codes owns this name - correct it there</small>'}</div>
      <div class="f"><label>Category</label><select class="in" id="nmCat">${CATS.map(c=>`<option ${m.cat===c?'selected':''}>${c}</option>`).join('')}</select>${mixed?`<small style="color:var(--warn)">${m.cats.size} different on ${m.rows} rows - saving sets all</small>`:''}</div></div>
      <div class="nmstats">${[['On hand',fmt(m.on)],['Rows',m.rows],['Notes',m.notes.size],['Projects',[...m.projects].join(', ')||'—'],['First received',m.first?dshort(m.first):'—']].map(([a,b])=>`<div class="box"><div class="k">${a}</div><div class="v">${esc(String(b))}</div></div>`).join('')}</div>
-     <div class="box nmwarn">Saving changes <b>every row carrying ${esc(m.code)}</b> - ${m.rows} row${m.rows===1?'':'s'} on ${m.notes.size} note${m.notes.size===1?'':'s'}. A new code moves them all to it.${m.isNew?'':' This code is in Material Codes; the catalogue entry is not changed here.'}</div></div>`;
+     <div class="box nmwarn">Saving changes <b>every row carrying ${esc(m.code)}</b> - ${m.rows} row${m.rows===1?'':'s'} on ${m.notes.size} note${m.notes.size===1?'':'s'}. A new code moves them all to it.${m.isNew?'':
+       (OWNER()
+         ? ' Material Codes has it as <b>'+esc(shortCat((MC.get(m.code)||{}).cat||''))+'</b>; changing the category here corrects the catalogue too.'
+         : ' Material Codes has it as <b>'+esc(shortCat((MC.get(m.code)||{}).cat||''))+'</b>, and only the owner can change that - your correction reaches the warehouse rows only.')}</div></div>`;
 }
 async function nmSave(){
   const code=nmSel, m=matRows().find(x=>x.code===code); if(!m) return;
@@ -2867,8 +2870,11 @@ async function nmSave(){
     did.push(m.cats.size>1?('category set on all '+m.rows):'category'); }
   /* empty is only ever a clearing when there was something to clear, and
      075 wants that said out loud rather than read off a blank */
-  if(!nc&&code){ ch.push({clear_code:true}); did.push('code cleared'); }
-  else if(nc&&nc!==code){ ch.push({new_code:nc}); did.push('moved to '+nc); }
+  /* a code that is going somewhere else is not a code whose catalogue
+     row we should be retyping - the rows are leaving it */
+  let nc0moved=false;
+  if(!nc&&code){ ch.push({clear_code:true}); did.push('code cleared'); nc0moved=true; }
+  else if(nc&&nc!==code){ ch.push({new_code:nc}); did.push('moved to '+nc); nc0moved=true; }
   if(!ch.length){ toast(inCat&&nn&&nn!==m.name
       ? 'Material Codes owns that name - nothing else changed'
       : 'Nothing changed'); return; }
@@ -2876,6 +2882,34 @@ async function nmSave(){
     for(const c of ch){ const p=Object.assign({code},c); if(c.cat) p.type=TYPE_OF[c.cat]||c.cat;
       const r=await DB.whFixCode(whOnly(WH_SENDS_wh_fix_code,p,'wh_fix_code'));
       if(r&&typeof r.rows==='number') rows=r.rows; }
+    /* THE CATALOGUE HAD NO WAY TO BE CORRECTED. wh_fix_code deliberately
+       does not touch materials - the catalogue should not be rewritten
+       from a correction screen - and materials_touch is a trigger, so
+       nothing in the database could change a type. The result was that
+       a code typed PWR when it is a fibre stayed PWR for ever, and
+       correcting the category here fixed the warehouse rows while the
+       catalogue went on disagreeing with them.
+
+       The Material Codes page already writes this table straight
+       through PostgREST under RLS - materials_write is is_owner() - so
+       no migration is needed, only the same write from here, owner
+       only. The warehouse rows are corrected by wh_fix_code above, as
+       they always were; this is the other half, not a second
+       mechanism.
+
+       The description is sent back unchanged. This corrects a type, and
+       a screen that quietly rewrote the catalogue's wording while doing
+       it would be the thing 072 refused to become. */
+    const catChange=ch.find(c=>c.cat);
+    if(catChange&&inCat&&!nc0moved){
+      if(OWNER()){
+        try{ const t=TYPE_OF[catChange.cat]||catChange.cat;
+          await DB.whAddMaterial(code,(MC.get(code)||{}).name||m.name,t);
+          MC.set(code,Object.assign({},MC.get(code)||{},{code,type:t,cat:t}));
+          did.push('Material Codes retyped'); }
+        catch(e){ did.push('warehouse rows only - Material Codes refused: '+(e.message||e)); }
+      } else did.push('warehouse rows only - Material Codes needs the owner');
+    }
     /* follow the code wherever it went, including nowhere */
     nmSel=!nc&&code?null:(nc&&nc!==code?nc:code);
     toast(code+' · '+did.join(' · ')+' · '+fmt(rows)+' row'+(rows===1?'':'s'));
