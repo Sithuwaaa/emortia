@@ -154,7 +154,14 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
      string, which is the whole of what changed: that expression
      carried two mentions and the new sn field carries one. The
      serial is printed through snHtml now, which is counted above. */
-  is('the page mentions a serial exactly where it did', n, 40);
+  /* 40 -> 42. Both new ones are in impOutMatch, where an imported
+     outbound row is matched to what is on the shelf: one compares the
+     row's serial with the line's, the other checks a line has no
+     serial before treating it as interchangeable. Neither renders
+     anything - they are the comparison that decides whether a serial
+     is the same serial, and a serial that is never printed cannot be
+     printed unescaped. Looked at both, then moved it. */
+  is('the page mentions a serial exactly where it did', n, 42);
   is('and ten of those are inside something that escapes',
      (src.match(/(?:esc|hlt|snHtml|rowEdit|rowDel)\([^()]*L\.sn/g) || []).length, 8);
 }

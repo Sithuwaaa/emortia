@@ -1931,22 +1931,73 @@ function impOutGroups(rows){
     g.get(k).rows.push(r); });
   return [...g.values()];
 }
+/* ================ TAKE IT OUT OF STOCK IF IT IS IN STOCK ============
+   An imported outbound row used to be filed as a direct issue every
+   time - the note said the material left, but no stock row was drawn
+   down, because nothing told the server WHICH row had gone. The
+   warehouse then held stock it had already issued.
+
+   So each row is matched against what is actually on the shelf, and
+   the match is deliberately timid, because the cost of a wrong match
+   is issuing the wrong physical thing:
+
+     · a serial is an identity. If the row carries one, only the stock
+       line with that exact serial matches. No serial on the sheet and
+       a serialised line in stock is NOT a match - picking one of five
+       radios because they share a code is how the wrong radio leaves
+       the building.
+     · without a serial, a line with no serial and the same code will
+       do: those are interchangeable by definition.
+     · a drum is never matched. Cable comes off a drum by reading, and
+       a reading is not something a spreadsheet column can supply.
+     · a line already claimed by an earlier row of the same import
+       cannot be claimed again. Two rows for the same code take two
+       different lines, or the second one is short.
+
+   Anything unmatched is still filed, as the direct issue it always
+   was, and the preview says how many before he commits to it. */
+const impOutAvail=L=>L&&L.status==='in'&&!L.party&&!L.drum;
+function impOutMatch(rows,all){
+  const taken=new Set();
+  const pool=(all||[]).filter(impOutAvail);
+  return rows.map(r=>{
+    const sn=String(r.sn||'').trim().toUpperCase();
+    const code=String(r.code||'').trim();
+    let hit=null;
+    if(sn) hit=pool.find(L=>!taken.has(L.id)&&String(L.sn||'').trim().toUpperCase()===sn);
+    else if(code) hit=pool.find(L=>!taken.has(L.id)&&L.code===code&&!String(L.sn||'').trim());
+    if(hit) taken.add(hit.id);
+    r.lineId=hit?hit.id:null;
+    r.stockQty=hit?+hit.qty:0;
+    return r;
+  });
+}
 function impOutPayload(grp){
   return {date:grp.date||today(), time:'', project:grp.project, dest:'site',
     site_id:grp.site, site_name:grp.siteName||siteLookup(grp.site)||'',
     party:'', purpose:'', party_ref:'',
     requested_by:grp.requestedBy, receiver:grp.receiver, vehicle:'', driver:'',
     driver_nic:'', contact:'', issued_by:ME(), issued_contact:'',
-    items:grp.rows.map(r=>({code:r.code||'', name:r.name, cat:r.cat||'Other',
-      uom:r.uom||'EA', qty:+r.qty||1, sn:r.sn||'',
-      is_new:!!(r.code&&!MC.has(r.code)), read_start:null, read_end:null,
-      remarks:r.remarks||''}))};
+    items:grp.rows.map(r=>{
+      const L=r.lineId&&lById(r.lineId);
+      /* a matched line goes out by its id, and only partly if less
+         than what is there was asked for - the same two shapes the
+         form has always sent */
+      if(L) return {item_id:L.id, whole:false, cut:null, cut_end:null,
+        part:(partable(L)&&+r.qty>0&&+r.qty<L.qty)?+r.qty:null,
+        remarks:r.remarks||''};
+      return {code:r.code||'', name:r.name, cat:r.cat||'Other',
+        uom:r.uom||'EA', qty:+r.qty||1, sn:r.sn||'',
+        is_new:!!(r.code&&!MC.has(r.code)), read_start:null, read_end:null,
+        remarks:r.remarks||''};
+    })};
 }
 function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false,grid:null,book:null,sheetName:''}; drawImportOut(); }
 function impoScan(){
   const rows=IMPO.grid||impParse(IMPO.text);
   IMPO.plan=impPlan(rows);
   IMPO.rows=IMPO.plan?impRows(IMPO.plan):[];
+  impOutMatch(IMPO.rows,lines);
   IMPO.groups=impOutGroups(IMPO.rows);
   const m=$('#impoMsg'); if(!m) return;
   if(!IMPO.rows.length){ m.textContent=IMPO.text.trim()?'Nothing in that looks like a row.':''; impoCount(); return; }
@@ -1960,6 +2011,10 @@ function impoScan(){
     +(IMPO.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMPO.plan.counts+' counts row'+(IMPO.plan.counts===1?'':'s')+' under the header</span>':'')
     +(noSite?'<br><span style="color:var(--warn)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no site ID</b> - an outbound note to a site cannot be filed without one, so '+(noSite===1?'it is':'those are')+' skipped and listed at the end. Everything else is filed.</span>':'')
     +(noDate?'<br><span style="color:var(--warn)">'+noDate+' group'+(noDate===1?' has':'s have')+' no usable date - those will be filed under today</span>':'')
+    +(()=>{ const inS=IMPO.rows.filter(r=>r.lineId).length, out=IMPO.rows.length-inS;
+       return '<br><span style="color:var(--ok)">'+fmt(inS)+' row'+(inS===1?'':'s')+' matched to stock and will be taken off the shelf</span>'
+         +(out?'<br><span style="color:var(--warn)">'+fmt(out)+' <b>not in stock</b> - '+(out===1?'it is':'they are')
+            +' filed as a direct issue, to be received later. A row with a serial only matches that serial; cable on a drum is never matched automatically.</span>':''); })()
     +(IMPO.plan.ignored.length?'<br><span style="color:var(--bad)"><b>'+IMPO.plan.ignored.length
        +' column'+(IMPO.plan.ignored.length===1?' is':'s are')+' not recognised: '+esc(IMPO.plan.ignored.join(', '))
        +'</b><br>Rename them to match the form, or delete them from the sheet. Nothing is imported until they are gone.</span>':'');

@@ -157,5 +157,98 @@ console.log('\n--- the counts row under his header is still skipped ---');
   is('and it is reported', plan.counts, 1);
 }
 
+/* ====================================================================
+   MATCHING AN OUTBOUND ROW TO WHAT IS ON THE SHELF
+   ====================================================================
+   An imported outbound row used to be filed as a direct issue every
+   time: the note recorded that the material left, but no stock row was
+   drawn down, so the warehouse went on holding things it had already
+   issued. The importer now matches each row to a stock line.
+
+   The rules are deliberately timid, and these assertions are mostly
+   about what it must REFUSE to match, because the cost of a wrong
+   match is the wrong physical object leaving the building. A test that
+   only proves the happy case would pass just as well on a matcher that
+   grabs the first line sharing a code. */
+{
+  const impOutMatch = new Function('lines',
+    (src.match(/const impOutAvail=[^\n]*/) || [''])[0] + '\n'
+    + (src.match(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/) || [''])[0]
+    + '; return impOutMatch;')();
+
+  const L = (id, code, sn, qty, extra) => Object.assign(
+    { id, code, sn: sn || '', qty, status: 'in', party: '', drum: null }, extra || {});
+  const stock = [
+    L(1, '1000000601', '', 10),                 /* loose, no serial */
+    L(2, '1000000601', '', 4),                  /* a second of the same */
+    L(3, '1000000602', 'ZZSN0001', 1),          /* serialised */
+    L(4, '1000000602', 'ZZSN0002', 1),          /* and another */
+    L(5, '1000000603', '', 25, { drum: { name: 'ZZDRUM1', cur: 25 } }),
+    L(6, '1000000604', '', 7, { status: 'out' }),
+    L(7, '1000000605', '', 3, { party: 'ZZ Party A' })
+  ];
+  const row = o => Object.assign({ code: '', sn: '', qty: 1 }, o);
+
+  console.log('\n--- an outbound row is matched to a stock line ---');
+  {
+    const r = impOutMatch([row({ code: '1000000601', qty: 2 })], stock);
+    is('a loose line with the same code is taken', r[0].lineId, 1);
+    is('and how much is on it comes back too', r[0].stockQty, 10);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000602', sn: 'ZZSN0002' })], stock);
+    is('a serial matches its own line, not the first with that code', r[0].lineId, 4);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000602', sn: 'zzsn0001' })], stock);
+    is('and the serial match ignores case', r[0].lineId, 3);
+  }
+
+  console.log('\n--- and these it must refuse ---');
+  {
+    const r = impOutMatch([row({ code: '1000000602' })], stock);
+    is('a row with no serial does not take a serialised line', r[0].lineId, null);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000602', sn: 'ZZSN9999' })], stock);
+    is('a serial the shelf has never seen is not in stock', r[0].lineId, null);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000603', qty: 5 })], stock);
+    is('cable on a drum is never matched automatically', r[0].lineId, null);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000604' })], stock);
+    is('a line already issued is not in stock', r[0].lineId, null);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000605' })], stock);
+    is('nor is one sitting with a third party', r[0].lineId, null);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000699' })], stock);
+    is('a code the shelf does not carry is not in stock', r[0].lineId, null);
+  }
+
+  console.log('\n--- and one line cannot go out twice ---');
+  {
+    const r = impOutMatch([row({ code: '1000000601', qty: 1 }),
+                           row({ code: '1000000601', qty: 1 }),
+                           row({ code: '1000000601', qty: 1 })], stock);
+    is('two rows for one code take two different lines',
+       [r[0].lineId, r[1].lineId], [1, 2]);
+    is('and the third finds nothing left to claim', r[2].lineId, null);
+    is('so no line is claimed twice',
+       new Set(r.map(x => x.lineId).filter(Boolean)).size,
+       r.filter(x => x.lineId).length);
+  }
+  {
+    const r = impOutMatch([row({ code: '1000000602', sn: 'ZZSN0001' }),
+                           row({ code: '1000000602', sn: 'ZZSN0001' })], stock);
+    is('the same serial cannot be issued twice either',
+       [r[0].lineId, r[1].lineId], [3, null]);
+  }
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
