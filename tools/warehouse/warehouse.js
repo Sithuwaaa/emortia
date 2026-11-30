@@ -2554,8 +2554,7 @@ async function delLine(noteId,lineId,label){
    One drop per list, behind the .tic that is .on. The lists are redrawn
    with innerHTML on every change, which throws the drop away with them,
    so where it last stood is kept per list and the new one starts there.
-   WH_DROP picks how it travels (canvas only offers a choice; the
-   handoff pins one). */
+   It glides: 420ms, and it does not overshoot. */
 const DROP_LISTS=['rList','iList','nmList'];
 const dropLast={};
 function dropPlace(id){
@@ -2572,21 +2571,10 @@ function dropPlace(id){
   /* keep the chosen one in sight inside its own list (never the page) */
   if(to.y<list.scrollTop) list.scrollTo({top:to.y-8,behavior:'smooth'}); else if(to.y+to.h>list.scrollTop+list.clientHeight) list.scrollTo({top:to.y+to.h-list.clientHeight+8,behavior:'smooth'});
   if(!from||same||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const style='glide';   /* approved 30 Nov 2026: Smooth glide - slides and stops softly, no bounce */
-  if(style==='spring') b.animate([at(from),at(to)],{duration:600,easing:'cubic-bezier(.34,1.4,.64,1)'});
-  else if(style==='glide') b.animate([at(from),at(to)],{duration:420,easing:'cubic-bezier(.22,.8,.24,1)'});
-  else if(style==='stretch'){ const top=Math.min(from.y,to.y), bot=Math.max(from.y+from.h,to.y+to.h);
-    b.animate([at(from),Object.assign(at({x:to.x+3,y:top,w:to.w-6,h:bot-top}),{offset:.45}),at(to)],{duration:520,easing:'cubic-bezier(.3,.9,.3,1)'}); }
-  else if(style==='droplet'){ const mid={x:to.x+to.w*.3,y:(from.y+to.y)/2+to.h*.25,w:to.w*.4,h:to.h*.5};
-    b.animate([at(from),Object.assign(at(mid),{offset:.4,borderRadius:'999px'}),Object.assign(at({x:to.x-3,y:to.y-2,w:to.w+6,h:to.h+4}),{offset:.8}),at(to)],{duration:620,easing:'cubic-bezier(.4,.1,.3,1)'});
-    dropRing(list,to,480); }
-  else if(style==='ripple'){ b.animate([{opacity:0,transform:at(to).transform+' scale(.6)'},{opacity:1,transform:at(to).transform+' scale(1.03)',offset:.7},{opacity:1,transform:at(to).transform}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)'});
-    dropRing(list,to,0); }
-}
-function dropRing(list,to,delay){
-  const r=document.createElement('span'); r.className='lring'; list.appendChild(r);
-  Object.assign(r.style,{left:to.x+'px',top:to.y+'px',width:to.w+'px',height:to.h+'px'});
-  r.animate([{opacity:.9,transform:'scale(.92)'},{opacity:0,transform:'scale(1.08,1.35)'}],{duration:620,delay,easing:'ease-out',fill:'both'}).onfinish=()=>r.remove();
+  /* Smooth glide, approved 30 Nov 2026: it slides to the newly chosen
+     row and stops softly. Neither coefficient is above 1, so there is
+     no overshoot - unlike the tab bubble, which is meant to have one. */
+  b.animate([at(from),at(to)],{duration:420,easing:'cubic-bezier(.22,.8,.24,1)'});
 }
 DROP_LISTS.forEach(id=>{ const el=document.getElementById(id); if(!el) return;
   new MutationObserver(()=>requestAnimationFrame(()=>dropPlace(id))).observe(el,{childList:true});
