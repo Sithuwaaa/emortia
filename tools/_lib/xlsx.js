@@ -101,7 +101,7 @@
      joined, so this joins them. */
   function sharedStrings(xml) {
     if (!xml) return [];
-    return (xml.match(/<si\b[\s\S]*?<\/si>|<si\b[^>]*\/>/g) || []).map(si => {
+    return (xml.match(/<si\b[^>]*\/>|<si\b[\s\S]*?<\/si>/g) || []).map(si => {
       const ts = si.match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || [];
       return ts.map(t => unesc(t.replace(/^<t\b[^>]*>/, '').replace(/<\/t>$/, ''))).join('');
     });
@@ -149,9 +149,9 @@
 
   function sheetRows(xml, strings, dates) {
     const rows = [];
-    for (const rm of xml.match(/<row\b[^>]*>[\s\S]*?<\/row>|<row\b[^>]*\/>/g) || []) {
+    for (const rm of xml.match(/<row\b[^>]*\/>|<row\b[^>]*>[\s\S]*?<\/row>/g) || []) {
       const cells = [];
-      for (const cm of rm.match(/<c\b[^>]*>[\s\S]*?<\/c>|<c\b[^>]*\/>/g) || []) {
+      for (const cm of rm.match(/<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/g) || []) {
         const at = colIndex((cm.match(/\br="([A-Z]+\d+)"/) || [])[1]);
         if (at < 0) continue;
         const t = (cm.match(/\bt="([^"]*)"/) || [])[1] || 'n';
