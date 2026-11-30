@@ -92,18 +92,85 @@ for (const f of ['tools/_lib/motion.css', 'tools/_lib/theme.css']) {
   is(f + ' honours prefers-reduced-motion', honours(t), true);
 }
 
-/* ---- the water drop, which is what this assertion shipped beside ---- */
+/* ---- the water drop: ON THE TAB BAR NOW, and that is a reversal ----
+
+   Until 30 November 2026 this block asserted the opposite: the drop
+   belongs on the panel and never on the tab bar, which is what the 18
+   October de-animation decided after three earlier attempts. Sithara
+   reversed it on 30 Nov, having seen both side by side, and asked for
+   the main site's sliding nav bubble on these tabs.
+
+   So these assertions were rewritten, not loosened or deleted. A guard
+   that states the opposite of what shipped is not protecting the
+   decision, it is just failing; and a guard deleted on the way past
+   protects nothing at all. What is worth pinning did not change - that
+   the old panel drop is gone rather than running underneath the new
+   one, that the bubble is dark mode only, and that every piece of it
+   stands down for anyone who asked for less motion. Do not put the
+   panel drop back, or take the bubble off, without asking him. */
 {
   const wh = fs.readFileSync(path.join(ROOT, 'tools/warehouse/index.html'), 'utf8');
-  is('the warehouse panel has the drop', /@keyframes whDrop/.test(wh), true);
-  is('and the ripple that follows it', /@keyframes whRipple/.test(wh), true);
-  is('it is on the panel, not the tab bar',
-     /\.view\.on\{animation:whDrop/.test(wh), true);
-  is('the tab bar is not animated',
+  const js = fs.readFileSync(path.join(ROOT, 'tools/warehouse/warehouse.js'), 'utf8');
+
+  /* the old drop is GONE, not merely unused - left in, it would run
+     under the new ripple and the two would fight */
+  is('the panel drop has gone', /@keyframes whDrop/.test(wh), false);
+  is('and so has its ring', /@keyframes whRipple/.test(wh), false);
+  is('nothing still asks for them', /animation:\s*whDrop|animation:\s*whRipple/.test(wh), false);
+
+  /* the bubble, which is the site nav's own */
+  is('the tab bubble is there', /\.tab-bub\{/.test(wh), true);
+  is('it is dark mode only', /html\[data-theme="light"\] \.tab-bub\{display:none\}/.test(wh), true);
+  is('it slides on the spring the site nav uses',
+     /\.tab-bub\{[^}]*transition:transform \.6s cubic-bezier\(\.34,1\.4,\.64,1\)/.test(
+       wh.slice(wh.indexOf('.tab-bub{'))), true);
+  /* a transition is still not what this file counts as animating, so the
+     tabs themselves must stay free of keyframes - the bubble moves, the
+     words do not */
+  is('the tabs themselves are still not keyframe-animated',
      /\.tab[^{]*\{[^}]*animation\s*:\s*(?!none)/.test(wh), false);
+
+  /* the ripple moved from CSS into warehouse.js, which is the whole
+     reason for the .js scan below */
+  is('the soft ripple lives in warehouse.js', /function ripple\(/.test(js), true);
+  is('and it refuses to run under reduced motion', /if\(reduce\|\|!view\) return;/.test(js), true);
+  is('so does the tab switch that drives it', /if\(same\|\|reduce\)\{/.test(js), true);
+
   const reduce = wh.slice(wh.indexOf('@media (prefers-reduced-motion:reduce)'));
-  is('and both are turned off for anyone who asked',
-     /\.view\.on,\.view\.on::before\{animation:none\}/.test(reduce), true);
+  is('the bubble stands down for anyone who asked',
+     /\.tab-bub\{transition:none\}/.test(reduce), true);
+  /* AND THE ONE ANIMATION LEFT IN THE FILE. When the panel drop went it
+     took its reduce rule with it, and eshIn - the edit sheet's backdrop
+     fade - was left as the only @keyframes here with nothing turning it
+     off. The file went on passing the scan above, because that looks for
+     the words and the new bubble rule has them. */
+  is('and so does the sheet fade, the only @keyframes left here',
+     /\.esh\{animation:none\}/.test(reduce), true);
+}
+
+/* ---- AN ANIMATION IN A .JS FILE IS STILL AN ANIMATION ---------------
+   The scan above reads .css and .html, which was every animation there
+   was until the soft ripple was written with the Web Animations API on
+   30 November. Moving motion into JavaScript must not be a way out of
+   the one rule this file exists to keep. Anything calling .animate()
+   has to say how to stop; there is no exemption list, because today
+   nothing needs one and a list is where things go to be forgotten. */
+{
+  const js = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.work') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.js$/.test(e.name) && !/[.]test[.]js$/.test(e.name)) js.push(p);
+    }
+  })(ROOT);
+  const waapi = js.filter(f => /\.animate\(/.test(fs.readFileSync(f, 'utf8'))).map(rel);
+  const bareJs = waapi.filter(f => !honours(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  console.log('\n  --- and the same rule for JavaScript ---');
+  console.log('  .js files that animate: ' + (waapi.join(', ') || 'none'));
+  is('the scan found the one that animates', waapi, ['tools/warehouse/warehouse.js']);
+  is('every .js that animates says how to stop', bareJs, []);
 }
 
 /* ---- prove it by breaking ------------------------------------------- */

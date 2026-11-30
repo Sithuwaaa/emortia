@@ -93,36 +93,14 @@ mark{background:rgba(157,184,245,.3);color:#fff;border-radius:3px;padding:0 1px}
 /* stage */
 .stage{height:calc(100vh - 64px - 58px);padding:0 24px 20px}
 .view{display:none;height:100%}.view.on{display:block;position:relative}
-/* THE WATER DROP, ON THE PANEL. Never on the tab bar: the bar was
-   de-animated on 18 October and that was the fourth time animation had
-   been put on it. A panel arriving is a thing that just happened and is
-   over; a bar that moves whenever you look at it is a thing that keeps
-   happening, which is why it kept being taken off.
-
-   Two parts, like a drop landing: the panel settles, and a ring of
-   light spreads out from where it hit and fades. 340ms and 500ms - long
-   enough to read as one motion, short enough that the next tab is not
-   waiting for it. */
-@keyframes whDrop{
-  0%{opacity:0;transform:scale(.985) translateY(-5px);filter:blur(3px)}
-  55%{opacity:1;transform:scale(1.004) translateY(0);filter:blur(0)}
-  100%{opacity:1;transform:none;filter:none}
-}
-@keyframes whRipple{
-  0%{opacity:.85;transform:scaleY(.35)}
-  100%{opacity:0;transform:scaleY(1)}
-}
-.view.on{animation:whDrop .34s cubic-bezier(.22,.9,.3,1) both}
-.view.on::before{content:"";position:absolute;inset:0 0 auto;height:140px;pointer-events:none;z-index:0;
-  transform-origin:top center;
-  background:radial-gradient(62% 100% at 50% 0%,rgba(117,155,235,.17),transparent 72%);
-  animation:whRipple .5s ease-out both}
-html[data-theme="light"] .view.on::before{background:radial-gradient(62% 100% at 50% 0%,rgba(62,99,184,.13),transparent 72%)}
-/* and it is a drop, not a demand */
-@media (prefers-reduced-motion:reduce){
-  .view.on,.view.on::before{animation:none}
-  .view.on::before{display:none}
-}
+/* THE WATER DROP, NOW ON THE TILES (30 Nov 2026). The panel-level drop and
+   its ring are replaced by the "soft ripple" in warehouse.js: when a tab is
+   opened, the sheet's tiles grow in out of a light blur, outward from the
+   tab that was clicked. And - on Sithara's explicit request, 30 Nov 2026,
+   after seeing it side by side - the tab bar gets the main site's sliding
+   water-drop bubble (.tab-bub below), the same one the site nav has. This
+   reverses the 18 October rule on purpose; do not take it off again
+   without asking him. Both stand down for prefers-reduced-motion.*/
 .gl{background:var(--glass);border:1px solid var(--line);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 50px rgba(0,0,0,.25);backdrop-filter:blur(14px)}
 .h{display:flex;align-items:center;gap:10px;padding:16px 20px 10px;flex-wrap:wrap}
 .h h3{margin:0;font-family:'Bricolage Grotesque';font-weight:800;font-size:18px}
@@ -599,6 +577,91 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
 .loading{position:fixed;inset:0;display:grid;place-items:center;font-family:'Space Mono';color:var(--soft);z-index:60;background:inherit}
 .loading[hidden]{display:none}
 </style>
+<style id="liquid-glass">
+/* ===== Tooway Warehouse · liquid glass (plain blue, no photo - the approved one) - approved 30 Nov 2026, dark mode only =====
+   Smoky see-through panels with big soft corners, a bright top edge and a deep blur, like a
+   visionOS / smart-home dashboard. Calmer type: regular weights, normal-case labels. */
+html:not([data-theme="light"]){--ink:#ffffff;--soft:rgba(235,240,255,.72);--dim:rgba(225,232,250,.55);--line:rgba(255,255,255,.14);
+  --glass:rgba(255,255,255,.085);--glass2:rgba(255,255,255,.07);--acc2:#dfe7ff;
+  --lq-edge:rgba(255,255,255,.18);--lq-hi:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04);
+  --lq-blur:blur(30px) saturate(1.5)}
+html:not([data-theme="light"]) body{background:
+    radial-gradient(38% 34% at 14% 22%,rgba(255,170,80,.20),transparent 70%),
+    radial-gradient(42% 40% at 86% 30%,rgba(70,120,255,.26),transparent 70%),
+    radial-gradient(50% 40% at 55% 95%,rgba(60,90,200,.18),transparent 70%),
+    radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),
+    linear-gradient(90deg,rgba(23,45,95,.38) 0%,rgba(23,45,95,.16) 50%,rgba(0,0,0,0) 100%),
+    linear-gradient(180deg,#111c37 0%,#0c1428 45%,#080d1a 75%,#050911 100%) !important;background-attachment:fixed !important}
+/* the top: brand and account float, no bar */
+html:not([data-theme="light"]) .top{background:transparent !important}
+html:not([data-theme="light"]) .logo,html:not([data-theme="light"]) .ttl{font-weight:700 !important}
+/* tabs, search and project: one floating glass pill bar */
+html:not([data-theme="light"]) .tabs{margin:2px 24px 16px;padding:7px !important;gap:4px;border-radius:999px;background:rgba(255,255,255,.10);
+  border:1px solid var(--lq-edge);box-shadow:var(--lq-hi),0 18px 40px -18px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:var(--lq-blur);backdrop-filter:var(--lq-blur)}
+html:not([data-theme="light"]) .tab{color:rgba(240,244,255,.78) !important;font-weight:500 !important;padding:10px 15px !important;white-space:nowrap}
+html:not([data-theme="light"]) .tab:hover{background:rgba(255,255,255,.06)}
+html:not([data-theme="light"]) .tab.on{color:#fff !important;background:rgba(255,255,255,.20) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -6px rgba(0,0,0,.45) !important}
+html:not([data-theme="light"]) .tab .n{background:rgba(255,255,255,.12) !important;color:#fff !important}
+html:not([data-theme="light"]) .find input{background:rgba(0,0,0,.22) !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:999px !important}
+html:not([data-theme="light"]) .find input::placeholder{color:rgba(235,240,255,.6)}
+html:not([data-theme="light"]) .tabs select,html:not([data-theme="light"]) .tabs .in{border-radius:999px !important;background:rgba(0,0,0,.22) !important;border-color:rgba(255,255,255,.14) !important}
+/* every panel and card: liquid glass */
+html:not([data-theme="light"]) .gl,html:not([data-theme="light"]) .pt,html:not([data-theme="light"]) .drum,html:not([data-theme="light"]) .box,html:not([data-theme="light"]) .tic{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 45%,rgba(255,255,255,.07)) !important;
+  border:1px solid var(--lq-edge) !important;box-shadow:var(--lq-hi),0 24px 48px -24px rgba(0,0,0,.65) !important;
+  -webkit-backdrop-filter:var(--lq-blur);backdrop-filter:var(--lq-blur)}
+html:not([data-theme="light"]) .gl{border-radius:28px !important}
+html:not([data-theme="light"]) .pt,html:not([data-theme="light"]) .drum{border-radius:22px !important;background:rgba(255,255,255,.07) !important}
+html:not([data-theme="light"]) .pt.short{background:linear-gradient(160deg,rgba(255,120,135,.18),rgba(255,255,255,.05)) !important;border-color:rgba(255,160,170,.35) !important}
+html:not([data-theme="light"]) .tic.on{background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.35) !important}
+/* calmer type */
+html:not([data-theme="light"]) .h h3,html:not([data-theme="light"]) .kpi .v,html:not([data-theme="light"]) .pt .q{font-family:'Hanken Grotesk',sans-serif !important}
+html:not([data-theme="light"]) .h h3{font-weight:600 !important;font-size:19px !important}
+html:not([data-theme="light"]) .kpi .v{font-weight:500 !important;font-size:36px !important;letter-spacing:-.01em}
+html:not([data-theme="light"]) .pt .q{font-weight:500 !important}
+html:not([data-theme="light"]) .kpi .k,html:not([data-theme="light"]) .h .k,html:not([data-theme="light"]) .pt .cat{font-family:'Hanken Grotesk',sans-serif !important;text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;font-weight:500 !important;color:var(--soft) !important}
+html:not([data-theme="light"]) .kpi{padding:18px 22px !important}
+/* inputs, segments, tables */
+html:not([data-theme="light"]) .in,html:not([data-theme="light"]) .seg{background:rgba(0,0,0,.22) !important;border-color:rgba(255,255,255,.14) !important}
+html:not([data-theme="light"]) .seg{border-radius:999px !important;padding:4px !important}
+html:not([data-theme="light"]) .seg button{border-radius:999px !important}
+html:not([data-theme="light"]) .seg button.on{background:rgba(255,255,255,.20) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3) !important}
+html:not([data-theme="light"]) .tw,html:not([data-theme="light"]) .rows{background:rgba(0,0,0,.14) !important;border-color:rgba(255,255,255,.10) !important;border-radius:20px !important}
+html:not([data-theme="light"]) th{background:rgba(30,36,56,.72) !important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:rgba(235,240,255,.8) !important;
+  font-family:'Hanken Grotesk',sans-serif !important;text-transform:none !important;letter-spacing:0 !important;font-size:12.5px !important;font-weight:600 !important}
+html:not([data-theme="light"]) td{border-color:rgba(255,255,255,.07) !important}
+html:not([data-theme="light"]) tr:hover td{background:rgba(255,255,255,.05) !important}
+html:not([data-theme="light"]) .chip{background:rgba(255,255,255,.10) !important;border-color:rgba(255,255,255,.16) !important;color:#eef2ff !important}
+/* buttons */
+html:not([data-theme="light"]) .btn{border-radius:999px !important;background:rgba(255,255,255,.10) !important;border-color:rgba(255,255,255,.18) !important;color:#fff !important}
+html:not([data-theme="light"]) .btn:hover{background:rgba(255,255,255,.16) !important}
+html:not([data-theme="light"]) .btn.pri{background:rgba(255,255,255,.92) !important;color:#111827 !important;box-shadow:0 8px 20px -8px rgba(0,0,0,.5) !important}
+/* pop-ups and lists that float */
+html:not([data-theme="light"]) .fr,html:not([data-theme="light"]) .ac,html:not([data-theme="light"]) .toast{background:rgba(34,38,54,.78) !important;border-color:rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter:var(--lq-blur);backdrop-filter:var(--lq-blur)}
+html:not([data-theme="light"]) .li.click:hover,html:not([data-theme="light"]) .fi:hover,html:not([data-theme="light"]) .ac div:hover{background:rgba(255,255,255,.08) !important}
+html:not([data-theme="light"]) .bar{background:rgba(255,255,255,.12) !important}
+/* account menu: same glass */
+html:not([data-theme="light"]) .acc-menu{background:rgba(34,38,54,.72) !important;border:1px solid rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter:var(--lq-blur) !important;backdrop-filter:var(--lq-blur) !important}
+</style>
+<style id="tab-bubble">
+/* THE TAB BUBBLE - the main site's nav water drop (index.html .nav-bub),
+   in this tool's blue. One glass drop behind the tabs; only its width and
+   transform change, with the site's own spring. The words never move.
+   Dark mode only; light mode keeps its own .tab.on. */
+.tabs{position:relative}
+.tabs .tab{position:relative;z-index:1}
+html:not([data-theme="light"]) .tabs .tab.on{background:transparent !important;box-shadow:none !important}
+.tab-bub{position:absolute;z-index:0;top:0;left:0;width:0;height:0;border-radius:999px;pointer-events:none;opacity:0;
+  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 45%,rgba(255,255,255,.02) 70%),rgba(117,155,235,.28);
+  -webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);border:1px solid rgba(255,255,255,.42);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -2px 4px rgba(255,255,255,.12),inset 0 0 12px rgba(255,255,255,.10),0 6px 16px -8px rgba(0,0,0,.7);
+  transition:transform .6s cubic-bezier(.34,1.4,.64,1),width .6s cubic-bezier(.34,1.4,.64,1),opacity .3s ease}
+.tab-bub.on{opacity:1}
+html[data-theme="light"] .tab-bub{display:none}
+@media (prefers-reduced-motion:reduce){.tab-bub{transition:none}.esh{animation:none}}
+</style>
 </head>
 <body>
 <div class="loading" id="loading">Loading the warehouse…</div>
@@ -675,7 +738,7 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
   <section class="view" id="v-rcv">
     <div class="split">
       <div class="gl tl">
-        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="newInbound();setTimeout(openImport,0)" title="Read an .xlsx or paste the cells">⇪ From Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
+        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="newInbound();setTimeout(openImport,0)" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
         <div class="tb" style="flex-direction:column;align-items:stretch">
           <input class="in" id="rq" placeholder="GRN / SRN no, site, SN inside…">
           <div class="seg" id="rf"><button data-f="" class="on">All</button><button data-f="IN">New stock</button><button data-f="RT">Site returns</button></div>
@@ -691,7 +754,7 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
   <section class="view" id="v-iss">
     <div class="split">
       <div class="gl tl">
-        <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="File a whole Outbound sheet, one note per site, date and project">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
+        <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
         <div class="tb"><input class="in" id="iq" placeholder="OBN no, site, project, SN inside…"></div>
         <div class="selbar tsel" id="iSel" hidden></div>
         <div class="tlist" id="iList"></div>
@@ -732,6 +795,6 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=66"></script>
+<script src="warehouse.js?v=67"></script>
 </body>
 </html>

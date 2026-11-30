@@ -644,7 +644,7 @@ function drawInbound(){
   /* the kind of a filed note is not editable: a GRN that became an
      SRN would have to move stock it has already booked in */
   $('#rPane').innerHTML=`<div class="h"><h3>${E?'Editing '+esc(E):'New inbound'}</h3><span class="k">${E?'every row at once · ✕ removes one · changes land together':'gets its ticket no when saved'}</span><div class="sp"></div>
-    ${E?'':`<button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ From Excel</button><div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div>
+    ${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div><button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button>`}</div>
   <div class="pbody">
     ${R?`<div class="box rt"><h4>Site return details</h4><div class="fh">
       <div class="f"><label>Removed on · optional</label><input class="in mono" type="date" id="nRem" value="${nIn.removed||''}"><small>leave empty if not known</small></div>
@@ -1117,7 +1117,7 @@ function newDispatch(){ syncSettle(); iSel=null; renderIList(); nDn={dest:'site'
 function drawDispatch(){
   const f=(k,l,ph,cls='')=>`<div class="f"><label>${l}</label><input class="in ${cls}" value="${esc(nDn[k])}" placeholder="${ph}" oninput="nDn['${k}']=this.value${k==='site'?";const n=siteLookup(this.value);if(n){nDn.siteName=n;$('#dSn').value=n}":''}" ${k==='siteName'?'id="dSn"':''}></div>`;
   const E=nDn.edit;
-  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span>${E?'':'<div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ From Excel</button>'}</div>
+  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span>${E?'':'<div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button>'}</div>
   <div class="pbody">
     <div class="box ${nDn.dest==='party'?'tpb':''}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
       <div class="f"><label>Date</label><input class="in mono" type="date" value="${nDn.date}" oninput="nDn.date=this.value"></div>
@@ -2520,3 +2520,65 @@ async function delLine(noteId,lineId,label){
   try{ const r=await DB.whDeleteLine(lineId); toast((r&&r.what?r.what:label)+' removed from '+noteId); await reload(); }
   catch(e){ toast(e.message||String(e)); }
 }
+
+/* ================================================================ motion
+   Approved 30 Nov 2026 ("soft ripple" + the main site's tab bubble).
+
+   THE BUBBLE. navBub() is the site nav's own: measured off the tab, placed
+   without a transition the first time (or it would fly in from the left on
+   every load), re-placed when the window, the fonts or the theme change.
+
+   THE SOFT RIPPLE. When a tab opens, the sheet's tiles - number tiles,
+   panel headings, cards, list items, table rows - grow in out of a light
+   blur, outward from the tab that was clicked, nearest first. 640ms each,
+   spread over ~520ms, eased with no overshoot. Only tiles on screen take
+   part (at most 60), so a long table costs nothing. Nothing here changes what go() does - it wraps it. */
+(function(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let bub=null, cur=(document.querySelector('.tab.on')||{dataset:{v:'ov'}}).dataset.v;
+  function navBub(instant){
+    const nav=document.querySelector('.tabs'), on=document.querySelector('.tab.on'); if(!nav||!on) return;
+    if(!bub){ bub=document.createElement('span'); bub.className='tab-bub'; bub.setAttribute('aria-hidden','true'); nav.prepend(bub); }
+    const first=instant||!bub.classList.contains('on');
+    if(first) bub.style.transition='none';
+    bub.style.width=on.offsetWidth+'px'; bub.style.height=on.offsetHeight+'px'; bub.style.top=on.offsetTop+'px';
+    bub.style.transform='translateX('+on.offsetLeft+'px)'; bub.classList.add('on');
+    if(first){ bub.offsetWidth; bub.style.transition=''; }
+  }
+  function tiles(view){
+    const sel='.kpi, .pt, .drum, .tic, .gl > .h, .gl .tw tbody tr, .gl .rows tbody tr, .li, .box, .gl > .ff';
+    const vh=innerHeight;
+    return [...view.querySelectorAll(sel)].filter(e=>{ if(!e.offsetParent) return false; const r=e.getBoundingClientRect(); return r.bottom>0&&r.top<vh+40; })
+      .map(e=>({e,r:e.getBoundingClientRect()})).slice(0,60);
+  }
+  function ripple(view,fromTab){
+    if(reduce||!view) return;
+    const T=tiles(view); if(!T.length) return;
+    const t=(fromTab||document.querySelector('.tab.on')).getBoundingClientRect(), cx=t.left+t.width/2, cy=t.top+t.height/2;
+    const dist=x=>Math.hypot(x.r.left+x.r.width/2-cx,(x.r.top+x.r.height/2-cy)*1.15), max=Math.max(...T.map(dist))||1;
+    view.querySelectorAll('.gl').forEach(p=>{ if(p.offsetParent) p.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out',fill:'backwards'}); });
+    T.forEach(x=>{ x.e.style.willChange='transform,opacity';
+      const a=x.e.animate([{opacity:0,transform:'scale(.97)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0)'}],
+        {duration:640,delay:Math.pow(dist(x)/max,.85)*520,easing:'cubic-bezier(.22,.61,.36,1)',fill:'backwards'});
+      a.onfinish=a.oncancel=()=>{ x.e.style.willChange=''; }; });
+  }
+  const base=go;
+  go=function(v){
+    const same=v===cur, tab=document.querySelector('.tab[data-v="'+v+'"]');
+    if(same||reduce){ base(v); cur=v; navBub(false); return; }
+    /* switched at once - openTicket() and friends draw into the pane right
+       after go() returns - and the ripple starts on the next frame, so it
+       measures what they drew */
+    base(v); navBub(false); cur=v;
+    requestAnimationFrame(()=>ripple(document.getElementById('v-'+v),tab));
+  };
+  addEventListener('resize',()=>navBub(true));
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>navBub(true));
+  new MutationObserver(()=>setTimeout(()=>navBub(true),30)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  /* first paint: place the bubble, and let the overview ripple in once it has its numbers */
+  navBub(true);
+  let done=false; const first=()=>{ if(done) return; done=true; navBub(true); ripple(document.querySelector('.view.on'),document.querySelector('.tab.on')); };
+  const wait=setInterval(()=>{ const v=document.querySelector('#v-ov .kpi .v'); if(v&&v.textContent.trim()&&!document.querySelector('.loading:not([hidden])')){ clearInterval(wait); first(); } },60);
+  setTimeout(()=>{ clearInterval(wait); first(); },4000);
+})();
+
