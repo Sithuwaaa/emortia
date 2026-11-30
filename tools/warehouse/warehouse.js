@@ -525,7 +525,35 @@ function renderOv(){
 let invMode='lines', fSt='all', fPin='0';
 function setSeg(sel,val){ document.querySelectorAll(sel+' button').forEach(b=>b.classList.toggle('on',Object.values(b.dataset)[0]===val)); }
 function setInvMode(m){ invMode=m; setSeg('#invMode',m); renderInv(); }
+/* INVENTORY IS THE EXPENSIVE ONE, MEASURED. With his 1,236 lines it
+   builds 1.5 MB of HTML and 37,163 nodes: 24ms assembling the string,
+   40ms for the browser to parse it, and the layout of all of it
+   afterwards. renderAll() calls it, so every save paid 70ms of that
+   whether or not the Inventory tab was on screen - and renderAll is
+   what runs after every note is filed.
+
+   So a render asked for while the tab is hidden is remembered instead
+   of done, and done when the tab is opened. The badge still updates,
+   because that is cheap and is read from the other tabs. Nothing is
+   skipped, only deferred: showItem() switches the tab before it asks
+   for its highlight, so that path still draws immediately. */
+let invDirty=false, invHi=null, invTimer=null;
+function invShow(){ if(!invDirty) return; invDirty=false;
+  const h=invHi; invHi=null; invDraw(h); }
 function renderInv(hiId){
+  const view=document.getElementById('v-inv');
+  if(view&&!view.classList.contains('on')){
+    invDirty=true; if(hiId!=null) invHi=hiId;
+    /* the badge is read from every other tab and costs nothing */
+    const n=$('#nInv'); if(n) n.textContent=lines.length;
+    /* and the table is built in a moment, not in this call - off the
+       save's path, and ready before he opens the tab */
+    clearTimeout(invTimer); invTimer=setTimeout(invShow,60);
+    return;
+  }
+  invDraw(hiId);
+}
+function invDraw(hiId){
   selSync();
   const q=$('#q').value.trim().toLowerCase(), cat=$('#fCat').value; const S=stock();
   if(invMode==='stock'){
@@ -1342,12 +1370,24 @@ async function addAllMC(){ for(const c of [...newMats.keys()]) await addMC(c); }
 
 /* ================= WIRING ================= */
 function renderAll(){ renderOv(); renderInv(); renderRList(); renderIList(); renderDrums(); renderNm(); }
-function go(v){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); }
+function go(v){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  /* the view is visible from here, so a deferred Inventory render can
+     run - before the ripple measures, so it measures real rows */
+  if(v==='inv') invShow(); }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v));
 const seg=(sel,key,fn)=>document.querySelectorAll(sel+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll(sel+' button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset[key]);});
 seg('#invMode','m',v=>{invMode=v;renderInv()}); seg('#fSt','s',v=>{fSt=v;renderInv()}); seg('#fPin','p',v=>{fPin=v;renderInv()});
 seg('#rf','f',v=>{rFilter=v;renderRList()});
-$('#q').oninput=()=>renderInv(); $('#fCat').onchange=()=>renderInv(); $('#rq').oninput=renderRList; $('#iq').oninput=renderIList;
+/* ONE RENDER PER PAUSE, NOT ONE PER LETTER. Typing "HUAWEI" into this
+   box cost 224ms of blocking work across six keystrokes, 105ms of it
+   on the first - the whole table is rebuilt for every character, and
+   the early characters are the expensive ones because nothing has been
+   filtered out yet. 140ms is longer than the gap between keystrokes
+   and shorter than a pause, so a burst of typing draws once. The
+   select beside it fires once by nature and is left alone. */
+let qTimer=null;
+$('#q').oninput=()=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>renderInv(),140); };
+$('#fCat').onchange=()=>renderInv(); $('#rq').oninput=renderRList; $('#iq').oninput=renderIList;
 $('#fCat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
 $('#projSel').onchange=e=>{proj=e.target.value;renderAll()};
 $('#need').oninput=renderDrums; $('#needMat').onchange=renderDrums;
