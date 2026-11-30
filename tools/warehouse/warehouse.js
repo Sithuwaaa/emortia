@@ -345,7 +345,7 @@ async function reload(){
     if(d.lookupError&&d.lookupError!==lookWarned){ lookWarned=d.lookupError;
       toast('The pick lists could not be read, so they are all empty: '+d.lookupError); }
     if(iSel&&tById(iSel)) showDispatch(tById(iSel)); if(rSel&&tById(rSel)) showInbound(tById(rSel));
-    $('#loading').hidden=true; return true; })();
+    loadingDone(); return true; })();
   return loading;
 }
 function fillSelects(){
@@ -2755,4 +2755,13 @@ async function nmSave(){
   document.querySelectorAll('#nmF button').forEach(b=>b.onclick=()=>{ nmF=b.dataset.f; document.querySelectorAll('#nmF button').forEach(x=>x.classList.toggle('on',x===b)); renderNm(); }); })();
 const _renderAll=renderAll; renderAll=function(){ _renderAll(); renderSet(); };
 renderSet();
+
+/* ---------- the loading screen (30 Nov 2026) ----------
+   The GRN counter on the conveyor ticks while the data is on its way;
+   loadingDone() fades the screen out instead of snapping it off. */
+const ldTick=setInterval(()=>{ const c=document.getElementById('ldCount'); if(!c){ clearInterval(ldTick); return; }
+  const n=(+(c.dataset.n||0)+1)%40; c.dataset.n=n; c.textContent='GRN · '+n+' item'+(n===1?'':'s'); },900);
+function loadingDone(){ const el=$('#loading'); if(!el||el.hidden) return; clearInterval(ldTick);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.hidden=true; return; }
+  el.classList.add('gone'); setTimeout(()=>{ el.hidden=true; el.classList.remove('gone'); },360); }
 
