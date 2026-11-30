@@ -343,6 +343,10 @@
       {
         "file": "074_warehouse_delete_lookup.sql",
         "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
+      },
+      {
+        "file": "075_warehouse_fix_code_clear_and_keep.sql",
+        "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
       }
     ]
   };
