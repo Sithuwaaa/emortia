@@ -644,7 +644,7 @@ function drawInbound(){
   /* the kind of a filed note is not editable: a GRN that became an
      SRN would have to move stock it has already booked in */
   $('#rPane').innerHTML=`<div class="h"><h3>${E?'Editing '+esc(E):'New inbound'}</h3><span class="k">${E?'every row at once · ✕ removes one · changes land together':'gets its ticket no when saved'}</span><div class="sp"></div>
-    ${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div>
+    ${E?'':`<button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ From Excel</button><div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div>
   <div class="pbody">
     ${R?`<div class="box rt"><h4>Site return details</h4><div class="fh">
       <div class="f"><label>Removed on · optional</label><input class="in mono" type="date" id="nRem" value="${nIn.removed||''}"><small>leave empty if not known</small></div>
@@ -661,7 +661,7 @@ function drawInbound(){
     <div class="rows"><table style="min-width:1760px"><thead><tr><th style="width:2.2%">#</th><th style="width:11.5%">Material code</th><th style="width:17%">Material name</th><th style="width:7.5%">Category</th><th style="width:4%">UoM</th><th style="width:4.3%">Qty</th>${R?'':'<th style="width:8%">Reservation</th>'}<th style="width:11%">SN</th>${R?'<th style="width:8%">Condition</th>':''}<th style="width:6%">Site ID</th><th style="width:9%">Site name</th><th style="width:7.5%">WH location</th><th style="width:9.8%">Remarks</th><th style="width:2.2%"></th></tr></thead><tbody id="nBody"></tbody></table></div>
     <div id="rsvRoll"></div>
     <button class="btn sm" style="margin-top:10px" onclick="nIn.rows.push({});drawRows()">+ Add row</button>
-    <button class="btn sm" style="margin-top:10px;margin-left:6px" onclick="openImport()">⇪ Paste from Excel</button>
+
   </div>
   <div class="ff"><div class="msg" id="nMsg">Type a code or part of a name. Codes in Material Codes fill in by themselves. Cable on a drum → <b style="color:#ffd9a8">Drum</b>${R?'; a loose cable piece → <b style="color:#ffd9a8">Cable</b> and write its two readings':''}.</div><button class="btn" onclick="${E?`openTicket('${esc(E)}')`:'newInbound()'}">${E?'Cancel':'Clear'}</button><button class="btn pri" onclick="saveInbound()">${E?'Save changes':'Save inbound'}</button></div>`;
   drawRows();
@@ -1117,7 +1117,7 @@ function newDispatch(){ syncSettle(); iSel=null; renderIList(); nDn={dest:'site'
 function drawDispatch(){
   const f=(k,l,ph,cls='')=>`<div class="f"><label>${l}</label><input class="in ${cls}" value="${esc(nDn[k])}" placeholder="${ph}" oninput="nDn['${k}']=this.value${k==='site'?";const n=siteLookup(this.value);if(n){nDn.siteName=n;$('#dSn').value=n}":''}" ${k==='siteName'?'id="dSn"':''}></div>`;
   const E=nDn.edit;
-  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span></div>
+  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span>${E?'':'<div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ From Excel</button>'}</div>
   <div class="pbody">
     <div class="box ${nDn.dest==='party'?'tpb':''}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
       <div class="f"><label>Date</label><input class="in mono" type="date" value="${nDn.date}" oninput="nDn.date=this.value"></div>
@@ -1860,6 +1860,16 @@ function impRows(plan){
                 _wh:o.wh||'', _vendor:o.vendor||'' };
     if(o.code&&MC.has(o.code)){ const m=MC.get(o.code);
       row.name=row.name||m.name; row.cat=row.cat||shortCat(m.cat); row.known=true; }
+    /* A CODE WITH NO DESCRIPTION IS STILL A THING THAT ARRIVED.
+       96 rows of his sheet carry a material code and an empty
+       Description, and the form refused the whole import over them -
+       "Every row needs a material name" - which is true of a row
+       someone is typing and wrong about a row that is already
+       history. The code is the identity those rows have, so it is
+       used as the name and the row is marked new, which lands it on
+       the New materials tab where one correction spreads to every row
+       carrying that code. Nothing is invented and nothing is lost. */
+    if(!row.name&&row.code){ row.name=row.code; row.known=false; row.namedFromCode=true; }
     if(o.drumName){ row.drum={name:o.drumName,lower:+o.drumLower||0,upper:+o.drumUpper||0};
       row.pack='drum'; row.uom='M'; }
     return row;
@@ -1981,10 +1991,78 @@ async function impoApply(){
     f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.',
     failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
 }
+/* ONE SHEET, SEVERAL NOTES. His inbound file is eleven dates across
+   four warehouses - fifteen notes - and a note is one delivery from
+   one warehouse on one day. Landing all 1,165 rows in one form would
+   make a single note that never happened, and no form holds that
+   many anyway.
+
+   So the sheet is grouped the way the warehouse already groups: by
+   date and by where it came from. One group is one note, and when
+   the sheet makes exactly one group it behaves as it always did -
+   the rows land in the form for him to check and save. Same
+   mechanism, two outcomes, and the difference is in the data rather
+   than in a setting. */
+/* KEYED ON THE DATE THE NOTE WILL CARRY, not on how the cell was
+   spelled. His sheet holds most dates as serial numbers and 34 as
+   text, so the same day written two ways would otherwise make two
+   notes - and it did: a dry run over his file produced two separate
+   ACE groups that both displayed as "(no date)". A date that will
+   not parse keeps its own text, so two unreadable spellings stay
+   apart rather than being silently merged. */
+const impInKey=r=>[impDate(r._date)||String(r._date||'').trim(), (r._wh||'').toUpperCase(), r._project||''].join('|');
+function impInGroups(rows){
+  const g=new Map();
+  rows.forEach(r=>{ const k=impInKey(r);
+    if(!g.has(k)) g.set(k,{key:k, date:impDate(r._date), raw:String(r._date==null?'':r._date).trim(), wh:r._wh||'',
+      project:r._project||'', receiver:r._receiver||'', rows:[]});
+    g.get(k).rows.push(r); });
+  return [...g.values()];
+}
+function impInPayload(grp){
+  return {kind:'GRN', from_wh:(grp.wh||'').trim(), is_local:false, vendor:'',
+    date:grp.date||today(), project:grp.project||'', ref:'', removed_on:'',
+    by:grp.receiver||ME(),
+    items:grp.rows.map(r=>({code:r.code||'', name:r.name, cat:r.cat||'Other',
+      uom:r.uom||'EA', qty:+(r.qty||1), sn:r.sn||'', bin:r.loc||'',
+      remarks:r.remarks||'', reservation_no:r.res||'',
+      site_id:r.site||'', site_name:r.siteName||'', cond:null,
+      is_new:!!(r.code&&!MC.has(r.code)),
+      /* HIS OLD ROWS HAVE NO DRUMS, and he has said so: these are
+         years of history and nobody wrote down which spool a length
+         came off. A cable row imports as a plain length, which the
+         form has accepted since 716e084. Nothing here makes a drum. */
+      source:'', pack:null, drum_name:null, drum_lower:null, drum_upper:null,
+      read_start:null, read_end:null}))};
+}
+/* filed one at a time, each its own call, so a refusal is its own and
+   the rest still land - the same shape the outbound import uses */
+async function impFileNotes(){
+  IMP.busy=true; impCount();
+  const log=$('#impLog'), done=[], failed=[];
+  const groups=IMP.groups.slice();
+  for(let i=0;i<groups.length;i++){
+    const g=groups[i];
+    try{ const id=await DB.whInbound(impInPayload(g)); done.push(id); }
+    catch(e){ failed.push({what:(g.date||'no date')+' · '+(g.wh||'no warehouse')+' · '+g.rows.length+' rows',
+                           why:(e&&e.message)||String(e)}); }
+    if(log) log.innerHTML='<div>'+done.length+' filed, '+failed.length+' refused, '
+      +(groups.length-i-1)+' to go</div>'
+      +failed.slice(-6).map(f=>'<div style="color:var(--bad)">'+esc(f.what)+' - '+esc(f.why)+'</div>').join('');
+    if(i%5===4) await new Promise(r=>setTimeout(r,0));
+  }
+  IMP.busy=false;
+  const n=done.length, f=failed.length; IMP=null; nIn=null;
+  await reload();
+  if(!f){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
+  reportSheet('Filed '+n+' of '+(n+f),
+    f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.',
+    failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
+}
 let IMP=null;
 function openImport(){
   if(!nIn){ toast('Open an inbound note first.'); return; }
-  IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'' };
+  IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'', groups:[], busy:false };
   drawImport();
 }
 async function impRead(el){ return impFile(el,IMP,'#impMsg','#impText',impScan); }
@@ -1998,6 +2076,7 @@ function impScan(){
   const wh=impLift(IMP.rows,'_wh'), ven=impLift(IMP.rows,'_vendor');
   const dt=impLift(IMP.rows,'_date'), pj=impLift(IMP.rows,'_project'), rc=impLift(IMP.rows,'_receiver');
   IMP.lift={wh:wh.one,vendor:ven.one,date:impDate(dt.one),project:pj.one,receiver:rc.one};
+  IMP.groups=impInGroups(IMP.rows);
   const notes=[];
   if(wh.one)  notes.push('from warehouse <b>'+esc(wh.one)+'</b>');
   if(ven.one) notes.push('vendor <b>'+esc(ven.one)+'</b>');
@@ -2011,6 +2090,16 @@ function impScan(){
     +(notes.length?'<br>will set '+notes.join(' and ')+' on the note':'')
     +(clash.length?'<br><span style="color:var(--warn)">rows disagree on '+clash.join(' and ')
        +' - these are written once per note, so none is taken; set them per item afterwards</span>':'')
+    +(IMP.groups.length>1?'<br><b>'+IMP.groups.length+' notes</b> <span style="color:var(--dim)">- one per date and warehouse, filed straight into the database rather than into this form</span>'
+       +'<div style="margin-top:8px;max-height:200px;overflow:auto;font-family:Space Mono;font-size:11.5px;border-top:1px solid var(--line)">'
+       +IMP.groups.map(g=>'<div style="display:flex;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)">'
+         +'<span style="min-width:92px">'+esc(g.date||(g.raw?g.raw+' ?':'no date'))+'</span>'
+         +'<span style="flex:1">'+esc(g.wh||'no warehouse')+'</span>'
+         +'<b>'+fmt(g.rows.length)+'</b></div>').join('')+'</div>':'')
+    +impOddDates()
+    +(IMP.rows.filter(r=>r.namedFromCode).length?'<br><span style="color:var(--warn)">'
+       +IMP.rows.filter(r=>r.namedFromCode).length+' row'+(IMP.rows.filter(r=>r.namedFromCode).length===1?' has':'s have')
+       +' no description - the code stands in as the name, and they will be waiting on New materials to be named properly</span>':'')
     +(IMP.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMP.plan.counts+' counts row'+(IMP.plan.counts===1?'':'s')+' under the header</span>':'')
     /* NOT "ignored" ANY MORE. A column this does not know used to be
        listed and then dropped, which is the quiet failure the whole
@@ -2032,23 +2121,42 @@ function impSheetPicker(st,rescan){
     +st.book.sheets.map(s=>'<option'+(s.name===st.sheetName?' selected':'')+'>'+esc(s.name)+'</option>').join('')
     +'</select>';
 }
+/* what sits in the date column that is not a date, named and counted */
+function impOddDates(){
+  const odd=new Map();
+  (IMP.rows||[]).forEach(r=>{ const v=String(r._date==null?'':r._date).trim();
+    if(v&&!impDate(v)) odd.set(v,(odd.get(v)||0)+1); });
+  if(!odd.size) return '';
+  const tot=[...odd.values()].reduce((a,b)=>a+b,0);
+  return '<br><span style="color:var(--warn)">the date column does not hold a date on '
+    +fmt(tot)+' row'+(tot===1?'':'s')+': '
+    +[...odd].slice(0,4).map(([v,n])=>'<b>'+esc(v)+'</b> ×'+fmt(n)).join(', ')
+    +(odd.size>4?' and '+fmt(odd.size-4)+' more':'')
+    +' - they are grouped on their own and dated today. Fix the sheet if that is wrong.</span>';
+}
 function impCount(){ const b=$('#esav'); if(!b) return;
   const stop=IMP.plan&&IMP.plan.ignored.length;
-  b.disabled=!!stop||!IMP.rows.length;
-  b.textContent=stop?('Fix '+IMP.plan.ignored.length+' column'+(IMP.plan.ignored.length===1?'':'s')+' first')
-    :IMP.rows.length?('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')):'Add rows'; }
+  const many=(IMP.groups||[]).length>1;
+  b.disabled=!!stop||!IMP.rows.length||!!IMP.busy;
+  b.textContent=IMP.busy?'Filing…'
+    :stop?('Fix '+IMP.plan.ignored.length+' column'+(IMP.plan.ignored.length===1?'':'s')+' first')
+    :!IMP.rows.length?'Add rows'
+    :many?('File '+IMP.groups.length+' notes')
+    :('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')); }
 function drawImport(){
   const html='<div class="f"><label>Paste from Excel</label>'
     +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impRead(this)" style="margin-left:6px"></small></div>'
-    +'<p class="esub" id="impMsg" style="margin:12px 0 0"></p>';
+    +'<p class="esub" id="impMsg" style="margin:12px 0 0"></p>'
+    +'<div id="impLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
   sheet({ title:'Bring a sheet in', save:'Add rows',
     sub:'The rows land in the form, not in the database - check them and press Save inbound as usual. An .xlsx is read straight off the file; so is a .csv, or paste the cells.',
     html:html, onSave:impApply });
   setTimeout(function(){ const t=$('#impText'); if(t) t.focus(); },30);
 }
-function impApply(){
+async function impApply(){
   if(!IMP||!IMP.rows.length) throw new Error('Nothing to add yet - paste some rows first.');
+  if((IMP.groups||[]).length>1) return impFileNotes();
   if(IMP.plan&&IMP.plan.ignored.length)
     throw new Error(IMP.plan.ignored.length+' column'+(IMP.plan.ignored.length===1?' is':'s are')
       +' not recognised: '+IMP.plan.ignored.join(', ')+'. Rename or remove them - importing would put blanks where they should be.');

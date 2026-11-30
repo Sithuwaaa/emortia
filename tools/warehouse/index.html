@@ -675,7 +675,7 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
   <section class="view" id="v-rcv">
     <div class="split">
       <div class="gl tl">
-        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
+        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="newInbound();setTimeout(openImport,0)" title="Read an .xlsx or paste the cells">⇪ From Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
         <div class="tb" style="flex-direction:column;align-items:stretch">
           <input class="in" id="rq" placeholder="GRN / SRN no, site, SN inside…">
           <div class="seg" id="rf"><button data-f="" class="on">All</button><button data-f="IN">New stock</button><button data-f="RT">Site returns</button></div>
@@ -732,6 +732,6 @@ html[data-tool="warehouse"] .acc-menu .acc-swatch{box-shadow:inset 0 1px 0 rgba(
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=64"></script>
+<script src="warehouse.js?v=65"></script>
 </body>
 </html>
