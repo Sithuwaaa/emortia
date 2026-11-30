@@ -1479,7 +1479,7 @@ const WH_SENDS_wh_update_note={id:1,note_date:1,note_time:1,project:1,ref:1,rese
    object, which is checked against the wh_update_item declaration
    below because that is the function that applies them. */
 const WH_SENDS_wh_reconcile={id:1,header:1,note:1,rows:1};
-const WH_SENDS_wh_fix_code={code:1,new_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
+const WH_SENDS_wh_fix_code={code:1,new_code:1,clear_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
 const WH_SENDS_wh_mark_reconciled={ids:1,undo:1};
 const WH_SENDS_wh_delete_lookup={kind:1,name:1};
 const WH_SENDS_wh_update_item={id:1,name:1,code:1,cat:1,uom:1,bin:1,sn:1,cond:1,project:1,vendor:1,source:1,remarks:1,
@@ -2767,20 +2767,41 @@ function renderNm(){
   P.innerHTML=`<div class="h"><span class="tk" style="font-size:14px">${esc(m.code)}</span><h3>Edit material</h3>${m.isNew?'<span class="newtag">NEW</span>':''}<div class="sp"></div>
      ${m.isNew&&OWNER()?`<button class="btn sm" onclick="addMC('${esc(m.code)}')">Add to Material Codes</button>`:''}<button class="btn sm pri" onclick="nmSave()">Save</button></div>
    <div class="pbody"><div class="fh three">
-     <div class="f"><label>Material code</label><input class="in mono" id="nmCode" value="${esc(m.code)}"></div>
-     <div class="f"><label>Material name</label><input class="in" id="nmName" value="${esc(m.name)}"></div>
+     <div class="f"><label>Material code</label><input class="in mono" id="nmCode" value="${esc(m.code)}"><small>empty it to take the code off every row</small></div>
+     <div class="f"><label>Material name</label><input class="in" id="nmName" value="${esc(m.name)}"${m.isNew?'':' readonly'}>${m.isNew?'':'<small>Material Codes owns this name - correct it there</small>'}</div>
      <div class="f"><label>Category</label><select class="in" id="nmCat">${CATS.map(c=>`<option ${m.cat===c?'selected':''}>${c}</option>`).join('')}</select>${mixed?`<small style="color:var(--warn)">${m.cats.size} different on ${m.rows} rows - saving sets all</small>`:''}</div></div>
      <div class="nmstats">${[['On hand',fmt(m.on)],['Rows',m.rows],['Notes',m.notes.size],['Projects',[...m.projects].join(', ')||'—'],['First received',m.first?dshort(m.first):'—']].map(([a,b])=>`<div class="box"><div class="k">${a}</div><div class="v">${esc(String(b))}</div></div>`).join('')}</div>
      <div class="box nmwarn">Saving changes <b>every row carrying ${esc(m.code)}</b> - ${m.rows} row${m.rows===1?'':'s'} on ${m.notes.size} note${m.notes.size===1?'':'s'}. A new code moves them all to it.${m.isNew?'':' This code is in Material Codes; the catalogue entry is not changed here.'}</div></div>`;
 }
 async function nmSave(){
   const code=nmSel, m=matRows().find(x=>x.code===code); if(!m) return;
-  const nc=$('#nmCode').value.trim(), nn=$('#nmName').value.trim(), cat=$('#nmCat').value;
-  const ch=[]; if(nn&&nn!==m.name) ch.push({name:nn}); if(cat&&(cat!==m.cat||m.cats.size>1)) ch.push({cat}); if(nc&&nc!==code) ch.push({new_code:nc});
-  if(!ch.length){ toast('Nothing changed'); return; }
-  try{ for(const c of ch){ const p=Object.assign({code},c); if(c.cat) p.type=TYPE_OF[c.cat]||c.cat;
-      await DB.whFixCode(whOnly(WH_SENDS_wh_fix_code,p,'wh_fix_code')); }
-    if(nc&&nc!==code) nmSel=nc; toast(code+' saved · '+m.rows+' row'+(m.rows===1?'':'s')); await reload(); }
+  const nc=$('#nmCode').value.trim(), nn=($('#nmName').value||'').trim(), cat=$('#nmCat').value;
+  /* THE CATALOGUE OWNS THE NAME. wh_fix_code replaces whatever name is
+     sent with materials.descr whenever the code is in Material Codes, so
+     a name call for one of those codes is a round trip whose answer is
+     discarded - and the toast afterwards still said it saved, with a row
+     count, which is the page claiming something that did not happen. The
+     field is read-only for those codes and no call is made for it. */
+  const inCat=!m.isNew;
+  const ch=[], did=[];
+  if(!inCat&&nn&&nn!==m.name){ ch.push({name:nn}); did.push('renamed'); }
+  if(cat&&(cat!==m.cat||m.cats.size>1)){ ch.push({cat});
+    did.push(m.cats.size>1?('category set on all '+m.rows):'category'); }
+  /* empty is only ever a clearing when there was something to clear, and
+     075 wants that said out loud rather than read off a blank */
+  if(!nc&&code){ ch.push({clear_code:true}); did.push('code cleared'); }
+  else if(nc&&nc!==code){ ch.push({new_code:nc}); did.push('moved to '+nc); }
+  if(!ch.length){ toast(inCat&&nn&&nn!==m.name
+      ? 'Material Codes owns that name - nothing else changed'
+      : 'Nothing changed'); return; }
+  try{ let rows=m.rows;
+    for(const c of ch){ const p=Object.assign({code},c); if(c.cat) p.type=TYPE_OF[c.cat]||c.cat;
+      const r=await DB.whFixCode(whOnly(WH_SENDS_wh_fix_code,p,'wh_fix_code'));
+      if(r&&typeof r.rows==='number') rows=r.rows; }
+    /* follow the code wherever it went, including nowhere */
+    nmSel=!nc&&code?null:(nc&&nc!==code?nc:code);
+    toast(code+' · '+did.join(' · ')+' · '+fmt(rows)+' row'+(rows===1?'':'s'));
+    await reload(); }
   catch(e){ toast(e.message); }
 }
 (()=>{ const q=$('#nmQ'); if(q) q.oninput=()=>{ nmQ=q.value; renderNm(); };
