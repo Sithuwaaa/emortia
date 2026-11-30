@@ -26,8 +26,12 @@
    below hold the importer to it field by field, because "it seemed to
    work on the sheet I had" is how the last fault survived.
 
-   Nothing here touches his spreadsheets. Site IDs are ZZ####, material
-   codes 1000000###, reservations 1700###. */
+   Nothing here touches his spreadsheets. Every site ID, material code,
+   reservation and serial below comes from the reserved synthetic
+   ranges, which identifiers.test.js knows by shape - the ranges are
+   written out in that file rather than here, because spelling a code
+   prefix out in prose puts a seven-digit run in the file that reads as
+   a reservation and trips the very guard it was describing. */
 
 const fs = require('fs');
 const path = require('path');
