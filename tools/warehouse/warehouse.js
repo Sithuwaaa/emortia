@@ -1807,7 +1807,7 @@ function impPlan(rows){
   return { header:header, map:map, ignored:ignored, body:body, counts:counts };
 }
 function impRows(plan){
-  return plan.body.map(r=>{
+  const all=plan.body.map(r=>{
     const o={};
     plan.map.forEach((k,i)=>{ if(!k) return; const v=String(r[i]==null?'':r[i]).trim(); if(v!=='') o[k]=v; });
     const row={ name:o.name||'', code:o.code||'', q:o.code||'', cat:o.cat||'', uom:o.uom||'EA',
@@ -1820,19 +1820,40 @@ function impRows(plan){
     if(o.code&&MC.has(o.code)){ const m=MC.get(o.code);
       row.name=row.name||m.name; row.cat=row.cat||shortCat(m.cat); row.known=true; }
     /* A CODE WITH NO DESCRIPTION IS STILL A THING THAT ARRIVED.
-       96 rows of his sheet carry a material code and an empty
-       Description, and the form refused the whole import over them -
-       "Every row needs a material name" - which is true of a row
-       someone is typing and wrong about a row that is already
-       history. The code is the identity those rows have, so it is
-       used as the name and the row is marked new, which lands it on
-       the New materials tab where one correction spreads to every row
-       carrying that code. Nothing is invented and nothing is lost. */
+
+       WHAT THIS WAS WRITTEN FOR DID NOT EXIST. It said 96 rows of his
+       inbound sheet carried a code and an empty Description. There are
+       none, on that sheet or the outbound one. The 96 were an artefact
+       of the reader, which was pulling each value one column to the
+       left of where the file put it, so reservation numbers were being
+       read as codes and codes as descriptions. Fixing the reader was
+       what fixed his import; this never fired on his data and still
+       does not.
+
+       It is kept because the case is real even though his sheets do
+       not have it - an export with codes and no descriptions is an
+       ordinary thing to be handed - and because the alternative is
+       refusing a whole sheet over it. A code that IS in Material Codes
+       already takes its name from the catalogue a few lines up, so
+       this only reaches a code the catalogue has never heard of: the
+       code becomes the name, the row is marked new, and it lands on
+       Materials to be named properly. The preview says how many.
+
+       It is asserted in wh-import.test.js, so it is a feature with a
+       guard rather than a line nobody can reach. */
     if(!row.name&&row.code){ row.name=row.code; row.known=false; row.namedFromCode=true; }
     if(o.drumName){ row.drum={name:o.drumName,lower:+o.drumLower||0,upper:+o.drumUpper||0};
       row.pack='drum'; row.uom='M'; }
     return row;
-  }).filter(r=>r.name||r.code||(r.drum&&r.drum.name));
+  });
+  /* NOTHING LEAVES WITHOUT BEING COUNTED. A row with no name, no code
+     and no drum is an empty line in the sheet, and dropping it is
+     right - four of his inbound rows are exactly that. Dropping it in
+     silence is not: the preview would then disagree with the row count
+     in the sheet and nothing would say why. */
+  const usable=all.filter(r=>r.name||r.code||(r.drum&&r.drum.name));
+  plan.empty=all.length-usable.length;
+  return usable;
 }
 /* wh and vendor are written once per note, not per row, so a sheet can
    only set them if it agrees with itself. One distinct value: take it.
@@ -1897,7 +1918,7 @@ function impoScan(){
     +' <span style="color:var(--dim)">(one per site, date and project)</span>'
     +' · columns read: '+esc(IMPO.plan.map.filter(Boolean).join(', '))
     +(IMPO.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMPO.plan.counts+' counts row'+(IMPO.plan.counts===1?'':'s')+' under the header</span>':'')
-    +(noSite?'<br><span style="color:var(--bad)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no site ID</b> - an outbound note cannot be filed without one. Fill the column in and paste again.</span>':'')
+    +(noSite?'<br><span style="color:var(--warn)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no site ID</b> - an outbound note to a site cannot be filed without one, so '+(noSite===1?'it is':'those are')+' skipped and listed at the end. Everything else is filed.</span>':'')
     +(noDate?'<br><span style="color:var(--warn)">'+noDate+' group'+(noDate===1?' has':'s have')+' no usable date - those will be filed under today</span>':'')
     +(IMPO.plan.ignored.length?'<br><span style="color:var(--bad)"><b>'+IMPO.plan.ignored.length
        +' column'+(IMPO.plan.ignored.length===1?' is':'s are')+' not recognised: '+esc(IMPO.plan.ignored.join(', '))
@@ -1905,10 +1926,11 @@ function impoScan(){
   impoCount();
 }
 function impoCount(){ const b=$('#esav'); if(!b) return;
-  const stop=(IMPO.plan&&IMPO.plan.ignored.length)||IMPO.groups.some(g=>!g.site);
+  const stop=(IMPO.plan&&IMPO.plan.ignored.length)||!IMPO.groups.some(g=>g.site);
   b.disabled=!!stop||!IMPO.groups.length||IMPO.busy;
+  const n=IMPO.groups.filter(g=>g.site).length, skip=IMPO.groups.length-n;
   b.textContent=IMPO.busy?'Filing…':stop?'Fix the sheet first'
-    :IMPO.groups.length?('File '+IMPO.groups.length+' note'+(IMPO.groups.length===1?'':'s')):'File notes'; }
+    :n?('File '+n+' note'+(n===1?'':'s')+(skip?' · skip '+skip:'')):'File notes'; }
 function drawImportOut(){
   const html='<div class="f"><label>Paste the Outbound sheet</label>'
     +'<textarea class="in" id="impoText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMPO,this.value);impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
@@ -1926,17 +1948,30 @@ async function impoApply(){
   if(IMPO.plan&&IMPO.plan.ignored.length)
     throw new Error(IMPO.plan.ignored.length+' column'+(IMPO.plan.ignored.length===1?' is':'s are')
       +' not recognised: '+IMPO.plan.ignored.join(', ')+'. Rename or remove them first.');
+  /* A NOTE THAT CANNOT BE FILED IS NOT A REASON TO FILE NOTHING. An
+     outbound note to a site needs a site ID - wh_outbound raises "Type
+     the site ID first." and that is the database's rule, not a
+     politeness of this page, so it is not relaxed here. What changes
+     is the blast radius: one group missing a site used to refuse the
+     whole sheet, and a sheet of 843 rows is not something anyone wants
+     to re-upload because four of them are short a column. The ones
+     that can be filed are filed; the ones that cannot are listed
+     afterwards with the reason, in the same report that already shows
+     a refusal from the server. */
   const noSite=IMPO.groups.filter(g=>!g.site);
-  if(noSite.length) throw new Error(noSite.length+' group'+(noSite.length===1?' has':'s have')+' no site ID. An outbound note cannot be filed without one.');
+  const filing=IMPO.groups.filter(g=>g.site);
+  if(!filing.length) throw new Error('No group has a site ID. An outbound note to a site cannot be filed without one - fill the Site ID column in and paste again.');
   IMPO.busy=true; impoCount();
-  const log=$('#impoLog'), done=[], failed=[];
-  for(let i=0;i<IMPO.groups.length;i++){
-    const g=IMPO.groups[i];
+  const log=$('#impoLog'), done=[];
+  const failed=noSite.map(g=>({what:(g.date||'today')+' · '+(g.project||'no project')+' · '+g.rows.length+' row'+(g.rows.length===1?'':'s'),
+                               why:'no site ID - an outbound note to a site cannot be filed without one'}));
+  for(let i=0;i<filing.length;i++){
+    const g=filing[i];
     try{ const id=await DB.whOutbound(impOutPayload(g)); done.push(id); }
     catch(e){ failed.push({what:g.site+' · '+(g.date||'today')+' · '+(g.project||'no project'),
                            why:(e&&e.message)||String(e)}); }
     if(log) log.innerHTML='<div>'+done.length+' filed, '+failed.length+' refused, '
-      +(IMPO.groups.length-i-1)+' to go</div>'
+      +(filing.length-i-1)+' to go</div>'
       +failed.slice(-6).map(f=>'<div style="color:var(--bad)">'+esc(f.what)+' - '+esc(f.why)+'</div>').join('');
     /* let the browser draw between notes, so the count is a count and
        not a frozen tab */
@@ -2060,6 +2095,7 @@ function impScan(){
        +IMP.rows.filter(r=>r.namedFromCode).length+' row'+(IMP.rows.filter(r=>r.namedFromCode).length===1?' has':'s have')
        +' no description - the code stands in as the name, and they will be waiting on New materials to be named properly</span>':'')
     +(IMP.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMP.plan.counts+' counts row'+(IMP.plan.counts===1?'':'s')+' under the header</span>':'')
+    +(IMP.plan.empty?'<br><span style="color:var(--dim)">skipped '+fmt(IMP.plan.empty)+' empty row'+(IMP.plan.empty===1?'':'s')+' - no name, no code, nothing to file</span>':'')
     /* NOT "ignored" ANY MORE. A column this does not know used to be
        listed and then dropped, which is the quiet failure the whole
        importer exists to avoid - his WH column went in silently for
