@@ -93,26 +93,68 @@ for (const kind of ['project', 'party', 'purpose', 'vendor', 'source', 'location
   is(kind + ' carries its kind in the value', add.attrs.includes('value="' + NEWOPT(kind) + '"'), true);
 }
 
-console.log('\n--- and a way to take one off, for the owner only ---');
+console.log('\n--- taking one off MOVED; it did not go ---');
+/* UNTIL 30 NOVEMBER 2026 this block asserted that the owner is offered
+   "✕ Remove a …" as the last option of every pick list. That option has
+   been taken out of the dropdowns on purpose: deleting a value from
+   inside the control you use to pick one is a destructive action two
+   pixels from an ordinary choice, and it now lives on the ⚙ Settings
+   tab, where each value shows what still uses it before you can touch
+   it.
+
+   So these assertions were rewritten rather than loosened or deleted.
+   What was worth guarding was never the option - it was that an owner
+   can still take a value off a list, that nobody else can, and that a
+   refusal from 074 reaches the screen instead of being swallowed. Those
+   are all asserted below, at the place they now live. A guard that
+   follows the capability survives the furniture being moved; one that
+   pins the widget fails the first time somebody moves it, and failing
+   is not the same as protecting. */
 {
-  const owned = opts(pickBox('party', {}));
-  const last = owned[owned.length - 1];
-  is('the owner is offered a remove', /^✕ Remove /.test(last.text), true);
-  is('it names the kind too', last.text, '✕ Remove a company…');
-  is('and carries the kind in its value', last.attrs.includes('value="' + DELOPT('party') + '"'), true);
-  is('the marker is recognised', isDelOpt(DELOPT('party')), true);
+  /* the dropdowns no longer offer it - to anyone */
+  for (const who of [true, false]) {
+    IS_OWNER = who;
+    const o = opts(pickBox('party', {}));
+    is('no remove in the pick list' + (who ? ', even for the owner' : ', nor for anyone else'),
+       o.some(x => /^✕ Remove /.test(x.text)), false);
+    is('but the add is still there' + (who ? ', for the owner' : ', for everyone'),
+       o.some(x => /^[+] New /.test(x.text)), true);
+  }
+  IS_OWNER = true;
+  is('and nothing in a pick list carries the remove marker',
+     opts(pickBox('party', {})).some(x => x.attrs.includes(DELOPT('party'))), false);
+  /* the marker itself still has to behave, because the glass menu reads
+     option values to decide what each row is */
+  is('the marker is still recognised', isDelOpt(DELOPT('party')), true);
   is('and is not confused with the add', isNewOpt(DELOPT('party')), false);
   is('nor the add with it', isDelOpt(NEWOPT('party')), false);
 
-  IS_OWNER = false;
-  const plain = opts(pickBox('party', {}));
-  is('anyone else is not offered it', plain.some(x => /^✕ Remove /.test(x.text)), false);
-  is('but still gets the add', plain.some(x => /^\+ New /.test(x.text)), true);
-  IS_OWNER = true;
+  /* WHERE IT WENT. The pointer is drawn by the glass menu, not by
+     pickBox, because it is a row in the menu rather than an <option> -
+     so it is asserted against the menu builder. */
+  is('the glass menu points at Settings instead',
+     /⚙ Remove or tidy in Settings/.test(live), true);
+  is('and it opens Settings on the list you were in',
+     /data-set="\$\{esc\(kind\)\}"/.test(live), true);
+  is('which is read back and used to pick the list',
+     /setKind=d\.dataset\.set; go\('set'\)/.test(live), true);
 
-  /* an empty list has nothing to remove, so it does not offer to */
-  is('an empty list offers no remove',
-     opts(pickBox('source', {})).some(x => /^✕ Remove /.test(x.text)), false);
+  /* AND IT IS STILL OWNER ONLY, THERE. */
+  const setBlock = live.slice(live.indexOf('function renderSet('));
+  is('Settings offers Remove only to the owner',
+     /OWNER\(\)\?[^\n]*setRemove\(/.test(setBlock), true);
+  is('every list is reachable from Settings',
+     ['project', 'vendor', 'source', 'party', 'location', 'purpose']
+       .filter(k => !new RegExp("\\['" + k + "'").test(live)), []);
+  is('removing still goes through the same RPC as before',
+     /DB\.whDeleteLookup\(whOnly\(WH_SENDS_wh_delete_lookup/.test(live), true);
+  /* 074 refuses a value a note still holds and names the holder. That
+     refusal is the whole point of asking the database rather than
+     counting in the page, so it has to be shown, not swallowed. */
+  is('and a refusal is put on the screen, not dropped',
+     /catch\(e\)\{ btn\.disabled=false; \$\('#setMsg'\)\.textContent=e\.message; \}/.test(live), true);
+  is('the page says what is still using each value first',
+     /function lookUse\(kind,v\)/.test(live), true);
 }
 
 console.log('\n--- the three his screenshots were about ---');
@@ -123,12 +165,12 @@ console.log('\n--- the three his screenshots were about ---');
   const u = opts(pickBox('purpose', { value: 'Repair' }));
   is('purpose comes from the list, not from the page',
      u.map(x => x.text).includes('Return to vendor'), true);
-  /* nine since 074: blank, the six, the add and the remove */
-  is('purpose has nine options: blank, six, the add and the remove', u.length, 9);
+  /* eight since the remove moved out: blank, the six and the add */
+  is('purpose has eight options: blank, six and the add', u.length, 8);
   const j = opts(pickBox('project', { value: 'Austin D2' }));
   is('project still works the way it always did',
      j.map(x => x.text),
-     ['Pick a project…', 'Austin D2', 'RRU Removal', '+ New project…', '✕ Remove a project…']);
+     ['Pick a project…', 'Austin D2', 'RRU Removal', '+ New project…']);
 }
 
 console.log('\n--- a value the list has never heard of ---');
@@ -165,13 +207,33 @@ is('the inbound project guard tests the marker, not a literal',
    /if\(!nIn\.local&&\(!pj\|\|isNewOpt\(pj\)\)\)/.test(live), true);
 is('and so does the outbound one',
    /if\(!nDn\.project\|\|isNewOpt\(nDn\.project\)\)/.test(live), true);
-is('three callers in all, the listener and those two',
-   (live.match(/isNewOpt\(/g) || []).length, 3);
+/* FIVE SINCE THE GLASS MENU (30 Nov 2026), and the two new ones were
+   read before this number was moved. Both are in gsOpen, sorting a
+   select's options into ordinary rows, the add row and the remove row.
+   That is the menu reading the same marker the listener reads, which is
+   the opposite of a fourth way to ask the question - so they are named
+   here rather than absorbed into a larger number. A sixth caller
+   somewhere else still fails this. */
+is('the glass menu sorts its rows by the marker too',
+   /const adds=opts\.filter\(o=>isNewOpt\(o\.v\)\), dels=opts\.filter\(o=>isDelOpt\(o\.v\)\);/.test(live), true);
+is('and keeps both markers out of the ordinary rows',
+   /let items=opts\.filter\(o=>!isNewOpt\(o\.v\)&&!isDelOpt\(o\.v\)\);/.test(live), true);
+is('five callers in all, the listener, the two guards and the menu twice',
+   (live.match(/isNewOpt\(/g) || []).length, 5);
 is('and no literal "+ New project" is compared against anywhere',
    /===\s*'\+ New/.test(live) || /\+ New project…'\s*(?:===|!==)/.test(live), false);
-is('one listener serves every kind and both jobs',
-   /if\(isNewOpt\(el\.value\)\) return askNew\(el,el\.value\.slice\(5\)\);/.test(live)
-   && /if\(isDelOpt\(el\.value\)\) return askRemove\(el,el\.value\.slice\(5\)\);/.test(live), true);
+/* ONE LISTENER, AND ONE OF ITS TWO JOBS IS NOW VESTIGIAL. The add
+   branch still fires. The remove branch cannot: nothing puts a remove
+   marker in a pick list any anymore, which is asserted above. It is left
+   in place rather than ripped out because the marker still has to be
+   recognised somewhere, and a listener that handles a value it will
+   never see is harmless - but saying it "serves both jobs" would be
+   claiming something that stopped being true, so it is split. */
+is('the add branch is live and serves every kind',
+   /if\(isNewOpt\(el\.value\)\) return askNew\(el,el\.value\.slice\(5\)\);/.test(live), true);
+is('the remove branch is still there but nothing can reach it',
+   /if\(isDelOpt\(el\.value\)\) return askRemove\(el,el\.value\.slice\(5\)\);/.test(live)
+   && !opts(pickBox('party', {})).some(x => x.attrs.includes(DELOPT('party'))), true);
 is('removing refuses through the database, not the page',
    /DB\.whDeleteLookup\(whOnly\(WH_SENDS_wh_delete_lookup/.test(live), true);
 is('and shows the refusal where he is looking, not in a toast',

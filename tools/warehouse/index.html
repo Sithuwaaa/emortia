@@ -662,6 +662,102 @@ html:not([data-theme="light"]) .tabs .tab.on{background:transparent !important;b
 html[data-theme="light"] .tab-bub{display:none}
 @media (prefers-reduced-motion:reduce){.tab-bub{transition:none}.esh{animation:none}}
 </style>
+<style id="wh-ui-round2">
+/* ---- round 2 (30 Nov 2026): list drop, glass dropdowns, Settings, Materials ---- */
+.tabs .tab{white-space:nowrap}
+/* the water drop behind the selected note / material */
+.tlist{position:relative}
+.tlist>.tic{position:relative;z-index:1}
+html:not([data-theme="light"]) .tlist>.tic.on{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+html[data-theme="light"] .tlist>.tic.on{background:transparent;border-color:transparent}
+.ldrop{position:absolute;left:0;top:0;z-index:0;border-radius:14px;pointer-events:none;
+  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 45%,rgba(255,255,255,.02) 70%),rgba(117,155,235,.30);
+  border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(8px) saturate(1.6);backdrop-filter:blur(8px) saturate(1.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -2px 4px rgba(255,255,255,.12),inset 0 0 12px rgba(255,255,255,.10),0 8px 20px -10px rgba(0,0,0,.7)}
+html[data-theme="light"] .ldrop{background:radial-gradient(120% 140% at 30% 0%,#fff,rgba(255,255,255,.7) 60%),#dfe8fb;border-color:rgba(62,99,184,.35);box-shadow:0 6px 16px -8px rgba(30,60,140,.35)}
+.lring{position:absolute;z-index:0;border-radius:14px;pointer-events:none;border:2px solid rgba(190,215,255,.7)}
+/* every dropdown: the button */
+select.gs-hid{display:none !important}
+#projSel + .gsb{min-width:160px}
+.gsb{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;min-width:0;width:100%;
+  background:rgba(0,0,0,.26) !important;border:1px solid rgba(190,210,255,.30) !important;color:#fff !important;font-weight:600}
+.gsb .gv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsb.ph .gv{color:#ffd9a8;font-weight:500}
+.gsb .gcv{flex:none;width:8px;height:8px;margin:0 2px 3px 4px;border-right:2px solid #dbe6ff;border-bottom:2px solid #dbe6ff;transform:rotate(45deg);transition:transform .2s}
+.gsb.open .gcv{transform:rotate(-135deg);margin-bottom:-3px}
+.gsb:hover{border-color:rgba(190,210,255,.65) !important}
+.gsb.open,.gsb:focus-visible{outline:none;border-color:#bcd0ff !important;box-shadow:0 0 0 4px rgba(117,155,235,.22)}
+.gsb:disabled{opacity:.55;cursor:default}
+html[data-theme="light"] .gsb{background:#fff !important;border-color:rgba(62,99,184,.28) !important;color:#16203F !important}
+html[data-theme="light"] .gsb .gcv{border-color:#2F55B0}
+html[data-theme="light"] .gsb.ph .gv{color:#a4651a}
+/* every dropdown: the menu - dark glass in both themes */
+.gmenu{position:fixed;z-index:400;max-height:360px;overflow:auto;padding:6px;border-radius:16px;outline:none;color:#fff;
+  font:500 14px 'Hanken Grotesk',system-ui,sans-serif;
+  background:rgba(24,30,54,.96);border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 30px 60px -10px rgba(0,0,0,.75);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);animation:gmIn .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes gmIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.gmenu .go{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.gmenu .go:hover,.gmenu .go.kb{background:rgba(255,255,255,.12)}
+.gmenu .go.sel{background:#3b5bb5;font-weight:700}.gmenu .go.sel::after{content:'✓';margin-left:auto;padding-left:14px;font-weight:800}
+.gmenu .go.sel.none{background:none;font-weight:500}.gmenu .go.sel.none::after{content:none}
+.gmenu .go.none{color:rgba(235,240,255,.55);font-style:italic}
+.gmenu .go.dis{color:rgba(235,240,255,.4);cursor:default}.gmenu .go.dis:hover{background:none}
+.gmenu .go.add{color:#bcd0ff}.gmenu .go.set{color:rgba(235,240,255,.6);font-size:12.5px}
+.gmenu .gsep{height:1px;background:rgba(255,255,255,.12);margin:6px 4px}
+.gmenu .gh{font:700 10.5px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(225,232,250,.5);padding:10px 12px 4px}
+.gmenu .gsrch{position:sticky;top:-6px;z-index:1;margin:-6px -6px 6px;padding:8px;background:rgba(24,30,54,.98);border-bottom:1px solid rgba(255,255,255,.1)}
+.gmenu .gq{width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 11px;color:#fff;outline:none;font:inherit}
+@media (prefers-reduced-motion:reduce){.gmenu{animation:none}}
+/* ⚙ Settings */
+.setsplit{display:grid;grid-template-columns:280px 1fr;gap:16px;height:100%}
+.setside{padding:10px;align-self:start}
+.setside button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;padding:11px 14px;border-radius:14px;cursor:pointer;font-weight:600;text-align:left}
+.setside button:hover{background:rgba(255,255,255,.07)}
+.setside button.on{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+html[data-theme="light"] .setside button.on{background:#e8effc}
+.setside .n{margin-left:auto;font:11.5px 'Space Mono';color:var(--dim)}
+.ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:14px;flex:none}
+.setlist .li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);margin-bottom:8px}
+.setlist .nm{font-weight:600}.setlist .u{font:11.5px 'Space Mono';color:var(--soft);margin-right:auto}
+.setlist .li.add{border-style:dashed}.setlist .li.add .in{flex:1}
+.setnote{margin-top:10px;font-size:12.5px;color:var(--soft)}
+.lkmsg{color:var(--bad);font-size:12.5px;margin-top:6px}
+/* Materials */
+.fh.three{grid-template-columns:220px 1fr 240px}
+.nmstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.nmstats .box{margin:0}.nmstats .k{font-size:12.5px;color:var(--soft)}.nmstats .v{font-size:20px;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmwarn{margin-top:14px;border-color:rgba(242,176,94,.35);background:rgba(242,176,94,.08);color:#ffd9a8}
+html[data-theme="light"] .nmwarn{color:#8a5310;background:#fff6e8}
+</style>
+<style id="wh-light-navy-ink">
+/* ---- light mode (approved 30 Nov 2026, "Navy ink"): white menu, navy pick; the selected note turns into a navy card ---- */
+html[data-theme="light"] .gmenu{color:#16203F;background:#fff;border:1px solid rgba(22,32,63,.12);box-shadow:0 24px 50px -12px rgba(20,35,80,.35),0 2px 6px rgba(20,35,80,.08);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] .gmenu .go:hover,html[data-theme="light"] .gmenu .go.kb{background:#eef3fd}
+html[data-theme="light"] .gmenu .gsep{background:rgba(22,32,63,.1)}
+html[data-theme="light"] .gmenu .gh{color:#7b86a6}
+html[data-theme="light"] .gmenu .go.none{color:#8a93ad}
+html[data-theme="light"] .gmenu .go.add{color:#2F55B0}
+html[data-theme="light"] .gmenu .go.set{color:#6b7591}
+html[data-theme="light"] .gmenu .gsrch{background:#fff;border-color:rgba(22,32,63,.1)}
+html[data-theme="light"] .gmenu .gq{background:#f3f6fc;border-color:rgba(22,32,63,.14);color:#16203F}
+html[data-theme="light"] .tlist>.tic .b{color:#16203F}
+
+
+
+
+html[data-theme="light"] .gmenu .go.sel{background:#16203F;color:#fff}
+html[data-theme="light"] .gmenu .go.sel.none{background:none;color:#8a93ad}
+html[data-theme="light"] .ldrop{background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),#1b2650;border:1px solid #1b2650;box-shadow:0 14px 28px -12px rgba(15,25,60,.7)}
+html[data-theme="light"] .tlist>.tic.on,html[data-theme="light"] .tlist>.tic.on .b{color:#fff}
+html[data-theme="light"] .tlist>.tic.on .c,html[data-theme="light"] .tlist>.tic.on .d{color:rgba(225,232,250,.75)}
+html[data-theme="light"] .tlist>.tic.on .tk,html[data-theme="light"] .tlist>.tic.on .st,html[data-theme="light"] .tlist>.tic.on .newtag{background:rgba(255,255,255,.14);color:#dbe6ff;border-color:transparent}
+
+
+html[data-theme="light"] .tlist>.tic.on .c *{color:inherit !important}
+</style>
+
 </head>
 <body>
 <div class="loading" id="loading">Loading the warehouse…</div>
@@ -681,7 +777,8 @@ html[data-theme="light"] .tab-bub{display:none}
   <button class="tab" data-v="rcv">Inbound <span class="n" id="nRc">0</span></button>
   <button class="tab" data-v="iss">Outbound <span class="n" id="nDn">0</span></button>
   <button class="tab" data-v="drm">Cable drums <span class="n" id="nDr">0</span></button>
-  <button class="tab" data-v="nm">New materials <span class="n p" id="nNew">0</span></button>
+  <button class="tab" data-v="nm">Materials <span class="n p" id="nNew" title="new - not in Material Codes yet">0</span></button>
+  <button class="tab" data-v="set">⚙ Settings</button>
   <div class="sp"></div>
   <div class="find">
     <svg viewBox="0 0 24 24" fill="none" stroke="#9DB8F5" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -780,9 +877,23 @@ html[data-theme="light"] .tab-bub{display:none}
 
   <!-- NEW MATERIALS -->
   <section class="view" id="v-nm">
-    <div class="gl pane" style="height:100%">
-      <div class="h"><h3>New materials</h3><span class="k">received with a code Material Codes doesn't know yet</span><div class="sp"></div><button class="btn pri sm" onclick="addAllMC()">Add all to Material Codes</button></div>
-      <div class="pbody"><div class="rows"><table id="nmTbl"></table></div></div>
+    <div class="split">
+      <div class="gl tl">
+        <div class="h"><h3>Materials</h3><span class="k" id="nmCount"></span><div class="sp"></div><button class="btn sm" onclick="addAllMC()" title="Add every NEW code to Material Codes">Add all new</button></div>
+        <div class="tb" style="flex-direction:column;align-items:stretch">
+          <input class="in" id="nmQ" placeholder="Code or name…">
+          <div class="seg" id="nmF"><button data-f="" class="on">All</button><button data-f="new">New only</button></div>
+        </div>
+        <div class="tlist" id="nmList"></div>
+      </div>
+      <div class="gl pane" id="nmPane"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-set">
+    <div class="setsplit">
+      <div class="gl setside" id="setSide"></div>
+      <div class="gl pane" id="setBody"></div>
     </div>
   </section>
 </main>
@@ -795,6 +906,6 @@ html[data-theme="light"] .tab-bub{display:none}
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=67"></script>
+<script src="warehouse.js?v=68"></script>
 </body>
 </html>

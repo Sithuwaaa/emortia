@@ -83,7 +83,7 @@ function pickBox(kind,o){
     + (kept?`<option selected>${esc(v)}</option>`:'')
     + list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')
     + `<option value="${NEWOPT(kind)}">+ New ${esc(LOOKLABEL[kind]||kind)}…</option>`
-    + (OWNER()&&list.length?`<option value="${DELOPT(kind)}">✕ Remove a ${esc(LOOKLABEL[kind]||kind)}…</option>`:'')
+    /* removing a value: ⚙ Settings (30 Nov 2026) - not from inside a dropdown */
     + `</select>`;
 }
 /* REMEMBERING A NAME IS NEVER ALLOWED TO FAIL THE THING THAT USED IT -
@@ -2581,4 +2581,210 @@ async function delLine(noteId,lineId,label){
   const wait=setInterval(()=>{ const v=document.querySelector('#v-ov .kpi .v'); if(v&&v.textContent.trim()&&!document.querySelector('.loading:not([hidden])')){ clearInterval(wait); first(); } },60);
   setTimeout(()=>{ clearInterval(wait); first(); },4000);
 })();
+
+/* ================================================================ round 2
+   Approved 30 Nov 2026:
+   · the water drop behind the selected note (Inbound, Outbound) and the
+     selected material, the same drop as the tab bar;
+   · every dropdown on the page in dark glass;
+   · ⚙ Settings, a sidebar of the pick lists - removing a value lives
+     here now, not at the bottom of every dropdown;
+   · Materials: every code in the warehouse, edited in a split view. */
+
+/* ---------- 1. the water drop on the lists ----------
+   One drop per list, behind the .tic that is .on. The lists are redrawn
+   with innerHTML on every change, which throws the drop away with them,
+   so where it last stood is kept per list and the new one starts there.
+   WH_DROP picks how it travels (canvas only offers a choice; the
+   handoff pins one). */
+const DROP_LISTS=['rList','iList','nmList'];
+const dropLast={};
+function dropPlace(id){
+  const list=document.getElementById(id); if(!list||!list.offsetParent) return;
+  const on=list.querySelector('.tic.on');
+  let b=list.querySelector(':scope > .ldrop');
+  if(!on){ if(b) b.remove(); dropLast[id]=null; return; }
+  if(!b){ b=document.createElement('span'); b.className='ldrop'; b.setAttribute('aria-hidden','true'); list.prepend(b); }
+  const to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
+  const from=dropLast[id], same=from&&from.y===to.y&&from.h===to.h&&from.w===to.w;
+  dropLast[id]=to;
+  const at=p=>({transform:`translate(${p.x}px,${p.y}px)`,width:p.w+'px',height:p.h+'px'});
+  Object.assign(b.style,at(to));
+  /* keep the chosen one in sight inside its own list (never the page) */
+  if(to.y<list.scrollTop) list.scrollTo({top:to.y-8,behavior:'smooth'}); else if(to.y+to.h>list.scrollTop+list.clientHeight) list.scrollTo({top:to.y+to.h-list.clientHeight+8,behavior:'smooth'});
+  if(!from||same||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const style='glide';   /* approved 30 Nov 2026: Smooth glide - slides and stops softly, no bounce */
+  if(style==='spring') b.animate([at(from),at(to)],{duration:600,easing:'cubic-bezier(.34,1.4,.64,1)'});
+  else if(style==='glide') b.animate([at(from),at(to)],{duration:420,easing:'cubic-bezier(.22,.8,.24,1)'});
+  else if(style==='stretch'){ const top=Math.min(from.y,to.y), bot=Math.max(from.y+from.h,to.y+to.h);
+    b.animate([at(from),Object.assign(at({x:to.x+3,y:top,w:to.w-6,h:bot-top}),{offset:.45}),at(to)],{duration:520,easing:'cubic-bezier(.3,.9,.3,1)'}); }
+  else if(style==='droplet'){ const mid={x:to.x+to.w*.3,y:(from.y+to.y)/2+to.h*.25,w:to.w*.4,h:to.h*.5};
+    b.animate([at(from),Object.assign(at(mid),{offset:.4,borderRadius:'999px'}),Object.assign(at({x:to.x-3,y:to.y-2,w:to.w+6,h:to.h+4}),{offset:.8}),at(to)],{duration:620,easing:'cubic-bezier(.4,.1,.3,1)'});
+    dropRing(list,to,480); }
+  else if(style==='ripple'){ b.animate([{opacity:0,transform:at(to).transform+' scale(.6)'},{opacity:1,transform:at(to).transform+' scale(1.03)',offset:.7},{opacity:1,transform:at(to).transform}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)'});
+    dropRing(list,to,0); }
+}
+function dropRing(list,to,delay){
+  const r=document.createElement('span'); r.className='lring'; list.appendChild(r);
+  Object.assign(r.style,{left:to.x+'px',top:to.y+'px',width:to.w+'px',height:to.h+'px'});
+  r.animate([{opacity:.9,transform:'scale(.92)'},{opacity:0,transform:'scale(1.08,1.35)'}],{duration:620,delay,easing:'ease-out',fill:'both'}).onfinish=()=>r.remove();
+}
+DROP_LISTS.forEach(id=>{ const el=document.getElementById(id); if(!el) return;
+  new MutationObserver(()=>requestAnimationFrame(()=>dropPlace(id))).observe(el,{childList:true});
+  el.addEventListener('click',()=>requestAnimationFrame(()=>dropPlace(id))); });
+addEventListener('resize',()=>DROP_LISTS.forEach(id=>{ dropLast[id]=null; dropPlace(id); }));
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setTimeout(()=>DROP_LISTS.forEach(id=>{ dropLast[id]=null; dropPlace(id); }),20)));
+
+/* ---------- 2. every dropdown in dark glass ----------
+   The <select> stays - hidden - so every value, every onchange and the
+   "+ New …" listener work exactly as before. A button shows its value,
+   and a dark-glass menu is drawn from its options. Picking sets
+   select.value and fires input + change, which is what the browser
+   does. Selects drawn later (rows, panes) are found by an observer. */
+const GS=new Set();
+function gsLabel(s){ const o=s.options[s.selectedIndex]; return o?o.text:''; }
+function gsSync(s){ const b=s._gs; if(!b) return;
+  const o=s.options[s.selectedIndex], empty=!o||(o.value===''&&/…|\.\.\./.test(o.text));
+  const t=empty?(o?o.text:'Pick…'):o.text;
+  if(b._t!==t+'|'+empty){ b._t=t+'|'+empty; b.querySelector('.gv').textContent=t; b.classList.toggle('ph',empty); }
+  b.disabled=s.disabled; }
+function gsEnhance(s){
+  if(s._gs||s.multiple||s.closest('#printArea')||s.dataset.native!=null) return;
+  const b=document.createElement('button'); b.type='button';
+  b.className='gsb '+s.className; b.style.cssText=s.style.cssText; b.title=s.title||'';
+  b.innerHTML='<span class="gv"></span><span class="gcv"></span>';
+  s.after(b); s.classList.add('gs-hid'); s._gs=b; b._s=s; GS.add(s); gsSync(s);
+  b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); gsOpen(s); };
+  b.onkeydown=e=>{ if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){ e.preventDefault(); gsOpen(s); } };
+}
+let GM=null;
+function gsClose(){ if(!GM) return; GM.el.remove(); GM.s._gs&&GM.s._gs.classList.remove('open'); const b=GM.s._gs; GM=null; if(b) b.focus({preventScroll:true}); }
+function gsOpen(s,q){
+  if(GM&&GM.s===s&&q==null){ gsClose(); return; }
+  if(GM&&GM.s!==s) gsClose();
+  const b=s._gs; let el=GM&&GM.el;
+  if(!el){ el=document.createElement('div'); el.className='gmenu'; el.setAttribute('role','listbox'); document.body.appendChild(el); GM={el,s,kb:-1}; b.classList.add('open'); }
+  const opts=[...s.options].map((o,i)=>({i,v:o.value,t:o.text,sel:i===s.selectedIndex,dis:o.disabled,
+    grp:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''}));
+  const adds=opts.filter(o=>isNewOpt(o.v)), dels=opts.filter(o=>isDelOpt(o.v));
+  let items=opts.filter(o=>!isNewOpt(o.v)&&!isDelOpt(o.v));
+  const long=items.length>9, ql=(q||'').toLowerCase();
+  if(ql) items=items.filter(o=>o.t.toLowerCase().includes(ql));
+  const kind=(adds[0]||dels[0])&&(adds[0]||dels[0]).v.slice(5);
+  let g='';
+  el.innerHTML=(long?`<div class="gsrch"><input class="gq" placeholder="Search…" value="${esc(q||'')}"></div>`:'')
+    +items.map((o,n)=>{ const head=o.grp&&o.grp!==g?(g=o.grp,`<div class="gh">${esc(o.grp)}</div>`):'';
+      return head+`<div class="go${o.sel?' sel':''}${o.v===''&&/…|\.\.\./.test(o.t)?' none':''}${o.dis?' dis':''}" data-i="${o.i}" role="option">${esc(o.t)}</div>`; }).join('')
+    +(items.length?'':'<div class="go dis">No match</div>')
+    +(adds.length||kind?'<div class="gsep"></div>':'')
+    +adds.map(o=>`<div class="go add" data-i="${o.i}">${esc(o.t)}</div>`).join('')
+    +(kind?`<div class="go set" data-set="${esc(kind)}">⚙ Remove or tidy in Settings</div>`:'');
+  const r=b.getBoundingClientRect();
+  el.style.minWidth=Math.max(r.width,190)+'px'; el.style.left=Math.min(r.left,innerWidth-Math.max(r.width,190)-10)+'px';
+  const h=Math.min(el.scrollHeight,360), below=innerHeight-r.bottom-12;
+  el.style.top=(below<h&&r.top>below?r.top-h-8:r.bottom+8)+'px';
+  el.querySelectorAll('.go[data-i]').forEach(d=>d.onmousedown=e=>{ e.preventDefault(); gsPick(s,+d.dataset.i); });
+  el.querySelectorAll('.go[data-set]').forEach(d=>d.onmousedown=e=>{ e.preventDefault(); gsClose(); setKind=d.dataset.set; go('set'); renderSet(); });
+  const sel=el.querySelector('.go.sel'); if(sel&&q==null){ const t=sel.offsetTop-el.clientHeight/2+sel.offsetHeight/2; el.scrollTop=Math.max(0,t); }
+  GM.kb=[...el.querySelectorAll('.go[data-i]')].findIndex(x=>x.classList.contains('sel'));
+  const qi=el.querySelector('.gq');
+  if(qi){ qi.oninput=()=>gsOpen(s,qi.value); qi.onkeydown=gsKey; if(q!=null||long) setTimeout(()=>{ qi.focus({preventScroll:true}); qi.setSelectionRange(qi.value.length,qi.value.length); },0); }
+  else setTimeout(()=>el.focus&&el.focus({preventScroll:true}),0);
+  el.tabIndex=-1; el.onkeydown=gsKey;
+}
+function gsPick(s,i){ if(s.options[i].disabled) return; s.selectedIndex=i; gsClose(); gsSync(s);
+  s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); }
+function gsKey(e){ if(!GM) return; const rows=[...GM.el.querySelectorAll('.go[data-i]:not(.dis)')];
+  if(e.key==='Escape'){ e.preventDefault(); gsClose(); return; }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); GM.kb=Math.max(0,Math.min(rows.length-1,GM.kb+(e.key==='ArrowDown'?1:-1)));
+    rows.forEach((r,n)=>r.classList.toggle('kb',n===GM.kb)); gsSee(rows[GM.kb]); return; }
+  if(e.key==='Enter'){ e.preventDefault(); const r=rows[GM.kb]||rows[0]; if(r) gsPick(GM.s,+r.dataset.i); return; }
+  if(e.key.length===1&&!e.target.classList.contains('gq')){ const n=rows.findIndex(r=>r.textContent.toLowerCase().startsWith(e.key.toLowerCase()));
+    if(n>=0){ GM.kb=n; rows.forEach((r,m)=>r.classList.toggle('kb',m===n)); gsSee(rows[n]); } } }
+function gsSee(r){ if(!r||!GM) return; const m=GM.el; if(r.offsetTop<m.scrollTop+40) m.scrollTop=r.offsetTop-40; else if(r.offsetTop+r.offsetHeight>m.scrollTop+m.clientHeight) m.scrollTop=r.offsetTop+r.offsetHeight-m.clientHeight+6; }
+document.addEventListener('mousedown',e=>{ if(GM&&!GM.el.contains(e.target)&&e.target!==GM.s._gs&&!GM.s._gs.contains(e.target)) gsClose(); },true);
+addEventListener('resize',gsClose);
+document.addEventListener('scroll',e=>{ if(GM&&!GM.el.contains(e.target)) gsClose(); },true);
+document.querySelectorAll('select').forEach(gsEnhance);
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return;
+  if(n.tagName==='SELECT') gsEnhance(n); else n.querySelectorAll&&n.querySelectorAll('select').forEach(gsEnhance); })); })
+  .observe(document.body,{childList:true,subtree:true});
+/* code sets .value directly in places (fillSelects, resets) - keep the buttons honest */
+setInterval(()=>{ GS.forEach(s=>{ if(!s.isConnected){ GS.delete(s); return; } gsSync(s); }); },250);
+
+/* ---------- 3. ⚙ Settings ---------- */
+const SET_KINDS=[['project','Projects','📁'],['vendor','Vendors','🏢'],['source','Warehouses','🏬'],['party','3rd parties','🤝'],['location','Bin locations','📍'],['purpose','Purposes','🎯']];
+let setKind='project';
+function lookUse(kind,v){
+  const L=lines.filter(x=>kind==='project'?x.project===v:kind==='vendor'?x.vendor===v:kind==='source'?x.fromWh===v:kind==='party'?x.party===v:kind==='location'?x.loc===v:false).length;
+  const T=tickets.filter(t=>kind==='project'?t.project===v:kind==='party'?t.party===v:kind==='purpose'?t.purpose===v:false).length;
+  return {L,T}; }
+function renderSet(){
+  const side=$('#setSide'), body=$('#setBody'); if(!side) return;
+  side.innerHTML=SET_KINDS.map(([k,n,i])=>`<button class="${k===setKind?'on':''}" onclick="setKind='${k}';renderSet()"><span class="ico">${i}</span>${n}<span class="n">${lookList(k).length}</span></button>`).join('');
+  const [k,n,i]=SET_KINDS.find(x=>x[0]===setKind), label=LOOKLABEL[k]||k;
+  body.innerHTML=`<div class="h"><span class="ico">${i}</span><h3>${n}</h3><span class="k">shown in every ${esc(label)} dropdown</span></div>
+   <div class="pbody"><div class="setlist">${lookList(k).map(v=>{ const u=lookUse(k,v);
+     return `<div class="li"><span class="nm">${esc(v)}</span><span class="u">${u.L||u.T?[u.T?u.T+' note'+(u.T===1?'':'s'):'',u.L?u.L+' item'+(u.L===1?'':'s'):''].filter(Boolean).join(' · '):'not used yet'}</span>
+       ${OWNER()?`<button class="btn sm danger" onclick="setRemove('${k}',this.dataset.v,this)" data-v="${esc(v)}">Remove</button>`:''}</div>`; }).join('')
+     ||`<div class="li" style="color:var(--soft)">Nothing in this list yet.</div>`}
+     <div class="li add"><input class="in" id="setNew" placeholder="Add a new ${esc(label)}…" onkeydown="if(event.key==='Enter')setAdd()"><button class="btn sm pri" onclick="setAdd()">Add</button></div></div>
+     <div class="lkmsg" id="setMsg"></div>
+     <div class="setnote">A ${esc(label)} that notes still use can't be removed - the database says which, here. Adding works from any dropdown too (+ New ${esc(label)}…).</div></div>`;
+}
+async function setAdd(){ const i=$('#setNew'), v=i.value.trim(); if(!v) return;
+  const r=await lookAdd(setKind,v); if(!r.ok){ $('#setMsg').textContent=r.why; return; }
+  if(setKind==='project') fillSelects(); toast(r.added?'"'+v+'" added':'"'+v+'" is already there'); renderSet(); }
+async function setRemove(kind,v,btn){ btn.disabled=true;
+  try{ await DB.whDeleteLookup(whOnly(WH_SENDS_wh_delete_lookup,{kind,name:v},'wh_delete_lookup'));
+    const i=LOOK[kind].indexOf(v); if(i>=0) LOOK[kind].splice(i,1);
+    if(kind==='project') fillSelects(); toast('"'+v+'" taken off the '+(LOOKLABEL[kind]||kind)+' list'); renderSet(); }
+  catch(e){ btn.disabled=false; $('#setMsg').textContent=e.message; } }
+
+/* ---------- 4. Materials: every code, edited in a split view ---------- */
+let nmSel=null, nmF='', nmQ='';
+function matRows(){
+  const S=stock(), by=new Map();
+  lines.forEach(L=>{ if(!L.code) return; let m=by.get(L.code);
+    if(!m){ const k=lookup(L.code); m={code:L.code,name:(k&&k.name)||L.name,cats:new Map(),isNew:newMats.has(L.code),rows:0,notes:new Set(),projects:new Set(),first:L.inDate||''}; by.set(L.code,m); }
+    m.rows++; m.cats.set(L.cat,(m.cats.get(L.cat)||0)+1); if(L.inTicket) m.notes.add(L.inTicket); if(L.outTicket) m.notes.add(L.outTicket);
+    if(L.project) m.projects.add(L.project); if(L.inDate&&(!m.first||L.inDate<m.first)) m.first=L.inDate; });
+  return [...by.values()].map(m=>{ m.cat=[...m.cats.entries()].sort((a,b)=>b[1]-a[1])[0][0]; m.on=(S.get(m.code)||{inQty:0}).inQty; return m; })
+    .sort((a,b)=>(b.isNew-a.isNew)||a.code.localeCompare(b.code));
+}
+function renderNm(){
+  const all=matRows(), q=nmQ.toLowerCase();
+  const shown=all.filter(m=>(!nmF||m.isNew)&&(!q||(m.code+' '+m.name).toLowerCase().includes(q)));
+  if(!nmSel||!all.find(m=>m.code===nmSel)) nmSel=(shown[0]||all[0]||{}).code||null;
+  $('#nNew').textContent=newMats.size;
+  const list=$('#nmList'); if(!list) return;
+  list.innerHTML=shown.map(m=>`<div class="tic ${m.code===nmSel?'on':''}" onclick="nmSel='${esc(m.code)}';renderNm()"><div class="a"><span class="tk">${esc(m.code)}</span>${m.isNew?'<span class="newtag">NEW</span>':''}<span class="d">${fmt(m.on)}</span></div><div class="b">${esc(m.name)}</div><div class="c">${esc(m.cat)} · ${m.rows} row${m.rows===1?'':'s'}</div></div>`).join('')
+    ||'<div class="empty" style="padding:16px;color:var(--soft)">No material matches.</div>';
+  $('#nmCount').textContent=all.length+' code'+(all.length===1?'':'s')+(newMats.size?' · '+newMats.size+' new':'');
+  const m=all.find(x=>x.code===nmSel), P=$('#nmPane');
+  if(!m){ P.innerHTML='<div class="h"><h3>Materials</h3></div><div class="pbody" style="color:var(--soft)">Nothing in the warehouse yet.</div>'; return; }
+  const mixed=m.cats.size>1;
+  P.innerHTML=`<div class="h"><span class="tk" style="font-size:14px">${esc(m.code)}</span><h3>Edit material</h3>${m.isNew?'<span class="newtag">NEW</span>':''}<div class="sp"></div>
+     ${m.isNew&&OWNER()?`<button class="btn sm" onclick="addMC('${esc(m.code)}')">Add to Material Codes</button>`:''}<button class="btn sm pri" onclick="nmSave()">Save</button></div>
+   <div class="pbody"><div class="fh three">
+     <div class="f"><label>Material code</label><input class="in mono" id="nmCode" value="${esc(m.code)}"></div>
+     <div class="f"><label>Material name</label><input class="in" id="nmName" value="${esc(m.name)}"></div>
+     <div class="f"><label>Category</label><select class="in" id="nmCat">${CATS.map(c=>`<option ${m.cat===c?'selected':''}>${c}</option>`).join('')}</select>${mixed?`<small style="color:var(--warn)">${m.cats.size} different on ${m.rows} rows - saving sets all</small>`:''}</div></div>
+     <div class="nmstats">${[['On hand',fmt(m.on)],['Rows',m.rows],['Notes',m.notes.size],['Projects',[...m.projects].join(', ')||'—'],['First received',m.first?dshort(m.first):'—']].map(([a,b])=>`<div class="box"><div class="k">${a}</div><div class="v">${esc(String(b))}</div></div>`).join('')}</div>
+     <div class="box nmwarn">Saving changes <b>every row carrying ${esc(m.code)}</b> - ${m.rows} row${m.rows===1?'':'s'} on ${m.notes.size} note${m.notes.size===1?'':'s'}. A new code moves them all to it.${m.isNew?'':' This code is in Material Codes; the catalogue entry is not changed here.'}</div></div>`;
+}
+async function nmSave(){
+  const code=nmSel, m=matRows().find(x=>x.code===code); if(!m) return;
+  const nc=$('#nmCode').value.trim(), nn=$('#nmName').value.trim(), cat=$('#nmCat').value;
+  const ch=[]; if(nn&&nn!==m.name) ch.push({name:nn}); if(cat&&(cat!==m.cat||m.cats.size>1)) ch.push({cat}); if(nc&&nc!==code) ch.push({new_code:nc});
+  if(!ch.length){ toast('Nothing changed'); return; }
+  try{ for(const c of ch){ const p=Object.assign({code},c); if(c.cat) p.type=TYPE_OF[c.cat]||c.cat;
+      await DB.whFixCode(whOnly(WH_SENDS_wh_fix_code,p,'wh_fix_code')); }
+    if(nc&&nc!==code) nmSel=nc; toast(code+' saved · '+m.rows+' row'+(m.rows===1?'':'s')); await reload(); }
+  catch(e){ toast(e.message); }
+}
+(()=>{ const q=$('#nmQ'); if(q) q.oninput=()=>{ nmQ=q.value; renderNm(); };
+  document.querySelectorAll('#nmF button').forEach(b=>b.onclick=()=>{ nmF=b.dataset.f; document.querySelectorAll('#nmF button').forEach(x=>x.classList.toggle('on',x===b)); renderNm(); }); })();
+const _renderAll=renderAll; renderAll=function(){ _renderAll(); renderSet(); };
+renderSet();
 
