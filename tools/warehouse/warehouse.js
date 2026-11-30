@@ -956,7 +956,8 @@ async function saveInbound(){
      things later. The category defaults to Other below and the row can be
      corrected from Inventory with the pencil. A name is still wanted,
      because a line with no name is not a record of anything. */
-  if(ok.find(r=>!r.name||!String(r.name).trim())){msg.innerHTML='<b style="color:var(--new)">Every row needs a material name. Everything else can wait.</b>';return}
+  { const n=ok.findIndex(r=>!r.name||!String(r.name).trim());
+    if(n>=0){msg.innerHTML='<b style="color:var(--new)">Row '+(n+1)+' needs a material name. Everything else can wait.</b>';return} }
   if(ok.find(r=>r.drum&&(!r.drum.name||!(+r.drum.upper>+r.drum.lower)))){msg.innerHTML='<b style="color:var(--warn)">Each drum needs a name, and the upper reading must be above the lower.</b>';return}
   /* 071's wh_assert_splits says this on the other side; it is said
      here first, in the same shape, so he is not waiting on a round
@@ -1152,7 +1153,14 @@ function drawDRows(){
     return `<tr><td class="dt">${i+1}</td>
     <td class="cell"><input class="in mono" value="${esc(r.q??r.code??'')}" placeholder="code, SN or name" oninput="dAc(${i},this)" onblur="setTimeout(()=>dClose(${i},this),180)">${st}
       ${L||!isCableRow(r)?'':`<button class="dbtn ${cab?'on':''}" onclick="toggleCable(${i})">${cab?'● Cable':'+ Cable'}</button>`}<div class="ac" id="dac${i}" hidden></div></td>
-    <td><input class="in" value="${esc(r.name||'')}" placeholder="${has?'type the material name':'fills in, or type it'}" ${L||r.known?'readonly':''} oninput="nDn.rows[${i}].name=this.value"></td>
+    ${''/* A LOCKED EMPTY FIELD IS A DEAD END. The name was read-only
+         whenever the row came off a stock line or a known code, which
+         is right while there is a name to show and wrong when there is
+         not: a catalogue row whose description is blank gave a
+         read-only empty box, and saving then refused the whole note
+         for a name the form would not let anyone type. The lock now
+         follows whether there is something to protect. */}
+    <td><input class="in" value="${esc(r.name||'')}" placeholder="${has?'type the material name':'fills in, or type it'}" ${(L||r.known)&&String(r.name||'').trim()?'readonly':''} oninput="nDn.rows[${i}].name=this.value"></td>
     <td>${L||r.known?`<input class="in" readonly value="${esc(r.cat||'')}">`:`<select class="in" onchange="nDn.rows[${i}].cat=this.value"><option value="">category · later</option>${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select>`}</td>
     <td><select class="in" ${L?'disabled':''} onchange="nDn.rows[${i}].uom=this.value">${['EA','M','SET','ROLL','BOX','PKT'].map(u=>`<option ${(r.uom||'EA')===u?'selected':''}>${u}</option>`).join('')}</select></td>
     <td><input class="in mono" id="dq${i}" style="text-align:right" value="${(L&&L.drum&&r.whole)?fmt(L.drum.cur-L.drum.lower):cab?(r.qty||''):(r.qty??1)}" ${cab||(L&&!L.drum&&!partable(L))||(L&&L.drum&&r.whole)?'readonly':''} placeholder="${cab?'from readings':''}" oninput="nDn.rows[${i}].qty=+this.value">${L&&partable(L)&&+r.qty<L.qty?`<span class="mstate ok">${fmt(L.qty-(+r.qty||0))} of ${fmt(L.qty)} stays in stock</span>`:''}</td>
@@ -1211,7 +1219,15 @@ function dAc(i,el){
 }
 function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.rows[i]; const v=el.value.trim(); if(!v||r.code===v||r.lineId||(r.name&&!r.code)) return;
   const sn=lines.find(L=>L.status==='in'&&L.sn&&L.sn.toLowerCase()===v.toLowerCase()); if(sn) return dPickLine(i,sn.id);
-  if(/^\d{6,}$/.test(v)){ return MC.get(v)||newMats.get(v)?dPickMC(i,v):(Object.assign(r,{code:v,q:v,name:'',cat:'',known:false}),drawDRows()); }
+  /* A CODE THE CATALOGUE HAS NEVER HEARD OF still identifies something.
+     This used to leave the name empty, which is a row that cannot be
+     saved until he notices which one it is and types something - and
+     the code IS what he typed, so it is a better default than nothing.
+     Same rule the inbound importer follows for a code with no
+     description: the code stands in, the row is marked new, and it can
+     be corrected from Materials afterwards. He can still overwrite it,
+     because the field is no longer locked. */
+  if(/^\d{6,}$/.test(v)){ return MC.get(v)||newMats.get(v)?dPickMC(i,v):(Object.assign(r,{code:v,q:v,name:v,cat:'',known:false,namedFromCode:true}),drawDRows()); }
 }
 function dPickLine(i,id){ const L=lById(id); nDn.rows[i]={q:L.sn||(L.drum&&L.drum.name)||L.code,lineId:id,code:L.code,name:L.name,cat:L.cat,uom:L.drum?'M':L.uom,qty:L.drum?'':L.qty,sn:L.sn||'',cable:!!L.drum,known:true,remarks:nDn.rows[i].remarks||''}; drawDRows(); }
 function dPickMC(i,code){ const m=lookup(code); const r=nDn.rows[i]; const cab=/CBL|CABLE/i.test(m.name); Object.assign(r,{lineId:null,q:code,code,name:m.name,cat:shortCat(m.cat),known:MC.has(code),uom:cab?'M':'EA',cable:cab,qty:cab?'':1}); drawDRows(); }
@@ -1262,15 +1278,20 @@ async function saveDispatch(){
   if(!nDn.project||isNewOpt(nDn.project)) return bad('Pick the project.');
   const rows=nDn.rows.filter(r=>r.lineId||r.code||r.name);
   if(!rows.length) return bad('Add at least one item.');
-  for(const r of rows){ const L=r.lineId&&lById(r.lineId);
+  /* WHICH ROW. "Every manual row needs a material name" on a note of
+     nine rows, with the offender scrolled out of sight, is a sentence
+     that cannot be acted on - and he reported exactly that: every row
+     he could see said "in stock" and the note would not save. The
+     refusals now count the row the way the form numbers it. */
+  for(const r of rows){ const L=r.lineId&&lById(r.lineId), rowNo=rows.indexOf(r)+1;
     if(L&&L.drum&&!r.whole&&(!(+r.qty>0)||+r.qty>L.qty)) return bad(`Give drum ${L.drum.name} a cut length that fits what is left on it, or send the whole drum.`);
     /* the same refusal 071 raises, said here first so he does not have
        to wait for the round trip to find out */
     if(L&&partable(L)&&+r.qty>L.qty) return bad(`There are only ${fmt(L.qty)} ${L.uom||'EA'} of ${L.sn||L.name} in stock - ${fmt(+r.qty)} will not go.`);
     if(L&&partable(L)&&!(+r.qty>0)) return bad(`How much of ${L.sn||L.name} is going? Give a number above zero.`);
-    if(!L&&!r.name) return bad('Every manual row needs a material name.');
-    if(!L&&r.cable&&(r.ra==null||r.rb==null||r.ra===''||r.rb==='')) return bad('A cable piece needs its start and end readings.');
-    if(!L&&!(+r.qty>0)) return bad('Every manual row needs a quantity.'); }
+    if(!L&&!String(r.name||'').trim()) return bad('Row '+rowNo+' needs a material name - it has a code or a serial but nothing saying what it is.');
+    if(!L&&r.cable&&(r.ra==null||r.rb==null||r.ra===''||r.rb==='')) return bad('Row '+rowNo+' is a cable piece and needs its start and end readings.');
+    if(!L&&!(+r.qty>0)) return bad('Row '+rowNo+' needs a quantity above zero.'); }
   /* an edit answers the same questions, then goes through the
      reconcile instead of filing a second note */
   if(nDn.edit) return reconcileDispatch(rows,bad);
