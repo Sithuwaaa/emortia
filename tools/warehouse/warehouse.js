@@ -2080,8 +2080,8 @@ function impScan(){
   const notes=[];
   if(wh.one)  notes.push('from warehouse <b>'+esc(wh.one)+'</b>');
   if(ven.one) notes.push('vendor <b>'+esc(ven.one)+'</b>');
-  const clash=[];
-  if(wh.many.length)  clash.push('warehouse ('+esc(wh.many.join(', '))+')');
+  const clash=[], split=IMP.groups.length>1;
+  if(wh.many.length&&!split) clash.push('warehouse ('+esc(wh.many.join(', '))+')');
   if(ven.many.length) clash.push('vendor ('+esc(ven.many.join(', '))+')');
   m.innerHTML='<b>'+IMP.rows.length+'</b> row'+(IMP.rows.length===1?'':'s')
     +(IMP.sheetName?' from sheet <b>'+esc(IMP.sheetName)+'</b>'+impSheetPicker(IMP,'impScan'):'')
