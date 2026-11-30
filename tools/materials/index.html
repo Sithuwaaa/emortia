@@ -1254,6 +1254,35 @@ $('file').addEventListener('change', async e => {
     }
     if (!incoming.length){ toast('No material sheets in that file', 4000); return; }
 
+    /* A CODE ON TWO SHEETS HAS TWO CATEGORIES, and the sheet a code sits
+       on IS its category. The merge has to end up with one row, so it
+       still breaks the tie - but it used to do that in silence, and a
+       fibre patch cord that is also on Power Mat reached the catalogue
+       typed PWR with nothing anywhere saying a choice had been made.
+       Now the choice is shown before anything is written, and he can
+       stop and fix the workbook instead. */
+    const clash = M.clashes(M.collate(incoming));
+    if (clash.length){
+      /* the dialog escapes its body into one paragraph, so this reads as
+         a sentence rather than a table - enough to name the codes and
+         stop the upload, not a substitute for looking at the sheets */
+      const named = clash.slice(0, 6).map(r => r.code + ' ('
+        + (r.clash.type ? r.clash.type.map(x => x.value).join(' or ') : 'one category, two wordings')
+        + ')').join(' · ');
+      const sheetPairs = [...new Set(clash.map(r => r.clash.sheets.slice().sort().join(' + ')))];
+      const okClash = await Ask.twice([
+        { title: clash.length.toLocaleString() + (clash.length === 1 ? ' code is' : ' codes are') + ' on more than one sheet',
+          body: 'The sheet a code sits on is its category, so each of these has more than one answer. '
+              + 'The upload has to end with one row per code, so it takes the first category it saw and the '
+              + 'longest description - but it should not be doing that without telling you. '
+              + 'Sheets involved: ' + sheetPairs.join('; ') + '. '
+              + 'For example ' + named + (clash.length > 6 ? ', and ' + (clash.length - 6) + ' more' : '') + '. '
+              + 'Correcting the workbook is better than letting the upload choose.',
+          no: 'Stop, I will fix the sheets', yes: 'I have read these' }
+      ]);
+      if (!okClash){ toast('Nothing was saved - ' + clash.length + ' codes are on more than one sheet'); return; }
+    }
+
     const plan = M.planUpload(incoming, ALL);
     if (!plan.write.length){
       toast(plan.unchanged.toLocaleString() + ' materials, all already right', 5000);

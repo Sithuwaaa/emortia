@@ -157,6 +157,10 @@
         desc: s(row[di]),
         /* the export carries its own Type; a category sheet is its own Type */
         type: sheetType || (ti >= 0 ? s(row[ti]) : ''),
+        /* WHICH SHEET IT CAME OFF. For most codes this is of no interest.
+           For a code that is on two sheets it is the whole question, and
+           without it collate can say "two answers" but not whose. */
+        sheet: name,
         attrs: attrs
       });
     }
@@ -180,14 +184,38 @@
      some of them and the category sheets do not - and the first type wins,
      which is why the spine is read first. Attributes accumulate; a blank never
      overwrites something that has a value. */
+  /* THE SHEET A CODE SITS ON IS ITS CATEGORY, so a code on two sheets has
+     two categories and this function used to choose one without saying so:
+     the FIRST type seen won, because of !cur.type, and the LONGEST
+     description won. Both are defensible tie-breaks and neither is a
+     decision this file is entitled to make quietly - 48 of the 1,840 codes
+     in his workbook are on more than one sheet, and 29 of those disagree
+     about the description as well as the category. One of them is a fibre
+     patch cord that is on Fibers and on Power Mat, and it reached the live
+     catalogue typed PWR.
+
+     The tie-breaks still happen, because the upload has to produce one row
+     per code. What changed is that a code with more than one answer now
+     says so: every distinct type and description is kept on the record,
+     with the sheet each came from, and the page refuses to upload without
+     showing them. Nothing here decides which is right - that is his to
+     say, and a regex guessing from a description is how "Fiber Clamp,
+     3-Fiber 3-Power Cable" would be filed as fibre when it is power. */
   function collate(records) {
     var by = {}, order = [];
     (records || []).forEach(function (r) {
       var code = s(r.code);
       if (!isCode(code)) return;
       var cur = by[code];
-      if (!cur) { cur = by[code] = { code: code, desc: '', type: '', vendor: '', attrs: {} }; order.push(code); }
+      if (!cur) { cur = by[code] = { code: code, desc: '', type: '', vendor: '', attrs: {},
+                                     saw: { type: [], desc: [], sheets: [] } }; order.push(code); }
       var d = s(r.desc);
+      var ty = s(r.type), sh = s(r.sheet);
+      if (sh && cur.saw.sheets.indexOf(sh) < 0) cur.saw.sheets.push(sh);
+      if (ty && !cur.saw.type.some(function (x) { return x.value === ty; }))
+        cur.saw.type.push({ value: ty, sheet: sh });
+      if (d && !cur.saw.desc.some(function (x) { return x.value === d; }))
+        cur.saw.desc.push({ value: d, sheet: sh });
       if (d.length > cur.desc.length) cur.desc = d;
       if (!cur.type && s(r.type)) cur.type = s(r.type);
       Object.keys(r.attrs || {}).forEach(function (k) {
@@ -198,8 +226,22 @@
     return order.map(function (c) {
       var r = by[c];
       r.vendor = normVendor(r.attrs.Vendor || r.attrs.vendor || '');
+      /* a clash is more than one distinct answer, not merely more than
+         one sheet - the same description on two sheets is agreement */
+      if (r.saw.type.length > 1 || r.saw.desc.length > 1) {
+        r.clash = { sheets: r.saw.sheets,
+                    type: r.saw.type.length > 1 ? r.saw.type : null,
+                    desc: r.saw.desc.length > 1 ? r.saw.desc : null,
+                    took: { type: r.type, desc: r.desc } };
+      }
+      delete r.saw;
       return r;
     });
+  }
+
+  /* every code the upload could not answer for on its own */
+  function clashes(merged) {
+    return (merged || []).filter(function (r) { return r.clash; });
   }
 
   /* What a record hashes to, for deciding whether an upload changed it. The
@@ -385,7 +427,7 @@
     FAMS: FAMS, famOf: famOf, labelOf: labelOf, families: families,
     isCode: isCode, normVendor: normVendor, isMasterSheet: isMasterSheet,
     typeForSheet: typeForSheet, findHeader: findHeader, readSheet: readSheet,
-    readWorkbook: readWorkbook, collate: collate, fingerprint: fingerprint,
+    readWorkbook: readWorkbook, collate: collate, clashes: clashes, fingerprint: fingerprint,
     planUpload: planUpload, facets: facets, haystack: haystack, hit: hit,
     view: view, details: details, copyText: copyText
   };
