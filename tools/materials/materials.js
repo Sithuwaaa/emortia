@@ -254,7 +254,23 @@
       if (sh && cur.saw.sheets.indexOf(sh) < 0) cur.saw.sheets.push(sh);
       if (ty && !cur.saw.type.some(function (x) { return x.value === ty; }))
         cur.saw.type.push({ value: ty, sheet: sh });
-      if (d && !cur.saw.desc.some(function (x) { return x.value === d; }))
+      /* CAPITALISATION IS NOT A DISAGREEMENT. Four codes on TNP_IP
+         carry the same description twice in different case -
+         Huawei_eSFP against HUAWEI_ESFP - and comparing the strings
+         exactly made every one of them a conflict. A report that
+         raises the same four on every upload is a report nobody reads
+         by the third time, and the ones that matter go with it.
+
+         Only the comparison is case-blind. The value kept is the one
+         that was written, never a folded version of it, because the
+         catalogue should show the wording the sheet used.
+
+         A blank is not a second description either - it never gets
+         this far - so a code with one blank and one real description
+         keeps the real one rather than reporting a disagreement with
+         nothing. */
+      var dkey = d.toLowerCase();
+      if (d && !cur.saw.desc.some(function (x) { return x.value.toLowerCase() === dkey; }))
         cur.saw.desc.push({ value: d, sheet: sh });
       if (d.length > cur.desc.length) cur.desc = d;
       if (!cur.type && s(r.type)) cur.type = s(r.type);

@@ -139,6 +139,49 @@ console.log('\n--- nothing in here resolves a clash by reading the name ---');
   is('a ranked sheet answers regardless of what the name says', n[0].type, 'Civil');
 }
 
+console.log('\n--- capitalisation is not a disagreement ---');
+{
+  /* Four codes on TNP_IP carry the same description twice in different
+     case. Comparing exactly made each of them a conflict on every
+     upload, which is the fastest way to teach someone to stop reading
+     the report - and the conflicts that matter would go with it. */
+  const m = M.collate([
+    rec('1000000830', 'Huawei_eSFP_1310_1G_10KM_SM', 'IP', 'TNP_IP'),
+    rec('1000000830', 'HUAWEI_ESFP_1310_1G_10KM_SM', 'IP', 'TNP_IP')]);
+  is('the same words in different case are one description', !!m[0].clash, false);
+  is('and one of them is kept, as written rather than folded',
+     ['Huawei_eSFP_1310_1G_10KM_SM', 'HUAWEI_ESFP_1310_1G_10KM_SM'].includes(m[0].desc), true);
+  is('nothing is lower-cased on the way through',
+     m[0].desc === m[0].desc.toLowerCase(), false);
+}
+{
+  /* and a real difference is still a real difference */
+  const m = M.collate([
+    rec('1000000831', 'Synthetic cable 70m', 'IP', 'TNP_IP'),
+    rec('1000000831', 'Synthetic cable 90m', 'IP', 'TNP_IP')]);
+  is('different words are still reported', !!(m[0].clash && m[0].clash.desc), true);
+  is('both are kept', m[0].clash.desc.length, 2);
+}
+{
+  /* One code on that sheet has a blank description on one row and the
+     real one on the other. Taking the real one is not a tie-break -
+     there is nothing to break. (The code itself is live data and is
+     not written here; identifiers.test.js caught it when it was.) */
+  const m = M.collate([
+    rec('1000000832', '', 'IP', 'TNP_IP'),
+    rec('1000000832', 'Synthetic transceiver', 'IP', 'TNP_IP')]);
+  is('a blank beside a description is not a conflict', !!m[0].clash, false);
+  is('and the real one is what the row carries', m[0].desc, 'Synthetic transceiver');
+
+  /* the same, in the other order, so it is not an accident of which
+     row happened to be read first */
+  const n = M.collate([
+    rec('1000000833', 'Synthetic transceiver', 'IP', 'TNP_IP'),
+    rec('1000000833', '', 'IP', 'TNP_IP')]);
+  is('whichever way round the rows come', n[0].desc, 'Synthetic transceiver');
+  is('and still no conflict', !!n[0].clash, false);
+}
+
 console.log('\n--- the record keeps nothing it does not need ---');
 {
   const m = M.collate([rec('1000000808', 'Synthetic panel', 'Civil', 'Civil')]);
