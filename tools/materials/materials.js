@@ -62,6 +62,46 @@
      are procurement notes - a code, a quantity and a date somebody asked for
      it - and folding those into a catalogue of what a material *is* would put
      one-off order lines beside the equipment list. */
+  /* WHICH SHEET WINS WHEN A CODE IS ON TWO OF THEM (decided 1 Dec 2026).
+
+     The sheet a code sits on is its category, so a code on two sheets
+     has two categories and something has to choose. It used to be
+     whichever sheet was read first, which is not a decision, it is an
+     accident of order.
+
+     He went through all 48 and his answers are here as an ORDER rather
+     than as a list of codes. Two reasons. A list of material codes is
+     live Dialog data and this repository is public, and an order keeps
+     working for the next code that lands on two sheets, which a list
+     would not. Every one of his answers falls out of this ranking -
+     that is asserted in materials-clash.test.js against each pairing
+     he ruled on.
+
+     Reading it: lower wins. Civil beats Power Mat because a U-bolt is
+     not power. Fibers beats Power Mat and TNP_IP because a patch cord
+     is fibre wherever else it is listed. A specific sheet beats a
+     general one - AP H & E SFP over TNP_IP - and a real category beats
+     a requisition list, which is what Material requirement and Ind FP
+     are.
+
+     A sheet that is not here is unranked, and two unranked sheets
+     still fall back to first-read, still report the clash, and still
+     wait for him. The export is deliberately unranked: it truncates
+     descriptions, so it must not win one. */
+  var SHEET_RANK = {
+    'civil': 1,
+    'fibers': 2,
+    'ap h & e sfp': 3,
+    'radios': 4,
+    'ind fp': 5,
+    'power mat': 6,
+    'bbu': 7,
+    'rru pwr ca': 8,
+    'tnp_ip': 9,
+    'material requirement': 10
+  };
+  function rankOf(name) { return SHEET_RANK[s(name).toLowerCase()] || 0; }
+
   function isMasterSheet(name) { return SHEET_TYPE.hasOwnProperty(s(name).toLowerCase()); }
   function typeForSheet(name) { return SHEET_TYPE[s(name).toLowerCase()] || ''; }
 
@@ -228,9 +268,25 @@
       r.vendor = normVendor(r.attrs.Vendor || r.attrs.vendor || '');
       /* a clash is more than one distinct answer, not merely more than
          one sheet - the same description on two sheets is agreement */
-      if (r.saw.type.length > 1 || r.saw.desc.length > 1) {
+      /* MORE THAN ONE CATEGORY: let the order decide, if it can. A
+         decision he has already made is not news, and reporting it on
+         every upload would bury the one he has not made. */
+      var settled = null;
+      if (r.saw.type.length > 1) {
+        var ranked = r.saw.type.filter(function (x) { return rankOf(x.sheet) > 0; })
+                               .sort(function (a, b) { return rankOf(a.sheet) - rankOf(b.sheet); });
+        if (ranked.length && (ranked.length === 1 || rankOf(ranked[0].sheet) < rankOf(ranked[1].sheet))) {
+          r.type = ranked[0].value;
+          settled = { took: ranked[0], over: r.saw.type.filter(function (x) { return x !== ranked[0]; }) };
+        }
+      }
+      if (settled) r.settled = settled;
+      /* what is left is a genuine question: a category the order cannot
+         rank, or two different descriptions, which he has not ruled on */
+      var typeClash = r.saw.type.length > 1 && !settled;
+      if (typeClash || r.saw.desc.length > 1) {
         r.clash = { sheets: r.saw.sheets,
-                    type: r.saw.type.length > 1 ? r.saw.type : null,
+                    type: typeClash ? r.saw.type : null,
                     desc: r.saw.desc.length > 1 ? r.saw.desc : null,
                     took: { type: r.type, desc: r.desc } };
       }
@@ -242,6 +298,11 @@
   /* every code the upload could not answer for on its own */
   function clashes(merged) {
     return (merged || []).filter(function (r) { return r.clash; });
+  }
+  /* and every code the sheet order answered for him - not a problem,
+     but worth being able to count */
+  function settledByOrder(merged) {
+    return (merged || []).filter(function (r) { return r.settled; });
   }
 
   /* What a record hashes to, for deciding whether an upload changed it. The
@@ -427,7 +488,8 @@
     FAMS: FAMS, famOf: famOf, labelOf: labelOf, families: families,
     isCode: isCode, normVendor: normVendor, isMasterSheet: isMasterSheet,
     typeForSheet: typeForSheet, findHeader: findHeader, readSheet: readSheet,
-    readWorkbook: readWorkbook, collate: collate, clashes: clashes, fingerprint: fingerprint,
+    readWorkbook: readWorkbook, collate: collate, clashes: clashes,
+    settledByOrder: settledByOrder, rankOf: rankOf, fingerprint: fingerprint,
     planUpload: planUpload, facets: facets, haystack: haystack, hit: hit,
     view: view, details: details, copyText: copyText
   };
