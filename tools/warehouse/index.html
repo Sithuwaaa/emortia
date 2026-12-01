@@ -799,6 +799,61 @@ html[data-theme="light"] .cv-pk{color:#16203F;background:linear-gradient(160deg,
 html[data-theme="light"] .cv-n{color:#15803d}
 @media (prefers-reduced-motion:reduce){.cv-belt,.cv-pk,.ld-t i{animation:none}.cv-pk{opacity:1}.cv-pk+.cv-pk{display:none}}
 </style>
+<style id="wh-polish">
+/* ---- polish (approved 1 Dec 2026, "A · Blue, fixed"): colour fixes in both themes + the segment drop ---- */
+/* scrollbars: thin glass, never the white system bar */
+*{scrollbar-width:thin;scrollbar-color:var(--sb,rgba(190,210,255,.32)) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--sb,rgba(190,210,255,.32));border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background-color:var(--sbh,rgba(190,210,255,.55))}
+*::-webkit-scrollbar-corner{background:transparent}
+html[data-theme="light"]{--sb:rgba(22,32,63,.22);--sbh:rgba(22,32,63,.4)}
+/* sticky table headers: solid, so rows never show through */
+html:not([data-theme="light"]) th{background:var(--thbg,#1b2852) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:0 1px 0 rgba(255,255,255,.08)}
+html[data-theme="light"] th{background:#eaf0fa !important;box-shadow:0 1px 0 rgba(22,32,63,.08)}
+/* note numbers never break over two lines */
+.tk,.st,.newtag,.chip{white-space:nowrap}
+/* chips on the selected note stay readable on the drop */
+html:not([data-theme="light"]) .tlist>.tic.on .tk,html:not([data-theme="light"]) .tlist>.tic.on .st,html:not([data-theme="light"]) .tlist>.tic.on .newtag{background:rgba(6,14,38,.5) !important;border-color:transparent !important}
+html:not([data-theme="light"]) .tlist>.tic.on .st.wh{color:#8ff0c0 !important}
+html:not([data-theme="light"]) .tlist>.tic.on .st.rt{color:#e3d0ff !important}
+html:not([data-theme="light"]) .tlist>.tic.on .c,html:not([data-theme="light"]) .tlist>.tic.on .d{color:rgba(240,245,255,.85) !important}
+/* read-only fields: an empty one keeps its height and says — */
+.f>div.in{min-height:42px;display:flex;align-items:center}
+.f>div.in>span:only-child:empty::before{content:'—';opacity:.55}
+/* placeholders: calm, not amber */
+.gsb.ph .gv{color:var(--ph,rgba(225,232,250,.55)) !important;font-weight:500;font-style:italic}
+html[data-theme="light"] .gsb.ph .gv{--ph:#7d87a4}
+.in::placeholder{color:var(--ph,rgba(225,232,250,.45))}
+html[data-theme="light"] .in::placeholder{color:#8a93ad}
+/* date and time pickers draw their icons for the theme */
+html:not([data-theme="light"]) input[type=date],html:not([data-theme="light"]) input[type=time]{color-scheme:dark}
+/* "+ New …" inline field: a real field, not a dot */
+.npj{flex-wrap:wrap}.npj .in{min-width:150px !important;flex:1 1 150px}
+.gsb.mono{font-family:inherit}
+/* Settings: selected is clearly selected, hover is only a hint */
+.setside button:hover{background:rgba(255,255,255,.05)}
+.setside button.on{position:relative;background:rgba(255,255,255,.14)}
+.setside button.on::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--accent,#9DB8F5)}
+html[data-theme="light"] .setside button:hover{background:rgba(22,32,63,.04)}
+html[data-theme="light"] .setside button.on{background:#e3eafa}
+.ico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico{color:var(--accent,#9DB8F5)}
+/* the bar keeps the project picker on screen whatever the font */
+.tabs .find{flex:1 1 240px !important;width:auto !important;min-width:170px}
+#projSel + .gsb{width:auto !important;flex:0 0 auto !important;min-width:160px}
+.tabs .tab{padding-left:13px !important;padding-right:13px !important}
+/* the segment switches (Every item / Stock by material, All / In stock …, New stock / Return from site):
+   the same glass drop slides behind whichever one is on */
+.seg{position:relative}
+.seg>button{position:relative;z-index:1}
+.seg.has-drop>button.on{background:transparent !important;box-shadow:none !important}
+.sdrop{position:absolute;left:0;top:0;z-index:0;border-radius:9px;pointer-events:none;
+  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 45%,rgba(255,255,255,.02) 70%),rgba(117,155,235,.30);
+  border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 6px 14px -8px rgba(0,0,0,.6)}
+html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25);box-shadow:0 1px 3px rgba(22,32,63,.14)}
+</style>
 </head>
 <body>
 <div class="loading" id="loading"><div class="ld" aria-label="Loading the warehouse">
@@ -950,6 +1005,6 @@ html[data-theme="light"] .cv-n{color:#15803d}
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=80"></script>
+<script src="warehouse.js?v=81"></script>
 </body>
 </html>

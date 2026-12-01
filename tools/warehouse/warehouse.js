@@ -2812,7 +2812,7 @@ new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType
 setInterval(()=>{ GS.forEach(s=>{ if(!s.isConnected){ GS.delete(s); return; } gsSync(s); }); },250);
 
 /* ---------- 3. ⚙ Settings ---------- */
-const SET_KINDS=[['project','Projects','📁'],['vendor','Vendors','🏢'],['source','Warehouses','🏬'],['party','3rd parties','🤝'],['location','Bin locations','📍'],['purpose','Purposes','🎯']];
+const SET_KINDS=[['project','Projects',`<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`],['vendor','Vendors',`<svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>`],['source','Warehouses',`<svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg>`],['party','3rd parties',`<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M2.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M13.5 15.2c.8-.7 1.6-1 2.5-1 2.2 0 4 1.7 4.5 4.3"/></svg>`],['location','Bin locations',`<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`],['purpose','Purposes',`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>`]];
 let setKind='project';
 function lookUse(kind,v){
   const L=lines.filter(x=>kind==='project'?x.project===v:kind==='vendor'?x.vendor===v:kind==='source'?x.fromWh===v:kind==='party'?x.party===v:kind==='location'?x.loc===v:false).length;
@@ -2951,3 +2951,30 @@ function loadingDone(){ const el=$('#loading'); if(!el||el.hidden) return; clear
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.hidden=true; return; }
   el.classList.add('gone'); setTimeout(()=>{ el.hidden=true; el.classList.remove('gone'); },360); }
 
+/* ---------- the water drop on the segment switches (1 Dec 2026) ----------
+   Every .seg gets one glass drop behind its .on button, gliding like the
+   list drop. Segs drawn later are picked up by the observer; a seg that is
+   redrawn starts its drop in place. */
+function segPlace(seg,instant){
+  if(!seg.offsetParent) return;
+  const on=seg.querySelector(':scope > button.on');
+  let d=seg.querySelector(':scope > .sdrop');
+  if(!on){ if(d) d.remove(); if(seg.classList.contains('has-drop')) seg.classList.remove('has-drop'); return; }
+  if(!d){ d=document.createElement('span'); d.className='sdrop'; d.setAttribute('aria-hidden','true'); seg.prepend(d); instant=true; }
+  if(!seg.classList.contains('has-drop')) seg.classList.add('has-drop');
+  const to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight}, from=seg._drop;
+  seg._drop=to;
+  const at=p=>({transform:`translate(${p.x}px,${p.y}px)`,width:p.w+'px',height:p.h+'px'});
+  Object.assign(d.style,at(to));
+  if(instant||!from||(from.x===to.x&&from.w===to.w)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  d.animate([at(from),at(to)],{duration:420,easing:'cubic-bezier(.22,.8,.24,1)'});
+}
+function segAll(instant){ document.querySelectorAll('.seg').forEach(s=>segPlace(s,instant)); }
+new MutationObserver(ms=>{ const hit=new Set(); ms.forEach(m=>{ if(m.type==='attributes'&&!(m.target.tagName==='BUTTON'&&m.target.parentNode&&m.target.parentNode.classList.contains('seg'))) return; const s=m.target.closest&&m.target.closest('.seg'); if(s) hit.add(s);
+    if(m.type==='childList') m.addedNodes.forEach(n=>{ if(n.nodeType===1){ if(n.classList.contains('seg')) hit.add(n); n.querySelectorAll&&n.querySelectorAll('.seg').forEach(x=>hit.add(x)); } }); });
+  requestAnimationFrame(()=>hit.forEach(s=>segPlace(s))); })
+  .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+addEventListener('resize',()=>segAll(true));
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setTimeout(()=>segAll(true),30)));
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>segAll(true));
+segAll(true);
