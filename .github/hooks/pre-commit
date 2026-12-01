@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# pre-commit - refuse the commit when the suite is not green.
+#
+# WHY THIS EXISTS. The suite runner already exits non-zero when anything
+# fails. That was supposed to be enough, and it was defeated three times
+# by shell punctuation alone:
+#
+#   suite.sh | tail -3           tail exits 0, so the pipeline exits 0
+#   suite.sh; echo "done"        echo exits 0, so the list exits 0
+#   suite.sh > out.txt ; commit  ";" does not care what came before
+#
+# Three different mistakes, none of which looks wrong while you are
+# typing it, all with the same outcome: a red suite pushed to main. The
+# runner cannot defend against this, because the thing being thrown away
+# is the runner's own exit code. A hook can, because git reads the exit
+# code itself and there is no line for anyone to punctuate.
+#
+# WHAT IT TESTS. The working tree, not the staged snapshot. Those differ
+# when something is half-staged, and the honest options were to say so
+# or to stash the difference and risk losing work to make a hook
+# marginally more correct. It says so.
+#
+# THE WAY OUT IS --no-verify, and pretending otherwise would only teach
+# people to disable the hook permanently the first time it is wrong:
+#
+#   git commit --no-verify -m "..."
+#
+# Use it for a commit that cannot be green on its own - a test and its
+# fix split in two, a work-in-progress branch - and not to get past a
+# failure you have not read. CI runs the same suite on every push, so
+# --no-verify postpones the answer rather than changing it.
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "pre-commit: running the suite (working tree)…"
+start=$(date +%s)
+
+if .github/hooks/suite.sh; then
+  echo "pre-commit: green in $(( $(date +%s) - start ))s"
+  exit 0
+fi
+
+cat <<'WHY'
+
+pre-commit: REFUSED - the suite is not green, so this commit was not made.
+
+  Read the failure above. If it is a test you meant to change, change
+  the value or the assertion deliberately; do not reach for the flag
+  because the number moved.
+
+  If this commit genuinely cannot be green on its own:
+
+      git commit --no-verify -m "..."
+
+  CI runs the same suite on every push, so that defers the answer
+  rather than avoiding it.
+WHY
+exit 1

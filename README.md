@@ -121,6 +121,52 @@ node tools/_lib/regex.test.js       # no regex has lost its backslashes
 node tools/wh24/wh24.test.js        # and so on
 ```
 
+All of them at once, with the same checks CI makes:
+
+```bash
+.github/hooks/suite.sh
+```
+
+### The pre-commit hook
+
+`.github/hooks/pre-commit` runs that suite and refuses the commit when it is not
+green. It takes about 35 seconds.
+
+It is committed, but git never clones `.git/hooks`, so **each clone has to be told
+where the hooks are, once**:
+
+```bash
+git config core.hooksPath .github/hooks
+```
+
+Until that is run the hook sits there doing nothing, which is why `suite.sh` prints a
+note when it finds `core.hooksPath` unset. A guard that looks present and is not is
+worse than no guard.
+
+**The way out is `--no-verify`, and it is written down here rather than left to be
+discovered:**
+
+```bash
+git commit --no-verify -m "..."
+```
+
+That is for a commit which genuinely cannot be green on its own — a test and its fix
+split across two commits, a work-in-progress branch. It is not for getting past a
+failure you have not read; CI runs the same suite on every push, so it defers the
+answer rather than changing it.
+
+The hook exists because the runner's exit code was not enough on its own. It had
+already been thrown away three times by punctuation — `suite.sh | tail`, `suite.sh;
+echo`, and `suite.sh ; git commit` — three different slips, none of which looks wrong
+while you are typing it, each ending with a red suite on `main`. The runner cannot
+defend against that, because the thing being discarded is the runner's own exit code.
+git reads the hook's exit code itself, and there is no line left for anyone to
+punctuate.
+
+It tests the **working tree**, not the staged snapshot. Those differ when something is
+half-staged; the alternative was stashing the difference on every commit and risking
+work to make the hook marginally more correct.
+
 **23 test files across 16 tools, and the cover is uneven.** Some tools have several —
 wh24 and design-extractor have three each. **Four tool folders have none: GIN Extractor,
 RF Jumper Codes, Site Access Lookup, Site Data Lookup.** Named here because a README
