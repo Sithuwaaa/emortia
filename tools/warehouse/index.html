@@ -127,6 +127,12 @@ mark{background:rgba(157,184,245,.3);color:#fff;border-radius:3px;padding:0 1px}
 .ov{display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;gap:16px;height:100%}
 .kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
 .kpi{padding:16px 20px}
+/* THE ONE TILE THAT IS A DOOR. It only looks like one when there is
+   something behind it: a code in use and not in the catalogue is
+   something to go and fix, and nought of them is not. */
+.kpi.act{cursor:pointer}
+.kpi.act:hover{border-color:var(--new,#C49BFF)}
+.kpi.act .v{text-decoration:underline;text-decoration-color:rgba(196,155,255,.5);text-underline-offset:4px}
 .kpi .k{font-family:'Space Mono';font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .kpi .v{font-family:'Bricolage Grotesque';font-weight:800;font-size:32px;line-height:1.1;margin-top:6px}
 .kpi .s{color:var(--soft);font-size:12px}
@@ -898,7 +904,7 @@ html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25)
         <div class="gl kpi"><div class="k" id="kTkL">Movements</div><div class="v" id="kTk">0</div><div class="s" id="kTkS"></div></div>
         <div class="gl kpi"><div class="k">Cable on drums</div><div class="v" id="kDr">0</div><div class="s" id="kDrS"></div></div>
         <div class="gl kpi bad"><div class="k">Shortages</div><div class="v" id="kSh">0</div><div class="s">materials below minimum</div></div>
-        <div class="gl kpi new"><div class="k">New materials</div><div class="v" id="kNw">0</div><div class="s" id="kNwS"></div></div>
+        <div class="gl kpi new" id="kNwTile" onclick="showNewMaterials()"><div class="k">New materials</div><div class="v" id="kNw">0</div><div class="s" id="kNwS"></div></div>
       </div>
       <div class="gl pins">
         <div class="h"><h3>Pinned materials</h3><span class="k">shown on the dashboard</span><div class="sp"></div>
@@ -1005,6 +1011,6 @@ html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25)
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=81"></script>
+<script src="warehouse.js?v=82"></script>
 </body>
 </html>

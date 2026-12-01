@@ -102,6 +102,30 @@
   };
   function rankOf(name) { return SHEET_RANK[s(name).toLowerCase()] || 0; }
 
+  /* TWO SHEETS ARE NOT IN SHEET_TYPE AND THAT IS THE ANSWER, NOT THE
+     BUG (settled 1 Dec 2026).
+
+     "Material requirement" and "Ind FP" are absent, so isMasterSheet
+     rejects them and the loader never reads them. That looked like an
+     oversight when twelve codes turned out to exist only on those two
+     sheets and so were missing from the catalogue entirely. It is not.
+
+     "Material requirement" is a requisition list. One code on it
+     appears against FIVE different materials - an installation kit,
+     four fibre cables of different lengths, and an SFP. A sheet where
+     one code means five things cannot define what a code means, and
+     reading it would put whichever of the five was read first into the
+     catalogue as the truth.
+
+     "Ind FP" is an indent list: quantities and receiving dates, not a
+     catalogue of what a code is.
+
+     The twelve codes are real and do belong somewhere - they go on the
+     proper category sheets of the master list, which is a change to
+     the workbook rather than to this file. Until then they arrive in
+     the warehouse as codes nobody has catalogued, which the Overview
+     now says out loud rather than leaving as one row in a list of
+     twelve hundred. */
   function isMasterSheet(name) { return SHEET_TYPE.hasOwnProperty(s(name).toLowerCase()); }
   function typeForSheet(name) { return SHEET_TYPE[s(name).toLowerCase()] || ''; }
 

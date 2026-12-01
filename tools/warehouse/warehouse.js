@@ -508,7 +508,24 @@ function renderOv(){
   const bkQty=bk.reduce((a,x)=>a+(+x.qty||0),0);
   $('#kDr').textContent=fmt(dr.reduce((a,x)=>a+x.qty,0))+' m';
   $('#kDrS').textContent=`on ${dr.length} drums`+(bk.length?` · ${fmt(bkQty)} m back off ${bk.length} of them`:'');
-  const sh=all.filter(s=>s.state==='short'); $('#kSh').textContent=sh.length; $('#kNw').textContent=newMats.size; $('#kNwS').textContent=`not in Material Codes · ${L.filter(x=>isDummy(x.sn)).length} dummy SNs to fix`;
+  const sh=all.filter(s=>s.state==='short'); $('#kSh').textContent=sh.length;
+  /* A CODE IN USE AND NOT IN THE CATALOGUE HAS TO BE FINDABLE. One row
+     among 1,239 carrying a NEW tag is not visible to anybody, and the
+     count on its own does not separate a code somebody typed once from
+     a code with stock standing on the floor against it. So the tile
+     counts the ones that are actually holding stock, says so, and is
+     the way into the list rather than a number to be read and
+     forgotten. */
+  const newInUse=[...newMats.keys()].filter(c=>((S.get(c)||{}).inQty||0)>0).length;
+  const dummies=L.filter(x=>isDummy(x.sn)).length;
+  $('#kNw').textContent=newMats.size;
+  $('#kNwS').textContent=newMats.size
+    ? (newInUse?newInUse+' with stock on hand':'none holding stock')
+      +' · not in Material Codes'+(dummies?' · '+dummies+' dummy SNs':'')
+    : 'every code is in Material Codes'+(dummies?' · '+dummies+' dummy SNs to fix':'');
+  const nwTile=$('#kNwTile');
+  if(nwTile){ nwTile.classList.toggle('act',newMats.size>0);
+    nwTile.title=newMats.size?'Open the Materials tab, showing only these':''; }
   $('#pgrid').innerHTML=[...pins].map(c=>S.get(c)).filter(Boolean).map(s=>{
     const pct=s.min?Math.min(100,s.inQty/(s.min*2)*100):100;
     return `<div class="pt ${s.state}"><button class="unpin" title="Unpin" onclick="togglePin('${s.code}')">${PIN.replace('FILL','#759beb')}</button>
@@ -2842,6 +2859,16 @@ async function setRemove(kind,v,btn){ btn.disabled=true;
 
 /* ---------- 4. Materials: every code, edited in a split view ---------- */
 let nmSel=null, nmF='', nmQ='';
+/* the Overview tile's way in: Materials, showing only the codes that
+   are not in Material Codes */
+function showNewMaterials(){
+  if(!newMats.size) return;
+  nmF='new'; nmQ=''; nmSel=null;
+  const q=$('#nmQ'); if(q) q.value='';
+  go('nm');
+  document.querySelectorAll('#nmF button').forEach(b=>b.classList.toggle('on',b.dataset.f==='new'));
+  renderNm();
+}
 function matRows(){
   const S=stock(), by=new Map();
   lines.forEach(L=>{ if(!L.code) return; let m=by.get(L.code);
