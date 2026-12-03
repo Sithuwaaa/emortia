@@ -161,7 +161,45 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
      anything - they are the comparison that decides whether a serial
      is the same serial, and a serial that is never printed cannot be
      printed unescaped. Looked at both, then moved it. */
-  is('the page mentions a serial exactly where it did', n, 42);
+  /* 42 -> 40. Both that went are the q:L.sn||(L.drum&&L.drum.name)||L.code
+     expression, removed from dPickLine and editDispatchNote so that the
+     Material code column shows the code rather than whatever the row was
+     matched on. Two fewer places touching a serial is the direction this
+     number is supposed to move in. Looked, then moved it. */
+  is('the page mentions a serial exactly where it did', n, 40);
+
+  /* ---- and one of those mentions must not be the code column ----
+
+     The first column of an item row renders r.q, and every path that
+     fills a row sets q. The outbound ones used to set it to whatever
+     the row had been matched on - q: L.sn || (L.drum && L.drum.name)
+     || L.code - so scanning a serial left the serial sitting in the
+     Material code box, with the serial also in its own column beside
+     it. Nothing was stored wrong; one field was displaying another
+     field's value.
+
+     It was the identical expression in two places, dPickLine and
+     editDispatchNote, so it was wrong in the new form and in the edit
+     form for one reason rather than two. The inbound paths never had
+     it: pickMat and newCode set the code, and editInboundNote sets
+     L.code || L.name.
+
+     Scanning still works, because dClose matches on what was typed
+     rather than on what is shown - that is asserted too, because a
+     fix here that quietly made the box code-only would break the way
+     he actually enters stock. */
+  is('picking a stock line puts the CODE in the first column',
+     /function dPickLine\(i,id\)\{[^}]*\{q:L\.code\|\|L\.name,/.test(src), true);
+  is('and so does hydrating an outbound note for editing',
+     /q:L\.code\|\|L\.name, code:L\.code/.test(src), true);
+  is('neither of them reaches for the serial any more',
+     /q:L\.sn\|\|\(L\.drum&&L\.drum\.name\)\|\|L\.code/.test(src), false);
+  is('the inbound edit path was already code-first and still is',
+     /q:L\.code\|\|L\.name, code:L\.code, name:L\.name, cat:L\.cat, uom:L\.uom/.test(src), true);
+  is('a scanned serial is still matched on what was typed',
+     /const sn=lines\.find\(L=>L\.status==='in'&&L\.sn&&L\.sn\.toLowerCase\(\)===v\.toLowerCase\(\)\); if\(sn\) return dPickLine/.test(src), true);
+  is('and the drum keeps its name in the line under the box',
+     /✓ in stock · \$\{esc\(L\.drum\?'drum '\+L\.drum\.name:L\.loc\)\}/.test(src), true);
   is('and ten of those are inside something that escapes',
      (src.match(/(?:esc|hlt|snHtml|rowEdit|rowDel)\([^()]*L\.sn/g) || []).length, 8);
 }

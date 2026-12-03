@@ -1246,7 +1246,22 @@ function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.row
      because the field is no longer locked. */
   if(/^\d{6,}$/.test(v)){ return MC.get(v)||newMats.get(v)?dPickMC(i,v):(Object.assign(r,{code:v,q:v,name:v,cat:'',known:false,namedFromCode:true}),drawDRows()); }
 }
-function dPickLine(i,id){ const L=lById(id); nDn.rows[i]={q:L.sn||(L.drum&&L.drum.name)||L.code,lineId:id,code:L.code,name:L.name,cat:L.cat,uom:L.drum?'M':L.uom,qty:L.drum?'':L.qty,sn:L.sn||'',cable:!!L.drum,known:true,remarks:nDn.rows[i].remarks||''}; drawDRows(); }
+/* THE FIRST COLUMN IS THE MATERIAL CODE, WHATEVER HE MATCHED ON.
+
+   q is what that column renders, and it used to be set to whatever the
+   row had been found by - the serial, or the drum name, and only the
+   code if there was neither. So scanning a serial put the serial in
+   the Material code box. Nothing was stored wrong: code, sn and the
+   drum all went to the database correctly, and the column beside it
+   was already showing the serial. It was one field displaying another
+   field's value.
+
+   Scanning a serial into this box still finds the line - dClose
+   matches on what was typed, not on what is shown - so the way he
+   enters stock is untouched. Only what is left in the box afterwards
+   changes. A drum keeps its name in the "✓ in stock · drum …" line
+   underneath, which is where it was already shown. */
+function dPickLine(i,id){ const L=lById(id); nDn.rows[i]={q:L.code||L.name,lineId:id,code:L.code,name:L.name,cat:L.cat,uom:L.drum?'M':L.uom,qty:L.drum?'':L.qty,sn:L.sn||'',cable:!!L.drum,known:true,remarks:nDn.rows[i].remarks||''}; drawDRows(); }
 function dPickMC(i,code){ const m=lookup(code); const r=nDn.rows[i]; const cab=/CBL|CABLE/i.test(m.name); Object.assign(r,{lineId:null,q:code,code,name:m.name,cat:shortCat(m.cat),known:MC.has(code),uom:cab?'M':'EA',cable:cab,qty:cab?'':1}); drawDRows(); }
 function dFree(i){ const r=nDn.rows[i]; Object.assign(r,{lineId:null,code:'',name:r.q,q:'',known:false,cat:'',qty:1}); drawDRows(); }
 function pickSearch(v){
@@ -1652,7 +1667,10 @@ function editDispatchNote(t){
     requestedBy:t.requestedBy, receiver:t.receiver, vehicle:t.vehicle, driver:t.driver,
     driverNic:t.driverNic, contact:t.contact, issuedBy:t.issuedBy, issuedContact:t.issuedContact,
     rows:t.items.map(x=>{ const L=lById(x.lineId); if(!L) return null;
-      return {lineId:L.id, lid:x.lid, q:L.sn||(L.drum&&L.drum.name)||L.code, code:L.code, name:L.name,
+      /* the same rule as dPickLine: this column is the code. It was
+         the identical expression, written twice, so it was wrong in
+         both places for one reason rather than two. */
+      return {lineId:L.id, lid:x.lid, q:L.code||L.name, code:L.code, name:L.name,
         cat:L.cat, uom:L.drum?'M':L.uom, qty:+x.qty, sn:L.sn||'', known:true,
         cable:!!L.drum, whole:!!(L.drum&&!x.cut), cutEnd:x.cut?'upper':'', remarks:x.remarks||''};
     }).filter(Boolean)};
