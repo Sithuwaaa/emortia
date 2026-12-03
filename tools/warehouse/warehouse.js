@@ -1772,7 +1772,23 @@ const IMP_FIELDS=[
   ['date',       ['date','inbound date','outbound date','issue date','received date']],
   ['project',    ['project','pj']],
   ['receiver',   ['received by','receiver','received']],
-  ['requestedBy',['requested by','requested','requester']]
+  ['requestedBy',['requested by','requested','requester']],
+  /* 2026-12-03: the two note kinds that could not be imported at all.
+     A return from site needs the day it came off and what state it is
+     in; a 3rd-party issue needs the company, why it went and their
+     reference. Nothing here is guessed from his sheets, because he has
+     not sent any for these two - the columns are what each form
+     already asks for, and the dialog prints the header row it expects
+     so the sheet can be shaped to it rather than the other way round.
+
+     "ref" and "reference" are deliberately NOT accepted for the party
+     reference: inbound sheets carry a supplier DN/PO under that name
+     and the two would collide. Their own words only. */
+  ['cond',       ['condition','cond','state']],
+  ['removed',    ['removed on','removed','date removed','off site on','off site']],
+  ['party',      ['company','3rd party','third party','party','to company']],
+  ['purpose',    ['purpose','reason']],
+  ['partyRef',   ['their ref','party ref','company ref','rma','rma no']]
 ];
 /* Excel hands over whatever the cell is formatted as. A date the form
    can use is yyyy-mm-dd; d/m/yyyy and dd-mm-yy are what his sheets
@@ -1910,6 +1926,10 @@ function impRows(plan){
                 qty:o.qty?(+String(o.qty).replace(/[^0-9.\-]/g,'')||1):1, sn:o.sn||'', loc:o.loc||'',
                 remarks:o.remarks||'',
                 res:o.reservation||'', site:(o.site||'').toUpperCase(),
+                /* per item: what condition it came back in */
+                cond:o.cond||'',
+                /* per note: the rest, lifted the same way the date is */
+                _removed:o.removed||'', _party:o.party||'', _purpose:o.purpose||'', _partyRef:o.partyRef||'',
                 _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'', _requestedBy:o.requestedBy||'',
                 siteName:o.siteName||(o.site?siteLookup(o.site):'')||'',
                 _wh:o.wh||'', _vendor:o.vendor||'' };
@@ -1977,11 +1997,20 @@ function impLift(rows,key){
    which half. Each note is its own call, each failure is named with
    its group, and the count on screen moves as they go. */
 let IMPO=null;
-const impOutKey=r=>[(r.site||'').toUpperCase(), r._date||'', r._project||''].join('|');
+/* AN ISSUE TO A 3RD PARTY GOES TO A COMPANY, NOT A SITE, so it groups
+   by the company. The switch on the form decides, the same way the
+   inbound one does. */
+const impIsParty=()=>!!(typeof nDn==='object'&&nDn&&nDn.dest==='party');
+/* the one field the server will not do without, whichever it is */
+const impOutHas=g=>impIsParty()?!!g.party:!!g.site;
+const impOutKey=r=>impIsParty()
+  ? [(r._party||'').trim().toLowerCase(), r._date||'', r._project||''].join('|')
+  : [(r.site||'').toUpperCase(), r._date||'', r._project||''].join('|');
 function impOutGroups(rows){
   const g=new Map();
   rows.forEach(r=>{ const k=impOutKey(r);
     if(!g.has(k)) g.set(k,{key:k, site:(r.site||'').toUpperCase(), siteName:r.siteName||'',
+      party:(r._party||'').trim(), purpose:r._purpose||'', partyRef:r._partyRef||'',
       date:impDate(r._date), project:r._project||'', requestedBy:r._requestedBy||'',
       receiver:r._receiver||'', rows:[]});
     g.get(k).rows.push(r); });
@@ -2029,9 +2058,10 @@ function impOutMatch(rows,all){
   });
 }
 function impOutPayload(grp){
-  return {date:grp.date||today(), time:'', project:grp.project, dest:'site',
-    site_id:grp.site, site_name:grp.siteName||siteLookup(grp.site)||'',
-    party:'', purpose:'', party_ref:'',
+  const pty=impIsParty();
+  return {date:grp.date||today(), time:'', project:grp.project, dest:pty?'party':'site',
+    site_id:pty?'':grp.site, site_name:pty?'':(grp.siteName||siteLookup(grp.site)||''),
+    party:pty?grp.party:'', purpose:pty?grp.purpose:'', party_ref:pty?grp.partyRef:'',
     requested_by:grp.requestedBy, receiver:grp.receiver, vehicle:'', driver:'',
     driver_nic:'', contact:'', issued_by:ME(), issued_contact:'',
     items:grp.rows.map(r=>{
@@ -2057,7 +2087,9 @@ function impoScan(){
   IMPO.groups=impOutGroups(IMPO.rows);
   const m=$('#impoMsg'); if(!m) return;
   if(!IMPO.rows.length){ m.textContent=IMPO.text.trim()?'Nothing in that looks like a row.':''; impoCount(); return; }
-  const noSite=IMPO.groups.filter(g=>!g.site).length;
+  /* to a site the server demands a site ID; to a company it demands
+     the company. Same refusal, different field. */
+  const noSite=IMPO.groups.filter(g=>!impOutHas(g)).length;
   const noDate=IMPO.groups.filter(g=>!g.date).length;
   m.innerHTML='<b>'+IMPO.rows.length+'</b> row'+(IMPO.rows.length===1?'':'s')
     +(IMPO.sheetName?' from sheet <b>'+esc(IMPO.sheetName)+'</b>'+impSheetPicker(IMPO,'impoScan'):'')
@@ -2065,7 +2097,7 @@ function impoScan(){
     +' <span style="color:var(--dim)">(one per site, date and project)</span>'
     +' · columns read: '+esc(IMPO.plan.map.filter(Boolean).join(', '))
     +(IMPO.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMPO.plan.counts+' counts row'+(IMPO.plan.counts===1?'':'s')+' under the header</span>':'')
-    +(noSite?'<br><span style="color:var(--warn)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no site ID</b> - an outbound note to a site cannot be filed without one, so '+(noSite===1?'it is':'those are')+' skipped and listed at the end. Everything else is filed.</span>':'')
+    +(noSite?'<br><span style="color:var(--warn)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no '+(impIsParty()?'company':'site ID')+'</b> - an outbound note '+(impIsParty()?'to a 3rd party cannot be filed without one':'to a site cannot be filed without one')+', so '+(noSite===1?'it is':'those are')+' skipped and listed at the end. Everything else is filed.</span>':'')
     +(noDate?'<br><span style="color:var(--warn)">'+noDate+' group'+(noDate===1?' has':'s have')+' no usable date - those will be filed under today</span>':'')
     +(()=>{ const inS=IMPO.rows.filter(r=>r.lineId).length, out=IMPO.rows.length-inS;
        return '<br><span style="color:var(--ok)">'+fmt(inS)+' row'+(inS===1?'':'s')+' matched to stock and will be taken off the shelf</span>'
@@ -2077,19 +2109,21 @@ function impoScan(){
   impoCount();
 }
 function impoCount(){ const b=$('#esav'); if(!b) return;
-  const stop=(IMPO.plan&&IMPO.plan.ignored.length)||!IMPO.groups.some(g=>g.site);
+  const stop=(IMPO.plan&&IMPO.plan.ignored.length)||!IMPO.groups.some(impOutHas);
   b.disabled=!!stop||!IMPO.groups.length||IMPO.busy;
-  const n=IMPO.groups.filter(g=>g.site).length, skip=IMPO.groups.length-n;
+  const n=IMPO.groups.filter(impOutHas).length, skip=IMPO.groups.length-n;
   b.textContent=IMPO.busy?'Filing…':stop?'Fix the sheet first'
     :n?('File '+n+' note'+(n===1?'':'s')+(skip?' · skip '+skip:'')):'File notes'; }
 function drawImportOut(){
-  const html='<div class="f"><label>Paste the Outbound sheet</label>'
+  const pty=impIsParty();
+  const html=impHeaderHint(pty?'TP':'OBN')
+    +'<div class="f"><label>Paste the Outbound sheet</label>'
     +'<textarea class="in" id="impoText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMPO,this.value);impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impoRead(this)" style="margin-left:6px"></small></div>'
     +'<p class="esub" id="impoMsg" style="margin:12px 0 0"></p>'
     +'<div id="impoLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
-  sheet({ title:'Bring an outbound sheet in', save:'File notes',
-    sub:'One note per site, date and project. These go straight into the database, not into a form - each note is filed on its own, and anything refused is listed with the reason.',
+  sheet({ title:pty?'Bring a 3rd-party sheet in':'Bring an outbound sheet in', save:'File notes',
+    sub:'One note per '+(pty?'company':'site')+', date and project. These go straight into the database, not into a form - each note is filed on its own, and anything refused is listed with the reason.',
     html:html, onSave:impoApply });
   setTimeout(function(){ const t=$('#impoText'); if(t) t.focus(); },30);
 }
@@ -2109,13 +2143,17 @@ async function impoApply(){
      that can be filed are filed; the ones that cannot are listed
      afterwards with the reason, in the same report that already shows
      a refusal from the server. */
-  const noSite=IMPO.groups.filter(g=>!g.site);
-  const filing=IMPO.groups.filter(g=>g.site);
-  if(!filing.length) throw new Error('No group has a site ID. An outbound note to a site cannot be filed without one - fill the Site ID column in and paste again.');
+  const noSite=IMPO.groups.filter(g=>!impOutHas(g));
+  const filing=IMPO.groups.filter(impOutHas);
+  if(!filing.length) throw new Error(impIsParty()
+    ? 'No group has a company. An outbound note to a 3rd party cannot be filed without one - fill the Company column in and paste again.'
+    : 'No group has a site ID. An outbound note to a site cannot be filed without one - fill the Site ID column in and paste again.');
   IMPO.busy=true; impoCount();
   const log=$('#impoLog'), done=[];
   const failed=noSite.map(g=>({what:(g.date||'today')+' · '+(g.project||'no project')+' · '+g.rows.length+' row'+(g.rows.length===1?'':'s'),
-                               why:'no site ID - an outbound note to a site cannot be filed without one'}));
+                               why:impIsParty()
+                                 ? 'no company - an outbound note to a 3rd party cannot be filed without one'
+                                 : 'no site ID - an outbound note to a site cannot be filed without one'}));
   for(let i=0;i<filing.length;i++){
     const g=filing[i];
     try{ const id=await DB.whOutbound(impOutPayload(g)); done.push(id); }
@@ -2155,23 +2193,61 @@ async function impoApply(){
    ACE groups that both displayed as "(no date)". A date that will
    not parse keeps its own text, so two unreadable spellings stay
    apart rather than being silently merged. */
-const impInKey=r=>[impDate(r._date)||String(r._date||'').trim(), (r._wh||'').toUpperCase(), r._project||''].join('|');
+/* A RETURN COMES BACK FROM A SITE, NOT FROM A WAREHOUSE, so it groups
+   by the site it left. New stock groups by the warehouse it arrived
+   from, which is what this did and still does. One switch on the form
+   decides which, so the sheet does not have to carry a column saying
+   what kind of note it is. */
+/* WHAT THE SHEET SHOULD LOOK LIKE, SAID BEFORE HE PASTES. He has no
+   sheets for the two new kinds, so rather than have him guess at
+   column names and find out from a refusal, the dialog prints the
+   header row it is expecting. Every name here is one impField already
+   accepts, and the order is only a suggestion - the reader matches on
+   the header, not on position. */
+const IMP_HEADERS={
+  GRN:['Site ID','Site Name','Inbound Date','Project','Received by','WH',
+       'Reservation No/Box No','Material Code','Description','UOM','Qty','SN','WH location','Notes'],
+  SRN:['Site ID','Site Name','Removed on','Inbound Date','Project','Received by',
+       'Material Code','Description','UOM','Qty','SN','Condition','WH location','Notes'],
+  OBN:['Site ID','Site Name','Outbound Date','Project','Material Code','Description',
+       'UOM','Qty','SN','Requested by','Receiver','Notes'],
+  TP: ['Company','Purpose','Their ref','Outbound Date','Project','Material Code','Description',
+       'UOM','Qty','SN','Requested by','Receiver','Notes']
+};
+function impHeaderHint(kind){
+  const h=IMP_HEADERS[kind]||[];
+  return '<div class="impheads"><b>The header row it expects</b>'
+    + '<div>'+h.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'
+    + '<small>Row 1 is the header and the rows start at 3, so a totals row at 2 is skipped. '
+    + 'Columns may be in any order, and any it does not know will stop the import by name '
+    + 'rather than be dropped. Anything missing is left empty.</small></div>';
+}
+const impIsReturn=()=>!!(typeof nIn==='object'&&nIn&&nIn.type==='RT');
+const impInKey=r=>impIsReturn()
+  ? [impDate(r._date)||String(r._date||'').trim(), (r.site||'').toUpperCase(), r._project||''].join('|')
+  : [impDate(r._date)||String(r._date||'').trim(), (r._wh||'').toUpperCase(), r._project||''].join('|');
 function impInGroups(rows){
   const g=new Map();
   rows.forEach(r=>{ const k=impInKey(r);
     if(!g.has(k)) g.set(k,{key:k, date:impDate(r._date), raw:String(r._date==null?'':r._date).trim(), wh:r._wh||'',
+      site:(r.site||'').toUpperCase(), siteName:r.siteName||'', removed:impDate(r._removed)||'',
       project:r._project||'', receiver:r._receiver||'', rows:[]});
     g.get(k).rows.push(r); });
   return [...g.values()];
 }
 function impInPayload(grp){
-  return {kind:'GRN', from_wh:(grp.wh||'').trim(), is_local:false, vendor:'',
-    date:grp.date||today(), project:grp.project||'', ref:'', removed_on:'',
+  const rt=impIsReturn();
+  return {kind:rt?'SRN':'GRN', from_wh:(grp.wh||'').trim(), is_local:false, vendor:'',
+    date:grp.date||today(), project:grp.project||'', ref:'',
+    removed_on:rt?(grp.removed||''):'',
     by:grp.receiver||ME(),
     items:grp.rows.map(r=>({code:r.code||'', name:r.name, cat:r.cat||'Other',
       uom:r.uom||'EA', qty:+(r.qty||1), sn:r.sn||'', bin:r.loc||'',
       remarks:r.remarks||'', reservation_no:r.res||'',
-      site_id:r.site||'', site_name:r.siteName||'', cond:null,
+      site_id:r.site||'', site_name:r.siteName||'',
+      /* a returned piece has a condition; new stock does not have one
+         to give, and null is what the form sends for it */
+      cond:rt?(CONDS.indexOf(r.cond)>=0?r.cond:'Good'):null,
       is_new:!!(r.code&&!MC.has(r.code)),
       /* HIS OLD ROWS HAVE NO DRUMS, and he has said so: these are
          years of history and nobody wrote down which spool a length
@@ -2290,13 +2366,18 @@ function impCount(){ const b=$('#esav'); if(!b) return;
     :many?('File '+IMP.groups.length+' notes')
     :('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')); }
 function drawImport(){
-  const html='<div class="f"><label>Paste from Excel</label>'
+  const rt=impIsReturn();
+  const html=impHeaderHint(rt?'SRN':'GRN')
+    +'<div class="f"><label>Paste from Excel</label>'
     +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impRead(this)" style="margin-left:6px"></small></div>'
     +'<p class="esub" id="impMsg" style="margin:12px 0 0"></p>'
     +'<div id="impLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
-  sheet({ title:'Bring a sheet in', save:'Add rows',
-    sub:'The rows land in the form, not in the database - check them and press Save inbound as usual. An .xlsx is read straight off the file; so is a .csv, or paste the cells.',
+  sheet({ title:rt?'Bring a sheet of site returns in':'Bring a sheet in', save:'Add rows',
+    sub:(rt
+      ? 'Returns from site. One note per date and site - each row says which site it came back from, and its condition. '
+      : 'New stock. One note per date and warehouse. ')
+      +'A single note lands in the form to be checked; several are filed straight into the database, each on its own, and anything refused is listed with the reason.',
     html:html, onSave:impApply });
   setTimeout(function(){ const t=$('#impText'); if(t) t.focus(); },30);
 }

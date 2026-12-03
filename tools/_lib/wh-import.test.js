@@ -66,7 +66,7 @@ const sandbox = [
 const MC = new Map();
 const made = new Function('MC', 'siteLookup', 'shortCat', 'pad', 'nIn',
   sandbox + '; return {impPlan,impRows,impField};');
-const { impPlan, impRows } = made(MC, c => (c === 'ZZ0001' ? 'Synthetic site one' : ''),
+const { impPlan, impRows, impField } = made(MC, c => (c === 'ZZ0001' ? 'Synthetic site one' : ''),
   c => c || 'Other', (n, w = 2) => String(n).padStart(w, '0'), { type: 'IN' });
 
 const HEAD = ['Site ID', 'Material Code', 'Description', 'UOM', 'Qty', 'SN',
@@ -247,6 +247,106 @@ console.log('\n--- the counts row under his header is still skipped ---');
                            row({ code: '1000000602', sn: 'ZZSN0001' })], stock);
     is('the same serial cannot be issued twice either',
        [r[0].lineId, r[1].lineId], [3, null]);
+  }
+}
+
+/* ====================================================================
+   THE OTHER TWO NOTE KINDS
+   ====================================================================
+   Only new stock and issues to a site could be imported. A return from
+   site and an issue to a 3rd party had to be typed in by hand, which
+   for a sheet of any size means they were not done.
+
+   They go down the same path as the other two - same header matching,
+   same row-3 start with a totals row at 2, same batching, same
+   per-note refusal report, same "skipped N empty rows". What each
+   needs on top is a handful of columns the reader did not know, and a
+   different thing to group by: a return comes back FROM A SITE, and a
+   3rd-party issue goes TO A COMPANY.
+
+   No sheet was supplied for either, so nothing here is reverse
+   engineered from a file. The columns are what the two forms already
+   ask for, and the dialog prints the header row it expects so a sheet
+   can be shaped to it rather than guessed at. */
+{
+  const HEAD2 = ['Site ID', 'Site Name', 'Removed on', 'Inbound Date', 'Project',
+    'Material Code', 'Description', 'UOM', 'Qty', 'SN', 'Condition',
+    'Company', 'Purpose', 'Their ref'];
+  const row2 = cells => { const plan = impPlan([HEAD2, cells]); return impRows(plan)[0]; };
+
+  console.log('\n--- the columns the two new kinds need ---');
+  {
+    MC.clear();
+    const r = row2(['ZZ0001', 'Synthetic site', '2026-04-01', '2026-04-02', 'Demo One',
+      '1000000861', 'Synthetic radio', 'EA', '1', 'ZZSN0011', 'Faulty',
+      'ZZ Repairs Ltd', 'Repair', 'RMA-ZZ-01']);
+    is('condition is read, and it belongs to the item', r.cond, 'Faulty');
+    is('removed-on is read, and belongs to the note', r._removed, '2026-04-01');
+    is('the company is read', r._party, 'ZZ Repairs Ltd');
+    is('the purpose is read', r._purpose, 'Repair');
+    is('their reference is read', r._partyRef, 'RMA-ZZ-01');
+    is('and none of it disturbed the columns that were already there',
+       [r.site, r.code, r.name, r.uom, r.qty, r.sn, r._date, r._project],
+       ['ZZ0001', '1000000861', 'Synthetic radio', 'EA', 1, 'ZZSN0011', '2026-04-02', 'Demo One']);
+  }
+  {
+    /* every one of these is optional, like the rest */
+    const r = row2(['', '', '', '', '', '1000000862', 'Synthetic duct', '', '', '', '', '', '', '']);
+    is('a sheet without any of them still imports',
+       [r.cond, r._removed, r._party, r._purpose, r._partyRef], ['', '', '', '', '']);
+    is('and the row survives on its description alone', r.name, 'Synthetic duct');
+  }
+
+  console.log('\n--- "ref" is not taken for the party reference ---');
+  {
+    /* an inbound sheet carries a supplier DN/PO under that word, and
+       quietly feeding it to a 3rd-party reference would be the silent
+       mis-mapping this importer exists to avoid */
+    const plan = impPlan([['Material Code', 'Description', 'Ref'],
+                          ['1000000863', 'Synthetic panel', 'DN-123']]);
+    is('a column called Ref is reported, not guessed at', plan.ignored, ['Ref']);
+  }
+
+  console.log('\n--- and the wiring that decides which kind is filed ---');
+  {
+    /* the switch already on each form decides, so the sheet does not
+       have to carry a column saying what kind of note it is */
+    is('a return is recognised from the inbound form, not the sheet',
+       /const impIsReturn=\(\)=>[^\n]*nIn\.type==='RT'/.test(src), true);
+    is('and a 3rd-party issue from the outbound form',
+       /const impIsParty=\(\)=>[^\n]*nDn\.dest==='party'/.test(src), true);
+    is('a return files as an SRN', /kind:rt\?'SRN':'GRN'/.test(src), true);
+    is('and carries the day it came off', /removed_on:rt\?\(grp\.removed\|\|''\):''/.test(src), true);
+    is('and a condition per item, defaulting to Good',
+       /cond:rt\?\(CONDS\.indexOf\(r\.cond\)>=0\?r\.cond:'Good'\):null/.test(src), true);
+    is('a 3rd-party note files as dest party', /dest:pty\?'party':'site'/.test(src), true);
+    is('with the company, the purpose and their reference',
+       /party:pty\?grp\.party:'', purpose:pty\?grp\.purpose:'', party_ref:pty\?grp\.partyRef:''/.test(src), true);
+    is('and no site on it', /site_id:pty\?'':grp\.site/.test(src), true);
+    /* grouping: by where it came back from, or who it went to */
+    is('a return groups by site', /\[impDate\(r\._date\)[^\n]*\(r\.site\|\|''\)\.toUpperCase\(\)/.test(src), true);
+    is('a 3rd-party issue groups by company',
+       /\[\(r\._party\|\|''\)\.trim\(\)\.toLowerCase\(\)/.test(src), true);
+    /* and the field the server will not do without, whichever it is */
+    is('one predicate decides what cannot be blank',
+       /const impOutHas=g=>impIsParty\(\)\?!!g\.party:!!g\.site/.test(src), true);
+  }
+
+  console.log('\n--- the dialog says what it expects before anything is pasted ---');
+  {
+    const h = (src.match(/const IMP_HEADERS=\{[\s\S]*?\n\};/) || [''])[0];
+    is('there is a header row for each of the four kinds',
+       ['GRN:', 'SRN:', 'OBN:', 'TP:'].filter(k => !h.includes(k)), []);
+    is('the return one names the two columns only it has',
+       h.includes("'Removed on'") && h.includes("'Condition'"), true);
+    is('the 3rd-party one names its three',
+       h.includes("'Company'") && h.includes("'Purpose'") && h.includes("'Their ref'"), true);
+    /* every name printed must be one the reader actually accepts, or
+       the dialog would be telling him to write a column that then gets
+       reported as unrecognised */
+    const named = [...h.matchAll(/'([^']+)'/g)].map(m => m[1]).filter(x => !/^(GRN|SRN|OBN|TP)$/.test(x));
+    const unknown = [...new Set(named)].filter(n => !impField(n));
+    is('and every name it prints is one the reader knows', unknown, []);
   }
 }
 
