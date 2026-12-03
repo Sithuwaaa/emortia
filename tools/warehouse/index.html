@@ -135,6 +135,10 @@ mark{background:rgba(157,184,245,.3);color:#fff;border-radius:3px;padding:0 1px}
 .impheads span{font-family:'Space Mono';font-size:10.5px;padding:3px 7px;border-radius:6px;
   background:rgba(157,184,245,.14);border:1px solid var(--line);white-space:nowrap}
 .impheads small{display:block;color:var(--dim);font-size:11px;line-height:1.5}
+/* undo and redo sit with the row buttons, quiet until there is
+   something behind them */
+.btn.hist{padding:6px 10px;font-size:14px;line-height:1;min-width:34px}
+.btn.hist:disabled{opacity:.32;cursor:default}
 .kpi{padding:16px 20px}
 /* THE ONE TILE THAT IS A DOOR. It only looks like one when there is
    something behind it: a code in use and not in the catalogue is
@@ -1020,6 +1024,6 @@ html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25)
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=84"></script>
+<script src="warehouse.js?v=85"></script>
 </body>
 </html>

@@ -678,8 +678,97 @@ function showInbound(t){
     </tbody></table></div>
   </div>`;
 }
+/* ================= UNDO AND REDO, INSIDE THE OPEN FORM =============
+   WHAT THIS IS AND IS NOT. It undoes edits to the form in front of
+   him - a row added, a row removed with ✕, a field changed, a stock
+   line picked. It does NOT undo a filed note. A note that has been
+   saved has moved stock, and reversing that quietly from a ⟲ button
+   beside the row buttons would be a different and far more dangerous
+   feature wearing the same clothes. Filed movements already have
+   Delete note, which says what it will do, and the reconcile edit.
+
+   WHY IT IS NEEDED. A note can run to a hundred rows. One mis-click
+   on ✕ in the middle of that, and the only way back was to remember
+   what had been there.
+
+   HOW IT RECORDS. The whole form is one small JSON object, so a step
+   is a snapshot of it rather than a list of described actions - no
+   action can be forgotten, because nothing has to be described.
+   Snapshots are taken where the rows are redrawn, which is every
+   structural change, and on the change event for a field, which is
+   when the browser considers an edit finished rather than on every
+   keystroke. Identical snapshots are dropped, so a redraw that
+   changed nothing does not fill the history.
+
+   IT MUST NOT FIGHT THE DIRTY HOLD. formDirty() reads nIn and nDn, so
+   restoring a step puts the restored object back in the same global
+   and the hold keeps working off it - including going quiet again if
+   he undoes all the way back to an empty form, which is correct:
+   there is then nothing to protect. */
+const HIST_MAX=60;
+const HIST={ in:{past:[],future:[],last:null}, out:{past:[],future:[],last:null} };
+let histLock=false;
+const histOf=w=>w==='in'?nIn:nDn;
+function histSnap(w){
+  if(histLock) return;
+  const h=HIST[w], st=histOf(w);
+  if(!st){ if(h.last!==null) histClear(w); return; }
+  let str; try{ str=JSON.stringify(st); }catch(e){ return; }
+  if(str===h.last) return;
+  if(h.last!==null){ h.past.push(h.last); if(h.past.length>HIST_MAX) h.past.shift(); }
+  h.last=str; h.future.length=0; histPaint(w);
+}
+function histClear(w){ const h=HIST[w]; h.past.length=0; h.future.length=0; h.last=null; histPaint(w); }
+function histPut(w,str){
+  histLock=true;
+  try{ const o=JSON.parse(str);
+    if(w==='in'){ nIn=o; drawInbound(); } else { nDn=o; drawDispatch(); } }
+  finally{ histLock=false; }
+  histPaint(w);
+}
+function histUndo(w){ const h=HIST[w]; if(!h.past.length) return;
+  h.future.push(h.last); h.last=h.past.pop(); histPut(w,h.last); }
+function histRedo(w){ const h=HIST[w]; if(!h.future.length) return;
+  h.past.push(h.last); h.last=h.future.pop(); histPut(w,h.last); }
+function histBtns(w){
+  const h=HIST[w];
+  return '<button class="btn sm hist" data-h="undo" onclick="histUndo(\''+w+'\')"'
+    + (h.past.length?'':' disabled')+' title="Undo the last change to this form (Ctrl+Z)">⟲</button>'
+    + '<button class="btn sm hist" data-h="redo" onclick="histRedo(\''+w+'\')"'
+    + (h.future.length?'':' disabled')+' title="Redo (Ctrl+Shift+Z)">⟳</button>';
+}
+/* the buttons are inside the pane the redraw replaces, so after a
+   restore they are repainted in place rather than redrawn */
+function histPaint(w){
+  const pane=document.getElementById(w==='in'?'rPane':'iPane'); if(!pane) return;
+  const h=HIST[w];
+  const u=pane.querySelector('.hist[data-h="undo"]'), r=pane.querySelector('.hist[data-h="redo"]');
+  if(u) u.disabled=!h.past.length;
+  if(r) r.disabled=!h.future.length;
+}
+/* a field edit is one step when the browser says the edit is over,
+   not one step per keystroke */
+document.addEventListener('change',e=>{
+  if(histLock) return;
+  if(e.target.closest&&e.target.closest('#rPane')&&nIn) histSnap('in');
+  if(e.target.closest&&e.target.closest('#iPane')&&nDn) histSnap('out');
+},true);
+/* Ctrl+Z / Ctrl+Shift+Z. Inside a text box the browser's own undo is
+   the better answer - it steps through what was typed - so this stays
+   out of the way there and takes over everywhere else, which is where
+   the mis-clicks happen. */
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)) return;
+  const k=(e.key||'').toLowerCase();
+  if(k!=='z'&&k!=='y') return;
+  const t=e.target, tag=(t&&t.tagName||'').toUpperCase();
+  if(tag==='TEXTAREA'||(tag==='INPUT'&&/^(text|search|url|tel|email|number|password|)$/i.test(t.type||''))) return;
+  const w=nIn?'in':nDn?'out':null; if(!w) return;
+  e.preventDefault();
+  if(k==='y'||e.shiftKey) histRedo(w); else histUndo(w);
+});
 let nIn=null;
-function newInbound(){ syncSettle(); rSel=null; renderRList(); /* ONE blank row. It used to start with three, which is a guess about
+function newInbound(){ syncSettle(); histClear('in'); rSel=null; renderRList(); /* ONE blank row. It used to start with three, which is a guess about
      how many things are on the paper - usually wrong, and the empties sit
      there looking like work not done. + Add row costs one click. */
   nIn={type:'IN',rows:[{}]}; drawInbound(); }
@@ -689,7 +778,7 @@ function drawInbound(){
   /* the kind of a filed note is not editable: a GRN that became an
      SRN would have to move stock it has already booked in */
   $('#rPane').innerHTML=`<div class="h"><h3>${E?'Editing '+esc(E):'New inbound'}</h3><span class="k">${E?'every row at once · ✕ removes one · changes land together':'gets its ticket no when saved'}</span><div class="sp"></div>
-    ${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div><button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button>`}</div>
+    ${histBtns('in')}${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div><button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button>`}</div>
   <div class="pbody">
     ${R?`<div class="box rt"><h4>Site return details</h4><div class="fh">
       <div class="f"><label>Removed on · optional</label><input class="in mono" type="date" id="nRem" value="${nIn.removed||''}"><small>leave empty if not known</small></div>
@@ -834,6 +923,11 @@ async function addCodeHere(i){
   }catch(e){ toast(e.message||String(e)); }
 }
 function drawRows(){
+  /* every structural change to this form comes through here - a row
+     added, removed, split, a line picked - so this is where a step is
+     recorded. An identical snapshot is dropped, so a redraw that
+     changed nothing is not a step. */
+  histSnap('in');
   /* redrawn with the rows, because the whole point is that it moves
      while he is still entering drums */
   const rr=$('#rsvRoll'); if(rr) rr.innerHTML=rsvStrip(nIn.rows);
@@ -1130,11 +1224,11 @@ function showDispatch(t){
   </div>`;
 }
 let nDn=null;
-function newDispatch(){ syncSettle(); iSel=null; renderIList(); nDn={dest:'site',party:'',purpose:'Repair',partyRef:'',date:today(),time:nowHM(),site:'',siteName:'',project:'',requestedBy:'',receiver:'',vehicle:'',driver:'',driverNic:'',contact:'',issuedBy:ME(),issuedContact:'',rows:[{}]}; drawDispatch(); }
+function newDispatch(){ syncSettle(); histClear('out'); iSel=null; renderIList(); nDn={dest:'site',party:'',purpose:'Repair',partyRef:'',date:today(),time:nowHM(),site:'',siteName:'',project:'',requestedBy:'',receiver:'',vehicle:'',driver:'',driverNic:'',contact:'',issuedBy:ME(),issuedContact:'',rows:[{}]}; drawDispatch(); }
 function drawDispatch(){
   const f=(k,l,ph,cls='')=>`<div class="f"><label>${l}</label><input class="in ${cls}" value="${esc(nDn[k])}" placeholder="${ph}" oninput="nDn['${k}']=this.value${k==='site'?";const n=siteLookup(this.value);if(n){nDn.siteName=n;$('#dSn').value=n}":''}" ${k==='siteName'?'id="dSn"':''}></div>`;
   const E=nDn.edit;
-  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span>${E?'':'<div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button>'}</div>
+  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span><div class="sp"></div>${histBtns('out')}${E?'':'<button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button>'}</div>
   <div class="pbody">
     <div class="box ${nDn.dest==='party'?'tpb':''}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
       <div class="f"><label>Date</label><input class="in mono" type="date" value="${nDn.date}" oninput="nDn.date=this.value"></div>
@@ -1162,6 +1256,7 @@ function drawDispatch(){
    too, and this is the same rule said once on each. */
 const partable=L=>!!L&&!L.drum&&!String(L.sn||'').trim()&&+L.qty>1;
 function drawDRows(){
+  histSnap('out');   /* same rule as drawRows */
   $('#dBody').innerHTML=nDn.rows.map((r,i)=>{
     const L=r.lineId?lById(r.lineId):null, ro=L?'readonly':'';
     const has=r.code||r.name;
