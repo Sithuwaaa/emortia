@@ -1331,6 +1331,39 @@ function dAc(i,el){
 }
 function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.rows[i]; const v=el.value.trim(); if(!v||r.code===v||r.lineId||(r.name&&!r.code)) return;
   const sn=lines.find(L=>L.status==='in'&&L.sn&&L.sn.toLowerCase()===v.toLowerCase()); if(sn) return dPickLine(i,sn.id);
+  /* TYPING A CODE LOOKS AT THE SHELF BEFORE THE CATALOGUE.
+
+     He sent 320 m of one power cable to a site and it filed as a direct
+     issue, with two loose lengths of that same code sitting in stock.
+     Neither rule he suspected had fired. Cable is not excluded, and the
+     part arithmetic was never reached: impOutMatch, which the Excel
+     import uses, matches that row and part-issues it correctly - this
+     blur handler simply never consulted it. It looked the typed value
+     up as a SERIAL, and then, for anything of six digits or more,
+     handed it to dPickMC, the catalogue. dPickMC sets lineId:null by
+     definition; its whole job is the row that is NOT in stock. So any
+     material entered by typing its code and tabbing out of the box went
+     out as a direct issue, cable or not. Cable only made it loud,
+     because dPickMC also sets cable:true and blanks the quantity, so
+     the row then demanded two readings for a length already on a shelf.
+
+     The dropdown was never wrong: it lists IN STOCK above NOT IN STOCK
+     and clicking a stock row calls dPickLine. The bug was that leaving
+     the box without clicking took the opposite branch from the one the
+     list was showing him.
+
+     WHICH LINE, when a code has several. Only a plain loose line is
+     taken - no serial, no drum, not already used on this note. That is
+     the rule impOutMatch follows and for the same reasons: a serial is
+     an identity, and a drum comes off by reading, which no keystroke
+     here can supply. Of the loose ones the LARGEST goes first, because
+     any of them will do for a count but only a big enough one will do
+     for a part - handing a 320 m issue the 50 m line is a refusal he
+     would then have to undo. The row says which line it took and how
+     much is on it, and the over-issue refusal below still applies. */
+  const loose=lines.filter(L=>L.status==='in'&&!L.party&&!L.drum&&!String(L.sn||'').trim()
+    &&!usedIds().has(L.id)&&String(L.code||'')===v&&+L.qty>0).sort((a,b)=>+b.qty-+a.qty);
+  if(loose.length) return dPickLine(i,loose[0].id);
   /* A CODE THE CATALOGUE HAS NEVER HEARD OF still identifies something.
      This used to leave the name empty, which is a row that cannot be
      saved until he notices which one it is and types something - and

@@ -166,7 +166,15 @@ is('both ask originOf', src.split('originOf(L)').length - 1 >= 2, true);
      Material code column shows the code rather than whatever the row was
      matched on. Two fewer places touching a serial is the direction this
      number is supposed to move in. Looked, then moved it. */
-  is('the page mentions a serial exactly where it did', n, 40);
+  /* 40 -> 41. The one that arrived is in dClose, where typing a
+     material code and leaving the box now looks at the shelf before
+     the catalogue: !String(L.sn||'').trim() is the test that a line
+     carries no serial, and so is interchangeable with any other line
+     of that code. It is the same comparison impOutMatch makes two
+     entries above, for the same reason, and it renders nothing - a
+     serial that is never printed cannot be printed unescaped. Looked
+     at it, then moved the number. */
+  is('the page mentions a serial exactly where it did', n, 41);
 
   /* ---- and one of those mentions must not be the code column ----
 

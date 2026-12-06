@@ -167,7 +167,7 @@ It tests the **working tree**, not the staged snapshot. Those differ when someth
 half-staged; the alternative was stashing the difference on every commit and risking
 work to make the hook marginally more correct.
 
-**64 test files across 18 tools, and the cover is uneven.** 37 of them are in
+**66 test files across 18 tools, and the cover is uneven.** 39 of them are in
 `tools/_lib` and 27 sit beside the tool they test. wh24 has five, design-extractor,
 materials and project-update three each.
 
