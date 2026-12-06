@@ -646,5 +646,57 @@ console.log('\n--- the counts row under his header is still skipped ---');
   }
 }
 
+/* ---- AND THE OTHER HALF OF IT IS IN THE DATABASE -------------------
+
+   The block above proves the PAGE sends one item per sheet row. It
+   cannot prove what the database does with one. wh_add_inbound_line is
+   the only thing that books an inbound item, and if it ever looped - on
+   a quantity, on a drum count, on anything - one item sent would become
+   several items held, and every assertion above would still be green.
+
+   That is the vector a client-side test cannot see, so it is read here
+   from the last definition of the function, which is the one the
+   database has. One insert, no loop, no generate_series. */
+{
+  const SQLDIR = path.join(__dirname, '..', '..', 'supabase');
+  const sqlFiles = fs.readdirSync(SQLDIR).filter(f => /^\d+_.*\.sql$/.test(f))
+    .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  const lastSql = fn => {
+    let body = null, from = null;
+    for (const f of sqlFiles) {
+      const m = fs.readFileSync(path.join(SQLDIR, f), 'utf8').replace(/\r/g, '')
+        .match(new RegExp('create or replace function ' + fn + '\\([^)]*\\)[\\s\\S]*?\\$\\$;', 'i'));
+      if (m) { body = m[0]; from = f; }
+    }
+    return { body, from };
+  };
+  const strip = x => (x || '').replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .split('\n').map(l => l.replace(/--.*$/, '')).join('\n');
+
+  console.log('\n--- one item sent is one item booked ---');
+  const al = lastSql('wh_add_inbound_line');
+  const A = strip(al.body);
+  is('wh_add_inbound_line was found', A.length > 200, true);
+  console.log('  it lives in ' + al.from);
+  is('it books exactly one item', (A.match(/insert into wh_items/g) || []).length, 1);
+  is('and writes exactly one line against the note', (A.match(/insert into wh_lines/g) || []).length, 1);
+  is('it does not loop', /\bloop\b/.test(A), false);
+  is('nor generate a series of anything', /generate_series/.test(A), false);
+  is('nor divide the quantity by anything', /\bq\s*\/|\/\s*q\b/.test(A), false);
+  is('the quantity it books is the quantity it was given',
+     /q := coalesce\(nullif\(it->>'qty',''\)::numeric, 1\)/.test(A), true);
+  is('and nothing in it mentions a split', /split/i.test(A), false);
+
+  /* the inbound note function calls it once per item in the payload and
+     not once per unit of anything */
+  const inb = strip(lastSql('wh_inbound').body);
+  is('wh_inbound walks the items it was sent, one at a time',
+     /for it in select \* from jsonb_array_elements\(p->'items'\) loop/.test(inb), true);
+  is('and hands each to wh_add_inbound_line once',
+     (inb.match(/wh_add_inbound_line\(/g) || []).length, 1);
+  is('with a line number that counts items, not units',
+     /ln := ln \+ 1;/.test(inb), true);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
