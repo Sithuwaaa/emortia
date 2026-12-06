@@ -373,5 +373,155 @@ console.log('\n--- the counts row under his header is still skipped ---');
   }
 }
 
+/* ---- ONE SHEET ROW IS ONE ITEM, WHATEVER THE MATERIAL --------------
+
+   THE REPORT, AND WHAT IT TURNED OUT TO BE. One 9,000 m row of power
+   cable was said to have become fifteen items on import, and
+   canSplit/splitPlan - the manual form's "Split into units", which
+   turns one bulk length into several named drums - was the suspect.
+
+   IT WAS NOT THAT, and the database says so plainly. The inbound note
+   carries ONE line for that code. The item the import created still
+   exists and is the only one of the fifteen whose quantity has ever
+   been reduced. And no item in the warehouse has a drum name or a
+   reading at all - applySplit always writes a drum name, so it has
+   never run on this data.
+
+   The other fourteen rows are PART-ISSUES. 071's outbound branch takes
+   a length off the line it came from and inserts a row carrying what
+   left, keeping the inbound note on it, which is why all fifteen read
+   as one delivery. Six outbound notes over six days; nine of those
+   pieces have since come back from site, which is why they are in
+   stock rather than out. 3,690 m is what is left of the 9,000, and
+   3,690 plus the fourteen pieces comes to 9,000 exactly.
+
+   So nothing is being changed here, because nothing split. What is
+   being added is the assertion that was missing: that one row in means
+   one item out, for EVERY material and not only cable. A guard written
+   only around cable would not have noticed the next one. */
+{
+  const sandbox2 = [
+    grab(/const CABLECATS=[^\n]*/, 'CABLECATS'),
+    grab(/const isCableRow=[^\n]*/, 'isCableRow'),
+    grab(/const SPLIT_KINDS=[^\n]*/, 'SPLIT_KINDS'),
+    grab(/const canSplit=[^\n]*/, 'canSplit'),
+    grab(/const impIsReturn=[^\n]*/, 'impIsReturn'),
+    grab(/function impDate\(v\)\{[\s\S]*?\n\}/, 'impDate'),
+    grab(/function impInGroups\(rows\)\{[\s\S]*?\n\}/, 'impInGroups'),
+    grab(/function impInPayload\(grp\)\{[\s\S]*?\n\}/, 'impInPayload'),
+    grab(/const impInKey=[\s\S]*?\.join\('\|'\);/, 'impInKey')
+  ].join('\n');
+  const made2 = new Function('MC', 'CONDS', 'today', 'ME', 'nIn',
+    sandbox2 + '; return {canSplit,isCableRow,impInPayload,impInGroups};');
+  const F = made2(MC, ['Good', 'Faulty', 'Scrap'], () => '2026-12-07', () => 'ZZ Tester',
+    { type: 'IN' });
+
+  /* the sheet row, in his shape: a bulk power cable length in metres.
+     Reserved code; the real one is not written down here. */
+  const bulk = ['ZZ0001', '1000000861', 'ZZ_PWR_CABLE_10AWG_2CORE_SYNTH', 'M', '9000', ''];
+
+  console.log('\n--- a 9,000 m row makes one item of 9,000 ---');
+  {
+    MC.clear();
+    const { rows } = one(bulk);
+    is('the sheet row is read as one row', rows.length, 1);
+    is('with the whole quantity on it', rows[0].qty, 9000);
+    is('in metres', rows[0].uom, 'M');
+    is('and nothing made it a drum', rows[0].drum ?? null, null);
+    is('nor gave it a pack', rows[0].pack ?? null, null);
+    /* the importer does not carry the form's split state at all */
+    is('no split was begun on it', rows[0]._split ?? null, null);
+    is('and it is not a piece OF a split', rows[0].splitOf ?? null, null);
+
+    const grp = F.impInGroups(rows)[0];
+    const p = F.impInPayload(grp);
+    is('the note it files has one item', p.items.length, 1);
+    is('of nine thousand', p.items[0].qty, 9000);
+    is('with no drum, no pack and no reading',
+       [p.items[0].pack, p.items[0].drum_name, p.items[0].drum_lower,
+        p.items[0].drum_upper, p.items[0].read_start, p.items[0].read_end],
+       [null, null, null, null, null, null]);
+  }
+
+  console.log('\n--- the split button exists, and the importer still does not use it ---');
+  {
+    /* THIS IS THE POINT OF THE PAIR. That same row, in the manual form,
+       IS offered the split - it is a plain cable length whose name says
+       PWR, which is exactly what canSplit was written for. So the guard
+       above is not true because the row is ineligible; it is true
+       because the import path never asks. */
+    MC.clear();
+    const r = one(bulk).rows[0];
+    is('the form would offer this very row a split', F.canSplit(r), true);
+    is('because it is a cable row', F.isCableRow(r), true);
+
+    /* and the import functions contain no route to it */
+    const impSrc = ['impPlan', 'impRows', 'impInGroups', 'impInPayload', 'impOutGroups',
+      'impOutPayload', 'impApply', 'impFileNotes', 'impScan', 'impoScan']
+      .map(n => grab(new RegExp('(function|async function) ' + n + '\\([^)]*\\)\\{[\\s\\S]*?\\n\\}'), n))
+      .join('\n');
+    for (const bad of ['applySplit', 'splitPlan', 'canSplit', 'openSplit', '_split', 'splitOf', 'splitTotal'])
+      is('no import function mentions ' + bad, impSrc.includes(bad), false);
+
+    /* ONE OF THEM DOES TOUCH THE FORM, and that is the design: a sheet
+       that makes a single note lands in the form to be checked before
+       it is saved. So the assertion is not "nothing touches nIn.rows" -
+       that would be false and would have to be loosened the moment
+       anybody read it. It is that the only thing done to those rows is
+       to append the imported ones, one for one. A row cannot become
+       fifteen through a concat. */
+    const apply = grab(/async function impApply\(\)\{[\s\S]*?\n\}/, 'impApply');
+    is('exactly one import function hands rows to the form',
+       ['impPlan', 'impRows', 'impInGroups', 'impInPayload', 'impOutGroups',
+        'impOutPayload', 'impFileNotes', 'impScan', 'impoScan']
+         .filter(n => grab(new RegExp('(function|async function) ' + n +
+           '\\([^)]*\\)\\{[\\s\\S]*?\\n\\}'), n).includes('nIn.rows')).length, 0);
+    is('and all it does to them is append the imported ones',
+       /nIn\.rows=nIn\.rows\.filter\(r=>Object\.keys\(r\)\.length>0\)\.concat\(IMP\.rows\);/.test(apply), true);
+    is('there is no other assignment to them in it',
+       (apply.match(/nIn\.rows\s*=/g) || []).length, 1);
+  }
+
+  console.log('\n--- and it holds for every material, not just cable ---');
+  {
+    /* one row of each shape the sheets actually carry, each asserted to
+       come out as exactly one item of exactly what the sheet said */
+    const cases = [
+      ['a bulk cable length', 'ZZ_PWR_CABLE_SYNTH', 'M', '9000', 9000],
+      ['a short cable length', 'ZZ_IF_CABLE_SYNTH', 'M', '50', 50],
+      ['a roll', 'ZZ_EARTH_CABLE_SYNTH', 'ROLL', '12', 12],
+      ['a count of radios', 'ZZ RRU SYNTH B2', 'EA', '42', 42],
+      ['a single radio', 'ZZ RRU SYNTH B2', 'EA', '1', 1],
+      ['a set', 'ZZ ANT BRACKET SYNTH', 'SET', '6', 6],
+      ['a quantity with a separator', 'ZZ_PWR_CABLE_SYNTH', 'M', '1,280', 1280],
+      ['a fractional length', 'ZZ_PWR_CABLE_SYNTH', 'M', '2.5', 2.5],
+      ['no quantity at all', 'ZZ RRU SYNTH B2', 'EA', '', 1]
+    ];
+    for (const [what, name, uom, cell, want] of cases) {
+      MC.clear();
+      const { rows } = one(['ZZ0001', '1000000861', name, uom, cell, '']);
+      const p = F.impInPayload(F.impInGroups(rows)[0]);
+      is(what + ' is one item', p.items.length, 1);
+      is(what + ' carries ' + want, p.items[0].qty, want);
+    }
+  }
+
+  console.log('\n--- and N rows are N items, never more ---');
+  {
+    MC.clear();
+    const body = [];
+    for (let i = 0; i < 15; i++)
+      body.push(['ZZ0001', '100000086' + (i % 10), 'ZZ_PWR_CABLE_SYNTH', 'M', String(600), '']);
+    const plan = impPlan([HEAD, ...body]);
+    const rows = impRows(plan);
+    is('fifteen rows read as fifteen', rows.length, 15);
+    const p = F.impInPayload(F.impInGroups(rows)[0]);
+    is('and file as fifteen items', p.items.length, 15);
+    is('coming to nine thousand between them',
+       p.items.reduce((n, it) => n + it.qty, 0), 9000);
+    is('with none of them a drum', p.items.filter(it => it.drum_name).length, 0);
+  }
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
