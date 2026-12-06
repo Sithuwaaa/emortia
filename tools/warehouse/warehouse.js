@@ -431,7 +431,22 @@ const dtshort = t=>dshort(t&&t.date)+(t&&t.time?' · '+t.time:'');
 const tById = id=>tickets.find(t=>t.id===id);
 const lById = id=>lines.find(L=>L.id===id);
 const inProj = L => !proj || L.project===proj;
-const tkCls = id=>id.startsWith('OBN')?'dn':id.startsWith('SRN')?'rt':'';
+/* THE ONE PLACE THAT READS A NOTE'S NUMBER RATHER THAN ITS KIND, and
+   it reads it only to pick a colour. 076 renumbered notes as
+   TW-IBN / TW-IBR / TW-OBS / TW-OBT, per kind and per month, so both
+   shapes have to be understood: notes filed before it keep the numbers
+   they were issued under, which is the rule 051 set and this does not
+   get to change.
+
+   RTN MOVES COLOUR, and that is a consequence rather than a decision.
+   Four prefixes were asked for and there are five kinds of note, so SRN
+   and RTN share the IBR series - which means a number can no longer
+   tell them apart, and neither can anything deriving from one. An RTN
+   used to come out with no class at all and now reads as a return,
+   which is what it is. Everything that needs the kind, including the
+   note's own type, takes it from wh_notes.kind, not from here. */
+const tkCls = id=>{ const s=String(id||'');
+  return /^(OBN|TW-OB)/.test(s)?'dn':/^(SRN|TW-IBR)/.test(s)?'rt':''; };
 const tkChip = id=> id?`<span class="tk ${tkCls(id)}" onclick="event.stopPropagation();openTicket('${id}')">${id}</span>`:'<span style="color:var(--dim)">—</span>';
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('on'),2200); }
 function whereOf(L){
@@ -2277,7 +2292,7 @@ async function impoApply(){
      afterwards with the reason, in the same report that already shows
      a refusal from the server. */
   const noSite=IMPO.groups.filter(g=>!impOutHas(g));
-  const filing=IMPO.groups.filter(impOutHas);
+  const filing=IMPO.groups.filter(impOutHas).sort(impByDate);
   if(!filing.length) throw new Error(impIsParty()
     ? 'No group has a company. An outbound note to a 3rd party cannot be filed without one - fill the Company column in and paste again.'
     : 'No group has a site ID. An outbound note to a site cannot be filed without one - fill the Site ID column in and paste again.');
@@ -2392,12 +2407,26 @@ function impInPayload(grp){
       source:'', pack:null, drum_name:null, drum_lower:null, drum_upper:null,
       read_start:null, read_end:null}))};
 }
+/* FILED IN DATE ORDER, BECAUSE THE NUMBER CARRIES THE MONTH. 076 takes
+   a note's month from the note's own date and counts within it, so a
+   reload of a year of history lands in the right month whatever order
+   it is filed in. The SEQUENCE inside a month is still the order the
+   notes are filed, and that was the order the groups happened to come
+   out of the sheet - which is not date order, so TW-IBN-26-09-0001
+   could end up being the later of two September notes.
+
+   Sorting here rather than in the grouping, because the preview lists
+   the groups and he reads that list against his sheet; the order he
+   sees is the order they will be numbered in. A group whose date would
+   not parse goes last, since it will be filed under today. */
+const impByDate=(a,b)=>{ const x=a.date||'', y=b.date||'';
+  if(!x!==!y) return x?-1:1; return x.localeCompare(y); };
 /* filed one at a time, each its own call, so a refusal is its own and
    the rest still land - the same shape the outbound import uses */
 async function impFileNotes(){
   IMP.busy=true; impCount();
   const log=$('#impLog'), done=[], failed=[];
-  const groups=IMP.groups.slice();
+  const groups=IMP.groups.slice().sort(impByDate);
   for(let i=0;i<groups.length;i++){
     const g=groups[i];
     try{ const id=await DB.whInbound(impInPayload(g)); done.push(id); }
