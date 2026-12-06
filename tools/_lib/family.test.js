@@ -76,7 +76,11 @@ const FEATURES = [];
     FEATURES.push({ key: m[1], group: g[1], unlisted: un ? un[1] : null });
   }
 }
-is('every tool in access.js was found', FEATURES.length, 18);
+/* 18 -> 19 on 7 Dec 2026: tool:solo, the song splitter, next to
+   tool:lyric-video in the Emortia group. A count, so that a tool
+   appearing or vanishing from access.js is noticed rather than
+   discovered; moved having looked at which one arrived. */
+is('every tool in access.js was found', FEATURES.length, 19);
 
 /* group name -> the family key used in CSS. The one place the two
    vocabularies meet, and it is five lines rather than sixteen. */
@@ -425,7 +429,22 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        had to take its place. */
     'project-update':
               ['p-ink','p-dim','p-acc2','p-glass','p-edge','p-faint','p-chip',
-               'p-field','p-solid','p-inset','p-shadow','tint','scene','chip-under']
+               'p-field','p-solid','p-inset','p-shadow','tint','scene','chip-under'],
+    /* Solo (7 Dec 2026) is a dark rose-and-wine page of its own, the way
+       Material Codes has its photograph. These are its surface
+       vocabulary, not an accent of its own invention: --bg2 is the
+       deeper half of the background, --soft and --dim the two text
+       tiers below white, --deep the wine the lanes sit on, --glass the
+       panel gradient, and --rose/--rose2/--rose3 the one accent in
+       three weights.
+
+       THE ACCENT ITSELF IS STILL GOVERNED, which is the whole point of
+       the check and the reason this is a declaration rather than a
+       STANDALONE exemption: --rose is #d15873 and the Tools card's
+       --tcBand is #D15873, the same colour. A tool showing one colour
+       on the directory and another when opened is the bug this file
+       was written for, and solo does not do it. */
+    solo:     ['bg2','soft','dim','deep','glass','rose','rose2','rose3']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

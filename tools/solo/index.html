@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en" data-cat="emortia" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Split a song into its parts - lead vocal, harmonies, kick, snare, hats, bass, piano, guitar, strings - and turn each one up, down or off.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Emortia">
+<meta property="og:title" content="Solo · Emortia">
+<meta property="og:description" content="Split a song into its parts - lead vocal, harmonies, kick, snare, hats, bass, piano, guitar, strings - and turn each one up, down or off.">
+<meta property="og:url" content="https://emortia.com/tools/solo/">
+<meta property="og:image" content="https://emortia.com/og/og-emortia.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Emortia – Solo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solo · Emortia">
+<meta name="twitter:description" content="Split a song into its parts - lead vocal, harmonies, kick, snare, hats, bass, piano, guitar, strings - and turn each one up, down or off.">
+<meta name="twitter:image" content="https://emortia.com/og/og-emortia.png">
+<meta name="theme-color" content="#12070b">
+<title>Solo · Emortia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b03a56'/%3E%3Cg fill='%23170d10'%3E%3Crect x='8' y='13' width='3' height='8' rx='1.5'/%3E%3Crect x='13' y='9' width='3' height='14' rx='1.5'/%3E%3Crect x='18' y='11' width='3' height='10' rx='1.5'/%3E%3Crect x='23' y='8' width='3' height='15' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Emortia">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/pwa.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="../_lib/owner-config.js"></script>
+<script src="../_lib/owner.js"></script>
+<script src="../_lib/supabase-config.js"></script>
+<script src="../_lib/db.js?v=14"></script>
+<script src="../_lib/access-config.js"></script>
+<script src="../_lib/access.js"></script>
+<script>Access.protect({ owner: true, feature: 'tool:solo' });</script>
+<!-- the two shared sheets every tool page loads, at the one version
+     the rest of them load and in this order: category.css after
+     nav.css, because it depends on what nav.css sets. family.test.js
+     holds every tool to both. -->
+<link rel="stylesheet" href="../_lib/nav.css?v=7">
+<link rel="stylesheet" href="../_lib/category.css?v=13">
+<style>
+:root{
+  --bg:#12070b;--bg2:#1c0a11;--text:#fff;--soft:#E3DEEA;--dim:#9C8E99;--line:rgba(255,255,255,.10);
+  --rose:#d15873;--rose2:#b03a56;--rose3:#e87a94;--deep:#4a2632;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 50%,rgba(255,255,255,.06));
+  --ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.4,.64,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 700px at 15% -10%,rgba(209,88,115,.22),transparent 60%),radial-gradient(900px 600px at 100% 10%,rgba(120,40,90,.20),transparent 60%),radial-gradient(1000px 700px at 50% 120%,rgba(176,58,86,.16),transparent 60%),var(--bg);background-attachment:fixed}
+button{font-family:inherit;cursor:pointer}
+.mono{font-family:'Space Mono',monospace}
+
+/* ---- top bar ---- */
+.top{display:flex;align-items:center;gap:14px;padding:18px 28px}
+.logo{width:38px;height:38px;flex:none}
+.brand{font:700 21px 'Bricolage Grotesque';letter-spacing:-.01em}
+.sep{width:1px;height:24px;background:var(--line)}
+.tool{display:flex;align-items:center;gap:10px}
+.tool b{font:800 22px 'Bricolage Grotesque';letter-spacing:-.01em}
+.chip{font:700 10.5px 'Space Mono';letter-spacing:.14em;text-transform:uppercase;color:var(--rose3);padding:5px 10px;border-radius:999px;background:rgba(209,88,115,.12);border:1px solid rgba(209,88,115,.3)}
+.top .sp{flex:1}
+.user{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:14px;background:linear-gradient(135deg,#8f2a45,#5a1a2c);font:700 14px 'Space Mono'}
+.user i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--rose),#7e2440);display:grid;place-items:center}
+
+.wrap{max-width:1320px;margin:0 auto;padding:8px 28px 120px}
+.glass{background:var(--glass),rgba(40,14,24,.55);border:1px solid rgba(255,255,255,.12);border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 60px -30px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.eyebrow{font:700 11px 'Space Mono';letter-spacing:.16em;text-transform:uppercase;color:var(--rose3);display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--rose)}
+h1{font:800 clamp(40px,5vw,64px)/1 'Bricolage Grotesque';letter-spacing:-.03em;margin:14px 0 14px}
+.lead{font-size:17px;line-height:1.6;color:var(--soft);max-width:56ch;margin:0}
+
+/* ---- capsule buttons (Emortia rose) ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:999px;font:700 14px 'Hanken Grotesk';color:#fff;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);transition:transform .15s,background .2s,filter .2s}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:active{transform:scale(.97)}
+.btn.pri{border:1.5px solid rgba(255,255,255,.55);background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12)),linear-gradient(180deg,var(--rose),var(--rose2));box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 10px 24px -10px rgba(209,88,115,.8);text-shadow:0 1px 2px rgba(60,10,25,.35)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.pri:disabled{filter:saturate(.3);opacity:.55;cursor:default}
+.btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+.ico{width:38px;height:38px;padding:0;border-radius:50%}
+
+/* ---- step 1: bring a song ---- */
+#s1{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:stretch}
+.hero{padding:44px 44px 40px;display:flex;flex-direction:column}
+.hero .stems{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.hero .stems span{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;font-weight:600;color:var(--soft)}
+.hero .stems span i{width:8px;height:8px;border-radius:50%}
+.hero .foot{margin-top:auto;padding-top:30px;color:var(--dim);font-size:13px;line-height:1.6}
+.in{padding:30px;display:flex;flex-direction:column;gap:18px}
+.drop{flex:1;min-height:250px;border-radius:22px;border:1.5px dashed rgba(232,122,148,.45);background:radial-gradient(80% 90% at 50% 0%,rgba(209,88,115,.14),transparent 70%),rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;cursor:pointer;transition:background .25s,border-color .25s,transform .25s var(--ease)}
+.drop:hover,.drop.drag{border-color:var(--rose3);background:radial-gradient(80% 90% at 50% 0%,rgba(209,88,115,.26),transparent 70%),rgba(0,0,0,.18)}
+.drop.drag{transform:scale(1.01)}
+.drop .big{width:74px;height:74px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(115deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12)),linear-gradient(180deg,var(--rose),var(--rose2));border:1.5px solid rgba(255,255,255,.5);box-shadow:0 16px 30px -14px rgba(209,88,115,.9)}
+.drop .big svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drop h3{margin:6px 0 0;font:700 20px 'Bricolage Grotesque'}
+.drop p{margin:0;color:var(--dim);font-size:13.5px}
+.fmts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+.fmts span{font:700 10.5px 'Space Mono';letter-spacing:.08em;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--soft)}
+.fmts span.v{color:#c9b6ff;background:rgba(160,130,255,.12)}
+.or{display:flex;align-items:center;gap:12px;color:var(--dim);font:700 11px 'Space Mono';letter-spacing:.14em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.link{display:flex;gap:10px}
+.link .box{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 8px 0 16px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);transition:border-color .2s,box-shadow .2s}
+.link .box:focus-within{border-color:var(--rose);box-shadow:0 0 0 3px rgba(209,88,115,.22)}
+.link input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:500 14.5px 'Hanken Grotesk'}
+.link input::placeholder{color:var(--dim)}
+.src{display:flex;align-items:center;gap:6px;font:700 11px 'Space Mono';letter-spacing:.06em;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--soft);white-space:nowrap}
+.src svg{width:14px;height:14px}
+.srcs{display:flex;gap:8px;flex-wrap:wrap}
+.srcs .src{opacity:.75}
+.lmsg{font-size:13px;line-height:1.55;padding:10px 14px;border-radius:12px;display:none}
+.lmsg.ok{display:block;background:rgba(94,211,154,.1);color:#9ff0c6;border:1px solid rgba(94,211,154,.25)}
+.lmsg.no{display:block;background:rgba(247,168,107,.1);color:#ffcf9f;border:1px solid rgba(247,168,107,.3)}
+.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mode label{position:relative;cursor:pointer}
+.mode input{position:absolute;opacity:0}
+.mode .card{display:block;height:100%;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);transition:all .2s}
+.mode .card b{display:block;font:700 14.5px 'Hanken Grotesk'}
+.mode .card small{display:block;color:var(--dim);font-size:12px;margin-top:3px;line-height:1.4}
+.mode .card em{float:right;font:700 11px 'Space Mono';font-style:normal;color:var(--rose3)}
+.mode input:checked+.card{background:linear-gradient(160deg,rgba(209,88,115,.28),rgba(209,88,115,.08));border-color:rgba(232,122,148,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.go{display:flex;align-items:center;gap:14px}
+.go .note{color:var(--dim);font-size:12.5px;line-height:1.5;flex:1}
+
+/* ---- step 2: splitting ---- */
+#s2{display:none;padding:46px;text-align:center}
+#s2 h2{font:800 34px 'Bricolage Grotesque';margin:18px 0 6px;letter-spacing:-.02em}
+#s2 .sub{color:var(--soft);margin:0 0 28px}
+.orb{width:120px;height:120px;margin:0 auto;border-radius:50%;position:relative;background:radial-gradient(60% 60% at 35% 30%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,var(--rose),#7e2440);box-shadow:0 0 0 10px rgba(209,88,115,.1),0 0 60px rgba(209,88,115,.5)}
+.orb span{position:absolute;bottom:34px;width:9px;border-radius:5px;background:#2a0b15;animation:eq 1s ease-in-out infinite}
+.orb span:nth-child(1){left:30px;animation-delay:-.2s}.orb span:nth-child(2){left:46px;animation-delay:-.6s}.orb span:nth-child(3){left:62px;animation-delay:-.4s}.orb span:nth-child(4){left:78px;animation-delay:-.8s}
+@keyframes eq{0%,100%{height:18px}50%{height:52px}}
+.bar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;max-width:620px;margin:0 auto}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--rose2),var(--rose3));box-shadow:0 0 18px rgba(232,122,148,.7);transition:width .35s var(--ease)}
+.steps{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:24px auto 0;max-width:900px}
+.steps span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:all .35s var(--ease)}
+.steps span i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.5}
+.steps span.on{color:#fff;border-color:currentColor}
+.steps span.on i{opacity:1;box-shadow:0 0 10px currentColor}
+.steps span.done{color:#fff;background:rgba(255,255,255,.08)}
+
+/* ---- step 3: the mixer ---- */
+#s3{display:none}
+.deck{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:22px 26px}
+.art{width:92px;height:92px;border-radius:22px;position:relative;overflow:hidden;background:conic-gradient(from 210deg,#d15873,#6b2a8f,#b03a56,#e87a94,#d15873);box-shadow:0 18px 30px -16px rgba(209,88,115,.8)}
+.art::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 60% at 30% 25%,rgba(255,255,255,.45),transparent 60%)}
+.meta .eyebrow{margin-bottom:6px}
+.meta h2{margin:0;font:800 28px 'Bricolage Grotesque';letter-spacing:-.02em}
+.meta p{margin:4px 0 0;color:var(--dim);font-size:13.5px}
+.meta .tags{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.meta .tags span{font:700 11px 'Space Mono';padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.over{padding:0 26px 18px}
+.wave{position:relative;height:96px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);overflow:hidden;cursor:pointer}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.wave .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.9);left:0}
+.wave .loop{position:absolute;top:0;bottom:0;background:rgba(232,122,148,.16);border-left:2px solid var(--rose3);border-right:2px solid var(--rose3);display:none}
+.wave .sec{position:absolute;top:6px;font:700 10px 'Space Mono';letter-spacing:.1em;color:rgba(255,255,255,.55);padding-left:6px;border-left:1px solid rgba(255,255,255,.15);height:calc(100% - 12px)}
+.trans{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.play{width:56px;height:56px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center;background:linear-gradient(115deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12)),linear-gradient(180deg,var(--rose),var(--rose2));box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 12px 26px -10px rgba(209,88,115,.9);transition:transform .15s}
+.play:active{transform:scale(.94)}
+.play svg{width:22px;height:22px;fill:#fff}
+.time{font:700 13px 'Space Mono';color:var(--soft);min-width:110px}
+.tctl{display:flex;align-items:center;gap:8px;padding:5px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.tctl label{font:700 10.5px 'Space Mono';letter-spacing:.1em;color:var(--dim);padding-left:8px;text-transform:uppercase}
+.tctl b{font:700 12.5px 'Space Mono';min-width:52px;text-align:center}
+.tctl button{width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-weight:700}
+.tctl button:hover{background:rgba(255,255,255,.16)}
+.tog{height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--soft);font:700 13px 'Hanken Grotesk'}
+.tog.on{background:rgba(209,88,115,.22);border-color:var(--rose3);color:#fff}
+.trans .sp{flex:1}
+.master{display:flex;align-items:center;gap:10px;color:var(--dim);font:700 11px 'Space Mono';letter-spacing:.1em}
+
+.presets{display:flex;gap:8px;flex-wrap:wrap;padding:16px 26px;border-top:1px solid var(--line);align-items:center}
+.presets .lbl{font:700 11px 'Space Mono';letter-spacing:.14em;color:var(--dim);margin-right:6px}
+.pre{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--soft);font:600 13px 'Hanken Grotesk';transition:all .2s}
+.pre:hover{background:rgba(255,255,255,.1);color:#fff}
+.pre.on{color:#fff;border:1.5px solid rgba(255,255,255,.55);background:linear-gradient(115deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 55%,rgba(255,255,255,.1)),linear-gradient(180deg,var(--rose),var(--rose2))}
+
+.mix{margin-top:20px;padding:10px 10px 14px}
+.grp{margin:6px 6px 2px;display:flex;align-items:center;gap:10px;padding:12px 12px 6px}
+.grp b{font:800 17px 'Bricolage Grotesque'}
+.grp small{color:var(--dim);font-size:12.5px}
+.grp .sp{flex:1}
+.lane{display:grid;grid-template-columns:230px 1fr 260px;gap:16px;align-items:center;margin:6px;padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);transition:background .25s,opacity .25s,border-color .25s}
+.lane:hover{background:rgba(255,255,255,.06)}
+.lane.off{opacity:.45}
+.lane.solo{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,rgba(255,255,255,.03))}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.who .ic{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;background:linear-gradient(115deg,rgba(255,255,255,.3),rgba(255,255,255,.03) 55%,rgba(255,255,255,.1)),var(--c);border:1px solid rgba(255,255,255,.4);box-shadow:0 8px 18px -10px var(--c)}
+.who .ic svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.who b{display:block;font:700 15px 'Hanken Grotesk';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw{position:relative;height:52px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.18)}
+.lw canvas{position:absolute;inset:0;width:100%;height:100%}
+.lw .ph{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.85);left:0}
+.ctl{display:flex;align-items:center;gap:8px}
+.ms{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--soft);font:700 12px 'Space Mono';transition:all .15s}
+.ms.m.on{background:#5a1a2c;border-color:#e87a94;color:#ffb3c4}
+.ms.s.on{background:var(--c);border-color:rgba(255,255,255,.6);color:#fff;box-shadow:0 0 14px -2px var(--c)}
+.fader{flex:1;display:flex;flex-direction:column;gap:5px}
+.fader .row{display:flex;justify-content:space-between;font:700 11px 'Space Mono';color:var(--dim)}
+.fader .row b{color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--c) var(--p,70%),rgba(255,255,255,.12) var(--p,70%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:radial-gradient(60% 60% at 35% 30%,#fff,#f3dbe2);border:2px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:rgba(255,255,255,.12)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--c)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--c)}
+.meter{width:8px;height:44px;border-radius:4px;background:rgba(255,255,255,.08);position:relative;overflow:hidden;flex:none}
+.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,var(--c),#fff);border-radius:4px;transition:height .06s linear}
+.pan{width:34px;height:34px;flex:none;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);position:relative;cursor:ns-resize}
+.pan::after{content:'';position:absolute;left:50%;top:4px;width:2px;height:11px;margin-left:-1px;border-radius:2px;background:#fff;transform-origin:50% 13px;transform:rotate(var(--a,0deg))}
+.dl{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--soft)}
+.dl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dl:hover{background:rgba(255,255,255,.12);color:#fff}
+
+.demo{margin-top:14px;font-size:12.5px;color:var(--dim);text-align:center}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:14px;background:#2a0f19;border:1px solid rgba(232,122,148,.4);font-size:14px;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);transition:all .35s var(--ease);z-index:50;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.fadein{animation:fi .6s var(--ease) both}
+@keyframes fi{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:980px){#s1{grid-template-columns:1fr}.lane{grid-template-columns:1fr;gap:10px}.deck{grid-template-columns:auto 1fr}.actions{grid-column:1/-1;justify-content:flex-start}.mode{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9617c"/><stop offset="1" stop-color="#8f2a45"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="url(#lg)"/><rect x="11" y="16" width="3.2" height="8" rx="1.6" fill="#1c070d"/><rect x="16.2" y="15" width="3.2" height="10" rx="1.6" fill="#1c070d"/><rect x="21.4" y="15" width="3.2" height="10" rx="1.6" fill="#1c070d"/><rect x="26.6" y="13" width="3.2" height="14" rx="1.6" fill="#1c070d"/></svg>
+  <a class="brand" href="/" style="color:inherit;text-decoration:none">Emortia</a><span class="sep"></span>
+  <div class="tool"><b>Solo</b><span class="chip">Music · Stems</span></div>
+  <div class="sp"></div>
+  <div class="user"><i><svg width="16" height="16" viewBox="0 0 40 40"><rect x="9" y="15" width="4" height="10" rx="2" fill="#1c070d"/><rect x="16" y="13" width="4" height="14" rx="2" fill="#1c070d"/><rect x="23" y="13" width="4" height="14" rx="2" fill="#1c070d"/><rect x="30" y="10" width="4" height="20" rx="2" fill="#1c070d"/></svg></i>Sithuwaaa</div>
+</header>
+
+<main class="wrap">
+  <!-- 1 · bring a song -->
+  <section id="s1" class="fadein">
+    <div class="glass hero">
+      <span class="eyebrow">Music · Emortia studio</span>
+      <h1>Solo</h1>
+      <p class="lead">Bring a song in and Solo pulls it apart - lead vocal, harmonies, kick, snare, hats, bass, piano, guitar, strings. Turn any part up, down or off, solo it to learn it, and download any of them.</p>
+      <div class="stems" id="heroStems"></div>
+      <p class="foot">Audio or video files work - the sound is taken out of a video for you. Links work for files you can download: a direct link, Google Drive, Dropbox, OneDrive or a SoundCloud track with downloads on.</p>
+    </div>
+    <div class="glass in">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.mp4,.mov,.mkv,.webm" hidden>
+        <span class="big"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
+        <h3>Drop a song or a video here</h3>
+        <p>or click to choose a file · up to 15 minutes</p>
+        <div class="fmts"><span>MP3</span><span>WAV</span><span>FLAC</span><span>M4A</span><span>OGG</span><span class="v">MP4</span><span class="v">MOV</span><span class="v">MKV</span><span class="v">WEBM</span></div>
+      </label>
+      <div class="or">OR PASTE A LINK</div>
+      <div class="link">
+        <div class="box"><span class="src" id="srcTag">LINK</span><input id="url" placeholder="https://… a song or video link" autocomplete="off"></div>
+        <button class="btn" id="fetch">Fetch</button>
+      </div>
+      <div class="lmsg" id="lmsg"></div>
+      <div class="mode" id="mode">
+        <label><input type="radio" name="m" value="4"><span class="card"><em>4</em><b>Quick</b><small>Vocals, drums, bass, everything else</small></span></label>
+        <label><input type="radio" name="m" value="6"><span class="card"><em>6</em><b>Band</b><small>Vocals, drums, bass, piano, guitar, other</small></span></label>
+        <label><input type="radio" name="m" value="10" checked><span class="card"><em>10</em><b>Studio</b><small>Lead &amp; harmony vocals, kick, snare, hats, toms, bass, piano, guitar, strings</small></span></label>
+      </div>
+      <div class="go"><span class="note" id="picked">No song yet - drop one, paste a link, or try the demo.</span>
+        <button class="btn" id="demo">Try the demo</button>
+        <button class="btn pri" id="split" disabled><svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>Split the song</button></div>
+    </div>
+  </section>
+
+  <!-- 2 · splitting -->
+  <section id="s2" class="glass">
+    <div class="orb"><span></span><span></span><span></span><span></span></div>
+    <h2 id="s2t">Splitting the song</h2>
+    <p class="sub" id="s2s">Listening for every part…</p>
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="steps" id="psteps"></div>
+  </section>
+
+  <!-- 3 · the mixer -->
+  <section id="s3">
+    <div class="glass fadein">
+      <div class="deck">
+        <div class="art"></div>
+        <div class="meta"><span class="eyebrow" id="mEye">Split into 10 parts</span><h2 id="mTitle">Wassa Kaale</h2><p id="mSub">Emortia · demo song · 96 BPM · A minor</p>
+          <div class="tags" id="mTags"></div></div>
+        <div class="actions">
+          <button class="btn sm" id="newSong"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New song</button>
+          <button class="btn sm" id="dlAll"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>All parts (.zip)</button>
+          <button class="btn pri sm" id="dlMix"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download this mix</button>
+        </div>
+      </div>
+      <div class="over">
+        <div class="wave" id="wave"><canvas id="wc"></canvas><div class="loop" id="loopR"></div><div class="ph" id="ph"></div></div>
+        <div class="trans">
+          <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pi"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="btn ico" id="back" title="Back 5 s"><svg viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+          <button class="btn ico" id="fwd" title="Forward 5 s"><svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
+          <span class="time" id="time">0:00 / 0:00</span>
+          <button class="tog" id="loopB" title="Loop a section">⟲ Loop chorus</button>
+          <div class="tctl"><label>Speed</label><button data-t="-">−</button><b id="spd">100%</b><button data-t="+">+</button></div>
+          <div class="tctl"><label>Key</label><button data-k="-">−</button><b id="key">±0</b><button data-k="+">+</button></div>
+          <span class="sp"></span>
+          <div class="master">MASTER<input type="range" id="mvol" min="0" max="150" value="100" style="--c:#e87a94;width:140px"></div>
+        </div>
+      </div>
+      <div class="presets" id="presets"><span class="lbl">QUICK MIXES</span></div>
+    </div>
+    <div class="glass mix" id="mix"></div>
+    <p class="demo" id="demoNote">This is a preview: the demo song is played live in your browser. Real songs are split on Emortia's server and come back as the same parts.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ the parts Solo gives back ============ */
+const IC={
+  mic:'<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>',
+  mics:'<path d="M9 4a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0v-5A2.5 2.5 0 0 0 9 4z"/><path d="M15.5 6.5a2.5 2.5 0 0 1 5 0v5a2.5 2.5 0 0 1-5 0"/><path d="M4 11a5 5 0 0 0 10 0M9 16v4"/>',
+  kick:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  snare:'<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/>',
+  hat:'<path d="M3 9h18M5 13h14"/><path d="M12 13v8"/><path d="M12 9V5"/>',
+  tom:'<ellipse cx="12" cy="7" rx="7" ry="2.5"/><path d="M5 7v9c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V7"/><path d="M8 21l2-3M16 21l-2-3"/>',
+  drums:'<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M3 3l6 4M21 3l-6 4"/>',
+  bass:'<path d="M14 3l7 7-3 1-4 4-3-3 4-4z"/><path d="M11 12l-6 6a2 2 0 1 0 3 3l6-6"/>',
+  piano:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9M6.5 14v5M10.5 14v5M14.5 14v5"/>',
+  guitar:'<path d="M19 3l2 2-6 6"/><path d="M13 9a4 4 0 0 0-5.6.4 3 3 0 0 1-2 1A3 3 0 0 0 3 13.5c0 4 3.5 7.5 7.5 7.5a3 3 0 0 0 3-2.4 3 3 0 0 1 1-2A4 4 0 0 0 15 11z"/><circle cx="9.5" cy="14.5" r="1.5"/>',
+  strings:'<path d="M4 20L20 4"/><path d="M7 4c3 0 5 2 5 5s2 5 5 5"/><path d="M4 14c2 0 4 2 4 4"/>',
+  other:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'
+};
+/* the ten parts the demo plays, and what each model joins together */
+const SRC=['lead','harm','kick','snare','hats','toms','bass','piano','guitar','strings'];
+const LANES={
+  10:[['Vocals','what is sung',[['lead','Lead vocal','the main melody','mic','#ff6f91'],['harm','Harmonies','backing &amp; harmony parts','mics','#ffa3c0']]],
+      ['Drums','split piece by piece',[['kick','Kick','bass drum','kick','#ff8a4c'],['snare','Snare','snare &amp; claps','snare','#ffb547'],['hats','Hi-hats &amp; cymbals','hats, rides, crashes','hat','#ffd75e'],['toms','Toms','fills','tom','#e0a96d']]],
+      ['Instruments','',[['bass','Bass','bass guitar &amp; sub','bass','#5ad1a4'],['piano','Piano &amp; keys','piano, rhodes, organ','piano','#6fb6ff'],['guitar','Guitar','acoustic &amp; electric','guitar','#9d8bff'],['strings','Strings &amp; pads','strings, synths, pads','strings','#c98bff']]]],
+  6:[['Parts','',[['lead+harm','Vocals','lead &amp; harmonies','mic','#ff6f91'],['kick+snare+hats+toms','Drums','the whole kit','drums','#ff8a4c'],['bass','Bass','bass guitar &amp; sub','bass','#5ad1a4'],['piano','Piano &amp; keys','piano, rhodes, organ','piano','#6fb6ff'],['guitar','Guitar','acoustic &amp; electric','guitar','#9d8bff'],['strings','Other','strings, synths, pads','other','#c98bff']]]],
+  4:[['Parts','',[['lead+harm','Vocals','lead &amp; harmonies','mic','#ff6f91'],['kick+snare+hats+toms','Drums','the whole kit','drums','#ff8a4c'],['bass','Bass','bass guitar &amp; sub','bass','#5ad1a4'],['piano+guitar+strings','Everything else','keys, guitars, strings','other','#9d8bff']]]]
+};
+const PRESETS=[['full','Full song',()=>true],['karaoke','Karaoke - no vocals',s=>!/lead|harm/.test(s)],['acap','Vocals only',s=>/lead|harm/.test(s)],
+  ['lead','Lead vocal only',s=>/lead/.test(s)],['drumless','No drums',s=>!/kick|snare|hats|toms/.test(s)],['bassless','No bass',s=>!/bass/.test(s)],
+  ['rhythm','Drums &amp; bass',s=>/kick|snare|hats|toms|bass/.test(s)],['guitar','Practise guitar - no guitar',s=>!/guitar/.test(s)]];
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let MODE=10, SONG={title:'Wassa Kaale',sub:'Emortia · demo song · 96 BPM · A minor',kind:'demo'}, lanes=[];
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2600); }
+
+/* hero chips */
+$('#heroStems').innerHTML=LANES[10].flatMap(g=>g[2]).map(l=>`<span><i style="background:${l[4]}"></i>${l[1]}</span>`).join('');
+
+/* ============ step 1 ============ */
+const drop=$('#drop'), file=$('#file');
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) pickFile(f); });
+file.addEventListener('change',()=>{ if(file.files[0]) pickFile(file.files[0]); });
+function pickFile(f){
+  const vid=/^video\//.test(f.type)||/\.(mp4|mov|mkv|webm)$/i.test(f.name);
+  SONG={title:f.name.replace(/\.[^.]+$/,''),sub:(vid?'from a video · the sound is taken out first · ':'')+(f.size/1048576).toFixed(1)+' MB',kind:vid?'video':'audio'};
+  $('#picked').innerHTML=`<b style="color:#fff">${esc(f.name)}</b> · ${vid?'video - the sound is taken out first':'audio'} · ${(f.size/1048576).toFixed(1)} MB`;
+  $('#split').disabled=false;
+}
+const SITES=[
+  /* THESE TWO REFUSALS ARE DELIBERATE AND THEY STAY. They are not a
+     missing feature and not a setting - YouTube does not permit its
+     audio to be taken out, and Spotify's is DRM-protected, so there is
+     nothing for Solo to add here. Each one names the supported path
+     instead, because the answer to "I want my song" is a real one: his
+     own master, or his own video out of YouTube Studio. Do not soften
+     them into something that implies a way round. */
+  [/(youtube\.com|youtu\.be)/i,'YOUTUBE','#ff4b4b','no','A YouTube link can\'t be used - YouTube doesn\'t permit its audio to be taken out, so this isn\'t something Solo can add. If the video is yours, download it from YouTube Studio and drop that file here.'],
+  [/spotify\.com/i,'SPOTIFY','#1ed760','no','A Spotify link can\'t be used - Spotify\'s audio is DRM-protected, so a tool like this cannot read it. If it\'s your own release, drop the master you sent your distributor.'],
+  [/(music\.apple|itunes\.apple|deezer|tidal)/i,'STREAMING','#f7a86b','no','Streaming services protect their audio, so a link can\'t be used. Drop the file instead.'],
+  [/soundcloud\.com/i,'SOUNDCLOUD','#ff7a1a','ok','SoundCloud - works when the track has downloads turned on.'],
+  [/drive\.google\.com/i,'DRIVE','#4f8df7','ok','Google Drive - the file must be shared as "anyone with the link".'],
+  [/dropbox\.com/i,'DROPBOX','#3d8bff','ok','Dropbox - ready to fetch.'],
+  [/(onedrive|1drv\.ms|sharepoint)/i,'ONEDRIVE','#3aa0ff','ok','OneDrive - the file must be shared with a link.'],
+  [/\.(mp3|wav|flac|m4a|aac|ogg|mp4|mov|mkv|webm)(\?|$)/i,'FILE','#e87a94','ok','A direct file link - ready to fetch.']
+];
+function urlInfo(u){ if(!u.trim()) return null; for(const s of SITES) if(s[0].test(u)) return s; return /^https?:\/\//i.test(u)?[null,'LINK','#9C8E99','ok','A web link - Solo will look for the audio or video file on it.']:null; }
+$('#url').addEventListener('input',()=>{ const i=urlInfo($('#url').value), t=$('#srcTag'), m=$('#lmsg');
+  if(!i){ t.textContent='LINK'; t.style.color=''; m.className='lmsg'; return; }
+  t.textContent=i[1]; t.style.color=i[2]; m.className='lmsg '+i[3]; m.textContent=i[4]; });
+$('#fetch').onclick=()=>{ const u=$('#url').value.trim(), i=urlInfo(u);
+  if(!i){ toast('Paste a link first'); return; }
+  if(i[3]==='no'){ toast('That link can\'t be used - drop the file instead'); return; }
+  const name=decodeURIComponent((u.split('?')[0].split('/').pop()||'Linked song')).replace(/\.[^.]+$/,'')||'Linked song';
+  SONG={title:name,sub:'from '+i[1].toLowerCase()+' · '+u.replace(/^https?:\/\//,'').slice(0,40),kind:'link'};
+  $('#picked').innerHTML=`<b style="color:#fff">${esc(name)}</b> · from ${i[1].toLowerCase()}`; $('#split').disabled=false; toast('Link ready - press Split the song'); };
+$('#demo').onclick=()=>{ SONG={title:'Wassa Kaale',sub:'Emortia · demo song · 96 BPM · A minor',kind:'demo'}; startSplit(); };
+$('#split').onclick=startSplit;
+$$('#mode input').forEach(r=>r.onchange=()=>MODE=+r.value);
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ============ step 2: splitting (shown as it will run) ============ */
+function startSplit(){
+  ensureAudio();
+  $('#s1').style.display='none'; const s2=$('#s2'); s2.style.display='block'; s2.classList.remove('fadein'); void s2.offsetWidth; s2.classList.add('fadein');
+  const all=LANES[MODE].flatMap(g=>g[2]);
+  const pre=[['Reading the file','#e87a94']].concat(SONG.kind==='video'?[['Taking the sound out of the video','#c9b6ff']]:[]);
+  const st=pre.concat(all.map(l=>[l[1].replace(/&amp;/g,'&'),l[4]]));
+  $('#psteps').innerHTML=st.map(s=>`<span style="color:${s[1]}"><i></i><em style="font-style:normal;color:#fff">${esc(s[0])}</em></span>`).join('');
+  const sp=$$('#psteps span'); let i=0;
+  $('#s2t').textContent='Splitting '+SONG.title;
+  const tick=()=>{ if(i>0) sp[i-1].classList.replace('on','done'); if(i>=sp.length){ $('#pbar').style.width='100%'; setTimeout(openMixer,450); return; }
+    sp[i].classList.add('on'); $('#s2s').textContent=i<pre.length?st[i][0]+'…':'Finding the '+st[i][0].toLowerCase()+'…';
+    $('#pbar').style.width=Math.round((i+1)/sp.length*100)+'%'; i++; setTimeout(tick,i<pre.length?520:340); };
+  tick();
+}
+
+/* ============ the demo song, played live ============ */
+let AC=null, master, nodes={}, SPEED=1, KEY=0, playing=false, t0=0, pos=0, LOOP=false;
+const BPM=96, BEAT=60/BPM, BAR=BEAT*4, BARS=16, LEN=BAR*BARS;
+const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
+const MEL=[[64,2],[67,1],[69,1],[67,2],[64,2],[65,2],[64,1],[62,1],[60,4],[60,2],[62,1],[64,1],[67,3],[64,1],[62,4]]; // a phrase in beats
+const SECTIONS=[[0,'INTRO'],[4,'VERSE'],[8,'CHORUS'],[12,'OUTRO']];
+function ensureAudio(){
+  if(AC) return; AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=1; master.connect(AC.destination);
+  SRC.forEach(s=>{ const g=AC.createGain(), p=AC.createStereoPanner(), a=AC.createAnalyser(); a.fftSize=256; g.connect(p); p.connect(a); a.connect(master); nodes[s]={g,p,a,v:1}; });
+  NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+}
+let NOISE, nextBeat=0, beatN=0, timer=null;
+const f=m=>440*Math.pow(2,(m-69+KEY)/12);
+function env(g,t,a,peak,dec,sus=0.0001){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(Math.max(sus,0.0001),t+a+dec); }
+function osc(type,freq,t,dur,dest,peak,a=0.005,dec){ const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=freq; env(g,t,a,peak,dec||dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t+(dec||dur)+a+0.05); return o; }
+function noise(t,dur,dest,peak,type,fr,q=1){ const s=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain(); s.buffer=NOISE; fl.type=type; fl.frequency.value=fr; fl.Q.value=q; env(g,t,0.002,peak,dur); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t); s.stop(t+dur+0.05); }
+function voice(m,t,dur,dest,peak){ const o=AC.createOscillator(), v=AC.createOscillator(), vg=AC.createGain(), g=AC.createGain(), f1=AC.createBiquadFilter(), f2=AC.createBiquadFilter(), mix=AC.createGain();
+  o.type='sawtooth'; o.frequency.value=f(m); v.frequency.value=5.2; vg.gain.value=f(m)*0.012; v.connect(vg); vg.connect(o.frequency);
+  f1.type='bandpass'; f1.frequency.value=750; f1.Q.value=6; f2.type='bandpass'; f2.frequency.value=1150; f2.Q.value=8; o.connect(f1); o.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+0.06); g.gain.setValueAtTime(peak,t+dur*0.8); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); v.start(t); o.stop(t+dur+0.05); v.stop(t+dur+0.05); }
+function schedBeat(n,t){
+  const bar=Math.floor(n/4)%BARS, b=n%4, sec=bar<4?0:bar<8?1:bar<12?2:3, ch=CH[bar%4], half=BEAT/2;
+  const D=nodes;
+  // drums (intro: hats only on bars 0-1)
+  const full=bar>=2;
+  if(full&&(b===0||b===2)) { const o=AC.createOscillator(), g=AC.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(42,t+0.25); env(g,t,0.003,1,0.32); o.connect(g); g.connect(D.kick.g); o.start(t); o.stop(t+0.4); }
+  if(full&&b===2&&sec===2){ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.setValueAtTime(130,t+half); o.frequency.exponentialRampToValueAtTime(42,t+half+0.2); env(g,t+half,0.003,0.7,0.25); o.connect(g); g.connect(D.kick.g); o.start(t+half); o.stop(t+half+0.35); }
+  if(full&&(b===1||b===3)){ noise(t,0.18,D.snare.g,0.55,'bandpass',1900,0.8); osc('triangle',190,t,0.1,D.snare.g,0.35); }
+  for(const k of [0,1]) noise(t+k*half,0.05,D.hats.g,k?0.12:0.2,'highpass',7500);
+  if(b===0&&bar%4===0&&full) noise(t,1.4,D.hats.g,0.22,'highpass',5200);
+  if(bar%4===3&&b>=2&&full) [0,1].forEach(k=>{ const tt=t+k*half, o=AC.createOscillator(), g=AC.createGain(); o.frequency.setValueAtTime(b===2?170:120,tt); o.frequency.exponentialRampToValueAtTime(b===2?110:80,tt+0.2); env(g,tt,0.003,0.6,0.25); o.connect(g); g.connect(D.toms.g); o.start(tt); o.stop(tt+0.3); });
+  // bass
+  if(bar>=2) for(const k of [0,1]){ const o=AC.createOscillator(), fl=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; o.frequency.value=f(ch[0]-24+(k&&b===3?7:0)); fl.type='lowpass'; fl.frequency.value=520; env(g,t+k*half,0.008,0.42,half*0.9); o.connect(fl); fl.connect(g); g.connect(D.bass.g); o.start(t+k*half); o.stop(t+k*half+half); }
+  // piano: chords on 1 and the and-of-2
+  if(b===0||(b===1)) ch.forEach(m=>{ const tt=t+(b===1?half:0); osc('triangle',f(m),tt,1.6,D.piano.g,0.16,0.004,1.6); osc('sine',f(m+12),tt,1.0,D.piano.g,0.05,0.004,1.0); });
+  // guitar: arpeggio in the verse and chorus
+  if(bar>=4) for(const k of [0,1]){ const m=ch[(b*2+k)%3]+12, tt=t+k*half, o=AC.createOscillator(), fl=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; o.frequency.value=f(m); fl.type='lowpass'; fl.frequency.setValueAtTime(3200,tt); fl.frequency.exponentialRampToValueAtTime(600,tt+0.3); env(g,tt,0.002,0.14,0.45); o.connect(fl); fl.connect(g); g.connect(D.guitar.g); o.start(tt); o.stop(tt+0.5); }
+  // strings: a pad for the whole bar
+  if(b===0&&bar>=4) ch.forEach(m=>[-6,6].forEach(dt=>{ const o=AC.createOscillator(), fl=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; o.frequency.value=f(m-12); o.detune.value=dt; fl.type='lowpass'; fl.frequency.value=1300; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.035,t+0.6); g.gain.setValueAtTime(0.035,t+BAR-0.3); g.gain.exponentialRampToValueAtTime(0.0001,t+BAR); o.connect(fl); fl.connect(g); g.connect(D.strings.g); o.start(t); o.stop(t+BAR+0.05); }));
+  // vocals: the phrase in the verse and chorus; harmony a third up in the chorus
+  if(bar>=4&&bar<12){ let acc=0, beatInPhrase=((bar-4)%4)*4+b;
+    for(const [m,len] of MEL){ if(acc===beatInPhrase){ voice(m,t,len*BEAT*0.95,D.lead.g,0.5); if(sec===2) voice(m+(m%12===4||m%12===9?3:4),t,len*BEAT*0.95,D.harm.g,0.3); } acc+=len; } }
+}
+function scheduler(){ while(nextBeat<AC.currentTime+0.15){ schedBeat(beatN,nextBeat); beatN++; nextBeat+=BEAT/SPEED;
+  if(LOOP&&beatN%(BARS*4)===48){ beatN=32; } if(beatN>=BARS*4) beatN=0; } }
+function play(){ ensureAudio(); AC.resume(); beatN=Math.floor(pos/BEAT); nextBeat=AC.currentTime+0.05; t0=AC.currentTime+0.05-pos/SPEED; playing=true; timer=setInterval(scheduler,25); scheduler(); $('#pi').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'; }
+function pause(){ playing=false; clearInterval(timer); pos=curPos(); master.gain.setTargetAtTime(0,AC.currentTime,0.02); setTimeout(()=>{ if(!playing&&master) master.gain.setTargetAtTime(+$('#mvol').value/100,AC.currentTime,0.01); },120); $('#pi').innerHTML='<path d="M8 5v14l11-7z"/>'; }
+function curPos(){ if(!playing) return pos; let p=(AC.currentTime-t0)*SPEED; if(LOOP){ if(p>=12*BAR) { const lp=8*BAR+((p-8*BAR)%(4*BAR)); return lp; } } return ((p%LEN)+LEN)%LEN; }
+function seek(p){ const was=playing; if(was) { clearInterval(timer); playing=false; } pos=Math.max(0,Math.min(LEN-0.01,p)); if(was) play(); }
+
+/* ============ step 3: the mixer ============ */
+function openMixer(){
+  $('#s2').style.display='none'; $('#s3').style.display='block';
+  const n=LANES[MODE].flatMap(g=>g[2]).length;
+  $('#mEye').textContent='Split into '+n+' parts'; $('#mTitle').textContent=SONG.title; $('#mSub').textContent=SONG.sub;
+  $('#mTags').innerHTML=['96 BPM','A MINOR','0:40','STEREO · 44.1 KHZ'].map(t=>`<span>${t}</span>`).join('');
+  $('#demoNote').style.display='';
+  buildMix(); buildPresets(); drawOverview(); seek(0); play();
+}
+function buildMix(){
+  lanes=[]; let h='';
+  LANES[MODE].forEach(([gName,gSub,ls])=>{
+    if(LANES[MODE].length>1) h+=`<div class="grp"><b>${gName}</b><small>${gSub}</small><span class="sp"></span></div>`;
+    ls.forEach(([ids,name,sub,ic,c],i)=>{ const k=lanes.length; lanes.push({ids:ids.split('+'),vol:100,mute:false,solo:false,pan:0,c});
+      h+=`<div class="lane" data-k="${k}" style="--c:${c}"><div class="who"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg></span><span style="min-width:0"><b>${name}</b><small>${sub}</small></span></div>
+        <div class="lw"><canvas></canvas><div class="ph"></div></div>
+        <div class="ctl"><button class="ms m" title="Mute">M</button><button class="ms s" title="Solo - hear only this">S</button>
+          <div class="fader"><div class="row"><span>VOLUME</span><b>100%</b></div><input type="range" min="0" max="150" value="100" style="--p:66.7%"></div>
+          <span class="pan" title="Drag up/down to pan · double-click to centre"></span><span class="meter"><i></i></span>
+          <button class="dl" title="Download this part"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div></div>`; });
+  });
+  $('#mix').innerHTML=h;
+  $$('.lane').forEach(el=>{ const L=lanes[+el.dataset.k];
+    const r=el.querySelector('input'); r.oninput=()=>{ L.vol=+r.value; r.style.setProperty('--p',(L.vol/150*100)+'%'); el.querySelector('.row b').textContent=L.vol+'%'; clearPreset(); apply(); };
+    el.querySelector('.m').onclick=e=>{ L.mute=!L.mute; e.currentTarget.classList.toggle('on',L.mute); clearPreset(); apply(); };
+    el.querySelector('.s').onclick=e=>{ L.solo=!L.solo; e.currentTarget.classList.toggle('on',L.solo); clearPreset(); apply(); };
+    el.querySelector('.dl').onclick=()=>toast('Downloading '+el.querySelector('b').textContent+' as WAV');
+    const pn=el.querySelector('.pan'); let y0=null,p0=0;
+    pn.onpointerdown=e=>{ y0=e.clientY; p0=L.pan; pn.setPointerCapture(e.pointerId); };
+    pn.onpointermove=e=>{ if(y0==null) return; L.pan=Math.max(-1,Math.min(1,p0+(y0-e.clientY)/80)); pn.style.setProperty('--a',(L.pan*135)+'deg'); pn.title='Pan '+(L.pan<-0.05?'L'+Math.round(-L.pan*100):L.pan>0.05?'R'+Math.round(L.pan*100):'centre'); apply(); };
+    pn.onpointerup=()=>y0=null; pn.ondblclick=()=>{ L.pan=0; pn.style.setProperty('--a','0deg'); apply(); };
+    drawLane(el.querySelector('canvas'),L);
+  });
+  apply();
+}
+function apply(){
+  if(!AC) return; const anySolo=lanes.some(l=>l.solo);
+  lanes.forEach((L,k)=>{ const on=!L.mute&&(!anySolo||L.solo); const v=on?L.vol/100:0;
+    L.ids.forEach(s=>{ nodes[s].g.gain.setTargetAtTime(v,AC.currentTime,0.03); nodes[s].p.pan.setTargetAtTime(L.pan,AC.currentTime,0.03); });
+    const el=$$('.lane')[k]; el.classList.toggle('off',!on); el.classList.toggle('solo',L.solo); });
+}
+function buildPresets(){ $('#presets').innerHTML='<span class="lbl">QUICK MIXES</span>'+PRESETS.map(p=>`<button class="pre${p[0]==='full'?' on':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
+  $$('.pre').forEach(b=>b.onclick=()=>{ const P=PRESETS.find(p=>p[0]===b.dataset.p);
+    lanes.forEach((L,k)=>{ const keep=L.ids.some(s=>P[2](s)); L.mute=!keep; L.solo=false;
+      const el=$$('.lane')[k]; el.querySelector('.m').classList.toggle('on',L.mute); el.querySelector('.s').classList.remove('on'); });
+    $$('.pre').forEach(x=>x.classList.toggle('on',x===b)); apply(); toast(b.textContent); }); }
+function clearPreset(){ $$('.pre').forEach(x=>x.classList.remove('on')); }
+
+/* waveforms: drawn from the same pattern the demo plays */
+function shape(s,x){ // 0..1 position -> loudness
+  const t=x*LEN, bar=Math.floor(t/BAR), b=(t%BAR)/BEAT, ph=b%1, beat=Math.floor(b);
+  const dec=k=>Math.exp(-ph*k);
+  switch(s){
+    case 'kick': return bar>=2&&(beat===0||beat===2)?dec(6):0;
+    case 'snare': return bar>=2&&(beat===1||beat===3)?dec(7)*0.8:0;
+    case 'hats': return 0.25*Math.exp(-((b*2)%1)*9)+(bar%4===0&&bar>=2&&b<2?0.3*Math.exp(-b):0);
+    case 'toms': return bar>=2&&bar%4===3&&beat>=2?Math.exp(-((b*2)%1)*5)*0.8:0;
+    case 'bass': return bar>=2?0.55*Math.exp(-((b*2)%1)*2):0;
+    case 'piano': return 0.45*Math.exp(-((b<1.5?b:b-1.5))*1.2);
+    case 'guitar': return bar>=4?0.4*Math.exp(-((b*2)%1)*3):0;
+    case 'strings': return bar>=4?0.35+0.1*Math.sin(t*3):0;
+    case 'lead': return bar>=4&&bar<12?0.55+0.25*Math.sin(t*9)*Math.sin(t*1.3):0;
+    case 'harm': return bar>=8&&bar<12?0.38+0.18*Math.sin(t*8):0;
+  } return 0;
+}
+function rnd(i){ const x=Math.sin(i*12.9898)*43758.5453; return x-Math.floor(x); }
+function drawBars(cv,fn,color,dense){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; const c=cv.getContext('2d'); c.scale(d,d);
+  const w=r.width,h=r.height, n=Math.floor(w/(dense?3:4)); const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,color); g.addColorStop(1,color+'88'); c.fillStyle=g;
+  for(let i=0;i<n;i++){ const v=Math.min(1,fn(i/n)*(0.75+0.5*rnd(i))); const bh=Math.max(1.5,v*(h-8)); c.beginPath(); c.roundRect(i*(w/n),(h-bh)/2,Math.max(1.4,w/n-1.4),bh,1.2); c.fill(); } }
+function drawLane(cv,L){ drawBars(cv,x=>L.ids.reduce((a,s)=>Math.max(a,shape(s,x)),0),L.c,false); }
+function drawOverview(){ const cv=$('#wc'); drawBars(cv,x=>Math.min(1,SRC.reduce((a,s)=>a+shape(s,x)*0.38,0)),'#e87a94',true);
+  const W=$('#wave'); W.querySelectorAll('.sec').forEach(e=>e.remove()); SECTIONS.forEach(([b,n])=>{ const s=document.createElement('span'); s.className='sec'; s.style.left=(b/BARS*100)+'%'; s.textContent=n; W.appendChild(s); });
+  const lr=$('#loopR'); lr.style.left='50%'; lr.style.width='25%'; }
+addEventListener('resize',()=>{ if($('#s3').style.display==='block'){ drawOverview(); $$('.lane').forEach(el=>drawLane(el.querySelector('canvas'),lanes[+el.dataset.k])); } });
+
+/* transport */
+$('#play').onclick=()=>playing?pause():play();
+$('#back').onclick=()=>seek(curPos()-5); $('#fwd').onclick=()=>seek(curPos()+5);
+$('#wave').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*LEN); };
+document.addEventListener('click',e=>{ const w=e.target.closest('.lw'); if(!w) return; const r=w.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*LEN); });
+$('#loopB').onclick=e=>{ LOOP=!LOOP; e.currentTarget.classList.toggle('on',LOOP); $('#loopR').style.display=LOOP?'block':'none'; if(LOOP&&(curPos()<8*BAR||curPos()>=12*BAR)) seek(8*BAR); };
+$$('[data-t]').forEach(b=>b.onclick=()=>{ const p=curPos(); SPEED=Math.max(0.5,Math.min(1.5,+(SPEED+(b.dataset.t==='+'?0.05:-0.05)).toFixed(2))); $('#spd').textContent=Math.round(SPEED*100)+'%'; seek(p); });
+$$('[data-k]').forEach(b=>b.onclick=()=>{ KEY=Math.max(-6,Math.min(6,KEY+(b.dataset.k==='+'?1:-1))); $('#key').textContent=(KEY>0?'+':KEY<0?'−':'±')+Math.abs(KEY); });
+$('#mvol').oninput=e=>{ const v=+e.target.value; e.target.style.setProperty('--p',(v/150*100)+'%'); if(master) master.gain.setTargetAtTime(v/100,AC.currentTime,0.03); };
+$('#mvol').style.setProperty('--p','66.7%');
+$('#newSong').onclick=()=>{ if(playing) pause(); $('#s3').style.display='none'; $('#s1').style.display=''; };
+$('#dlMix').onclick=()=>toast('Downloading this mix as WAV - muted parts left out');
+$('#dlAll').onclick=()=>toast('Downloading all '+lanes.length+' parts as a .zip');
+document.addEventListener('keydown',e=>{ if(e.code==='Space'&&$('#s3').style.display==='block'&&e.target.tagName!=='INPUT'){ e.preventDefault(); playing?pause():play(); } });
+
+/* playhead + meters */
+const buf=new Uint8Array(128);
+(function frame(){ requestAnimationFrame(frame); if(!AC||$('#s3').style.display!=='block') return;
+  const p=curPos(), x=(p/LEN*100)+'%'; $('#ph').style.left=x; $$('.lw .ph').forEach(e=>e.style.left=x);
+  const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); $('#time').textContent=mm(p)+' / '+mm(LEN);
+  $$('.lane').forEach((el,k)=>{ const L=lanes[k]; let m=0; L.ids.forEach(s=>{ nodes[s].a.getByteTimeDomainData(buf); for(const v of buf) m=Math.max(m,Math.abs(v-128)/128); }); el.querySelector('.meter i').style.height=Math.min(100,m*160)+'%'; });
+})();
+</script>
+</body>
+</html>

@@ -1170,6 +1170,8 @@
       what:'The poems. Reading only – writing stays mine.' },
     { key:'tool:lyric-video', name:'Video & Artwork', since:'2026-08-19', tier:'mine', group:'Emortia',
       what:'The lyric video and the cover art tool.' },
+    { key:'tool:solo', name:'Solo', since:'2026-12-07', tier:'mine', group:'Emortia',
+      what:'The song splitter: a song pulled apart into vocals, drums, bass, keys and guitar, each with its own volume.' },
     { key:'tool:goals', name:'Year Goals', since:'2026-10-25', tier:'mine', group:'Emortia',
       what:'The year ahead and what it costs. Every row carries its owner, so opening it lets somebody keep their own list and never shows them mine.' },
     { key:'tool:whattodo', name:'What To Do', since:'2026-08-06', tier:'mine', group:'Emortia',

@@ -82,7 +82,10 @@ const tools = fs.readdirSync(TOOLS)
   })
   .filter(r => r.cat);
 
-is('every tool page carries a category', tools.length, 18);
+/* 18 -> 19 on 7 Dec 2026: tools/solo, the song splitter. The number is
+   here so a page that loses its data-cat is noticed; it moved because
+   a page arrived carrying one, which is the right direction. */
+is('every tool page carries a category', tools.length, 19);
 
 console.log('\n--- the accent family is category.css\'s, on every page, in both themes ---');
 for (const { tool, cat, look } of tools) {
