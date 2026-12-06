@@ -523,5 +523,128 @@ console.log('\n--- the counts row under his header is still skipped ---');
   }
 }
 
+/* ---- THE THREE SHEETS, READ END TO END -----------------------------
+
+   WHAT CHANGED ON 6 DECEMBER. He settled the three sheet formats he
+   will keep, and two of them gained a column: Inbound gained Vendor,
+   Outbound gained Issued By. Return From Site has neither a WH nor a
+   Reservation column, because a return does not come from a warehouse
+   and carries no reservation, and three of its columns - Returned by,
+   WH location, Notes - are empty in his file.
+
+   NONE OF THAT NEEDED A CODE CHANGE, which is worth writing down
+   rather than discovering again. impNorm flattens a header to letters
+   and digits with single spaces, so "Inbound  Date" with two spaces
+   and "Inbound Date" with one are the same column; Vendor, Issued By,
+   WH location and Notes were already names the reader knew; and a
+   column the sheet does not have is left empty rather than refused.
+   What was missing was the assertion that the formats parse as wholes.
+
+   WHY END TO END AND NOT PER NAME. The block above already checks that
+   every name the dialog prints is one impField accepts. That is not
+   the same question. The bug that actually cost a day was a column
+   SLIDING - every value read one place to the left, so reservations
+   arrived as codes and codes as descriptions, and no name was wrong
+   anywhere. So these assertions put a known value in every column of
+   the real header row and check each one comes out of the field it was
+   put into. A slide of one moves all of them and cannot pass.
+
+   HIS FILES ARE NOT IN HERE. The header rows are read from IMP_HEADERS
+   in the page, so they cannot drift from what the dialog prints, and
+   every value in the body rows is synthetic - reserved site, reserved
+   code, reserved reservation number. */
+{
+  const H = grab(/const IMP_HEADERS=\{[\s\S]*?\n\};/, 'IMP_HEADERS');
+  const HEADERS = new Function(H + '; return IMP_HEADERS;')();
+
+  /* one known value per column name, so each can be traced to a field */
+  const CELL = {
+    'Site ID': 'ZZ0041', 'Site Name': 'Synthetic site forty one',
+    'Inbound Date': '2026-12-01', 'Outbound Date': '2026-12-01',
+    'Vendor': 'ZZ Synth Vendor', 'Project': 'ZZ Synth D1',
+    'Received by': 'ZZ Receiver', 'Returned by': 'ZZ Returner',
+    'Issued By': 'ZZ Issuer', 'Requested by': 'ZZ Requester', 'Receiver': 'ZZ Receiver',
+    'WH': 'ZZWH', 'Reservation No/Box No': '1700041', 'Reservation No': '1700041',
+    'Material Code': '1000000861', 'Description': 'ZZ_PWR_CABLE_SYNTH',
+    'UOM': 'M', 'Qty': '320', 'SN': '', 'Condition': 'Faulty',
+    'WH location': 'DY-01', 'Notes': 'synthetic row'
+  };
+  const WANT = {
+    'Site ID': 'site', 'Site Name': 'siteName', 'Inbound Date': '_date',
+    'Outbound Date': '_date', 'Vendor': '_vendor', 'Project': '_project',
+    'Received by': '_receiver', 'Returned by': '_receiver', 'Issued By': '_issuedBy',
+    'Requested by': '_requestedBy', 'Receiver': '_receiver', 'WH': '_wh',
+    'Reservation No/Box No': 'res', 'Reservation No': 'res', 'Material Code': 'code',
+    'Description': 'name', 'UOM': 'uom', 'Qty': 'qty', 'SN': 'sn',
+    'Condition': 'cond', 'WH location': 'loc', 'Notes': 'remarks'
+  };
+
+  for (const kind of ['GRN', 'SRN', 'OBN', 'TP']) {
+    console.log('\n--- the ' + kind + ' sheet, header to field ---');
+    const head = HEADERS[kind];
+    MC.clear();
+    /* row 1 header, row 2 the counts row his exports carry, row 3 the
+       first real row - which is the shape he asked for and the shape
+       the dialog promises */
+    const counts = head.map(() => '97');
+    const body = head.map(h => CELL[h] ?? '');
+    const plan = impPlan([head, counts, body]);
+    is(kind + ' header is recognised as a header', plan.header, true);
+    is(kind + ' has no unrecognised column', plan.ignored, []);
+    is(kind + ' skips the counts row at 2', plan.counts, 1);
+    const rows = impRows(plan);
+    is(kind + ' leaves exactly the row at 3', rows.length, 1);
+    const r = rows[0];
+    for (const h of head) {
+      if (CELL[h] === '' || CELL[h] == null) continue;
+      const field = WANT[h];
+      is(kind + ' "' + h + '" lands in ' + field,
+         String(r[field] ?? ''), h === 'Qty' ? '320' : String(CELL[h]));
+    }
+    is(kind + ' made no drum of it', r.drum ?? null, null);
+  }
+
+  console.log('\n--- what the return sheet does NOT have ---');
+  {
+    /* no warehouse, no reservation, and three columns he leaves empty.
+       A missing column must be empty and harmless; an empty cell must
+       not take the row down with it. */
+    MC.clear();
+    const head = HEADERS.SRN;
+    is('the return format carries no WH column', head.includes('WH'), false);
+    is('nor a reservation column', head.some(h => /Reservation/.test(h)), false);
+    const body = head.map(h => (['Returned by', 'WH location', 'Notes'].includes(h) ? '' : (CELL[h] ?? '')));
+    const plan = impPlan([head, head.map(() => '97'), body]);
+    is('it still parses clean', plan.ignored, []);
+    const r = impRows(plan)[0];
+    is('the row survives its three empty columns', !!r, true);
+    is('the warehouse comes out empty, not guessed', r._wh, '');
+    is('the reservation comes out empty too', r.res, '');
+    is('returned-by is empty rather than invented', r._receiver, '');
+    is('the bin is empty', r.loc, '');
+    is('and the remarks are empty', r.remarks, '');
+    is('while everything it DOES carry is still read',
+       [r.site, r.code, r.name, r.uom, r.qty, r.cond, r._date, r._project],
+       ['ZZ0041', '1000000861', 'ZZ_PWR_CABLE_SYNTH', 'M', 320, 'Faulty', '2026-12-01', 'ZZ Synth D1']);
+  }
+
+  console.log('\n--- the two spellings of his date column are one column ---');
+  {
+    /* his earlier export writes "Inbound  Date" with two spaces and the
+       settled format writes one. Both must be the date, and a test is
+       cheaper than finding out from 1,200 rows filed under today. */
+    is('one space', impField('Inbound Date'), 'date');
+    is('two spaces', impField('Inbound  Date'), 'date');
+    is('a trailing space', impField('Inbound Date '), 'date');
+    is('shouting', impField('INBOUND DATE'), 'date');
+    is('and the outbound one, the same way', impField('Outbound  Date'), 'date');
+    is('Vendor is known', impField('Vendor'), 'vendor');
+    is('Issued By is known', impField('Issued By'), 'issuedBy');
+    is('and is not mistaken for the receiver', impField('Issued By') === 'receiver', false);
+    is('WH location is the bin, not the warehouse', impField('WH location'), 'loc');
+    is('while WH on its own is the warehouse', impField('WH'), 'wh');
+  }
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
