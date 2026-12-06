@@ -337,10 +337,33 @@ console.log('\n--- the counts row under his header is still skipped ---');
     const h = (src.match(/const IMP_HEADERS=\{[\s\S]*?\n\};/) || [''])[0];
     is('there is a header row for each of the four kinds',
        ['GRN:', 'SRN:', 'OBN:', 'TP:'].filter(k => !h.includes(k)), []);
-    is('the return one names the two columns only it has',
-       h.includes("'Removed on'") && h.includes("'Condition'"), true);
-    is('the 3rd-party one names its three',
-       h.includes("'Company'") && h.includes("'Purpose'") && h.includes("'Their ref'"), true);
+    /* THE FORMATS WERE SETTLED ON 6 DECEMBER and these two assertions
+       were rewritten to them, not loosened. They used to require
+       "Removed on" on the return sheet and a Company / Purpose /
+       Their ref trio on the 3rd-party one. His final sheets have
+       neither: a return carries Vendor and Returned by and dates the
+       note from Inbound Date, and a 3rd-party issue uses the same
+       sheet as an issue to a site. Asserting the old shape would now
+       be asserting that his format had not been adopted. */
+    is('the return sheet names the columns only it has',
+       h.includes("'Returned by'") && h.includes("'Condition'"), true);
+    is('and it has no warehouse or reservation column, as his does not',
+       /SRN:\[[^\]]*\]/.test(h) && !/SRN:\[[^\]]*'WH'/.test(h)
+         && !/SRN:\[[^\]]*Reservation/.test(h), true);
+    /* compared as lists, because the two are written with different
+       indentation and this is about the columns, not the layout */
+    const cols = k => [...((h.match(new RegExp(k + ':\\s*\\[([^\\]]*)\\]')) || [, ''])[1]
+      .matchAll(/'([^']+)'/g))].map(m => m[1]);
+    is('the two outbound kinds print the same sheet', cols('OBN'), cols('TP'));
+    is('and it names the two columns that were added',
+       h.includes("'Issued By'") && h.includes("'Reservation No'"), true);
+    is('new stock names its vendor column', /GRN:\[[^\]]*'Vendor'/.test(h), true);
+    /* THE COMPANY IS NOT IN THAT HEADER ROW, so the dialog has to say
+       out loud that a 3rd-party sheet needs one - otherwise the
+       printed format would be telling him a sheet is complete when
+       filing it will refuse for want of a company. */
+    is('so the dialog asks for a Company column on top, in words',
+       /kind==='TP'\?'<small class="imptp">To a 3rd party, add a <b>Company<\/b> column too/.test(src), true);
     /* every name printed must be one the reader actually accepts, or
        the dialog would be telling him to write a column that then gets
        reported as unrecognised */

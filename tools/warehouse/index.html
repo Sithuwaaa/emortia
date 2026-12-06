@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="field" data-tool="warehouse">
+<html lang="en" data-skin="E" data-cat="field" data-tool="warehouse">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -873,6 +873,297 @@ html[data-theme="light"] .setside button.on{background:#e3eafa}
   border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 6px 14px -8px rgba(0,0,0,.6)}
 html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25);box-shadow:0 1px 3px rgba(22,32,63,.14)}
 </style>
+<style id="wh-fix7">
+/* segment drop: the old .on fill no longer shows beside the drop (it was a second,
+   offset pill), and the drop sizes by its border box */
+html .seg.has-drop>button.on,html:not([data-theme="light"]) .seg.has-drop>button.on,html[data-theme="light"] .seg.has-drop>button.on{background:transparent !important;box-shadow:none !important}
+.sdrop{box-sizing:border-box}
+</style>
+<style id="wh-colour">
+/* ---- colour per section (approved 6 Dec 2026, "E · All together") ----
+   Each tab owns a colour; html[data-view] says which tab is open, so --vc is the
+   colour of the section you are in. Data stays neutral: colour sits on tabs,
+   headings, the selection and small tags - never on the numbers themselves. */
+html{--c-ov:#8fb2ff;--c-inv:#2dd4bf;--c-rcv:#4ade80;--c-iss:#fb923c;--c-drm:#fbbf24;--c-nm:#c084fc;--c-set:#94a3b8;--vc:var(--c-ov)}
+html[data-theme="light"]{--c-ov:#3b6fd8;--c-inv:#0d9488;--c-rcv:#16a34a;--c-iss:#ea580c;--c-drm:#c48a06;--c-nm:#9333ea;--c-set:#64748b}
+html[data-view="ov"]{--vc:var(--c-ov)}html[data-view="inv"]{--vc:var(--c-inv)}html[data-view="rcv"]{--vc:var(--c-rcv)}
+html[data-view="iss"]{--vc:var(--c-iss)}html[data-view="drm"]{--vc:var(--c-drm)}html[data-view="nm"]{--vc:var(--c-nm)}html[data-view="set"]{--vc:var(--c-set)}
+.tab[data-v="ov"]{--tc:var(--c-ov)}.tab[data-v="inv"]{--tc:var(--c-inv)}.tab[data-v="rcv"]{--tc:var(--c-rcv)}.tab[data-v="iss"]{--tc:var(--c-iss)}
+.tab[data-v="drm"]{--tc:var(--c-drm)}.tab[data-v="nm"]{--tc:var(--c-nm)}.tab[data-v="set"]{--tc:var(--c-set)}
+.tab .ti{display:none;width:16px;height:16px;flex:none}
+.tab .ti svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab .td{display:none;width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
+html[data-skin] .tab-bub,html[data-skin] .ldrop,html[data-skin] .sdrop,html[data-skin] .tab,html[data-skin] .gl{transition:background-color .35s ease,border-color .35s ease,color .25s ease}
+/* shared by every option: the drop, the segment drop and the picked dropdown item take the section colour */
+html[data-skin]:not([data-theme="light"]) .tab-bub,
+html[data-skin]:not([data-theme="light"]) .ldrop,
+html[data-skin]:not([data-theme="light"]) .sdrop{background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.28),rgba(255,255,255,.05) 45%,transparent 70%),color-mix(in srgb,var(--vc) 26%,transparent) !important;
+  border-color:color-mix(in srgb,var(--vc) 70%,transparent) !important}
+html[data-skin][data-theme="light"] .ldrop{background:color-mix(in srgb,var(--vc) 82%,#000) !important;border-color:transparent !important}
+html[data-skin][data-theme="light"] .tab-bub,html[data-skin][data-theme="light"] .sdrop{display:block;background:color-mix(in srgb,var(--vc) 14%,#fff) !important;border:1px solid color-mix(in srgb,var(--vc) 45%,transparent) !important;box-shadow:none !important}
+html[data-skin][data-theme="light"] .tabs .tab.on{background:transparent !important;box-shadow:none !important}
+html[data-skin] .gmenu .go.sel:not(.none){background:color-mix(in srgb,var(--vc) 80%,#0b1226)}
+html[data-skin] .in:focus,html[data-skin] .gsb.open{border-color:var(--vc) !important;box-shadow:0 0 0 4px color-mix(in srgb,var(--vc) 22%,transparent) !important}
+html[data-skin] .tab.on{color:#fff !important}
+html[data-skin][data-theme="light"] .tab.on{color:color-mix(in srgb,var(--vc) 75%,#000) !important}
+
+
+
+
+.kpis .kpi:nth-child(1){--kc:var(--c-inv)}.kpis .kpi:nth-child(2){--kc:var(--c-iss)}.kpis .kpi:nth-child(3){--kc:var(--c-rcv)}
+.kpis .kpi:nth-child(4){--kc:var(--c-drm)}.kpis .kpi:nth-child(5){--kc:#f2707e}.kpis .kpi:nth-child(6){--kc:var(--c-nm)}
+
+/* icons in colour, panel strip, coloured headings and coloured number tiles */
+html[data-skin="E"] .tab .ti{display:block;color:var(--tc)}
+html[data-skin="E"] .tab.on .ti{color:#fff}
+html[data-skin="E"][data-theme="light"] .tab.on .ti{color:var(--vc)}
+html[data-skin="E"] .view.on .gl:not(.kpi){box-shadow:inset 0 3px 0 0 var(--vc),0 24px 48px -24px rgba(0,0,0,.55) !important}
+html[data-skin="E"] .kpi{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--kc) 45%,transparent) !important}
+html[data-skin="E"] .kpi::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,color-mix(in srgb,var(--kc) 22%,transparent),transparent 65%)}
+html[data-skin="E"] .kpi .k{color:color-mix(in srgb,var(--kc) 70%,#fff) !important}
+html[data-skin="E"][data-theme="light"] .kpi .k{color:color-mix(in srgb,var(--kc) 80%,#000) !important}
+html[data-skin="E"] .view.on .h h3{color:color-mix(in srgb,var(--vc) 55%,#fff)}
+html[data-skin="E"][data-theme="light"] .view.on .h h3{color:color-mix(in srgb,var(--vc) 70%,#000)}
+</style>
+<style id="wh-fix8">
+/* ---- 6 Dec 2026 ---- */
+/* tags in tables: never spill into the next column - long ones end in … (hover shows all) */
+td .chip,td .st,td .tk{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;box-sizing:border-box}
+td .chip{display:inline-block}
+/* floating lists are solid: the data under them never shows through */
+html:not([data-theme="light"]) .fr,html:not([data-theme="light"]) .ac{background:#141d40 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-color:rgba(190,210,255,.28) !important;box-shadow:0 30px 70px rgba(0,0,0,.6) !important}
+html[data-theme="light"] .fr,html[data-theme="light"] .ac{background:#fff !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+/* the clear button in every search box */
+.qx-w{position:relative;display:block;min-width:0}
+.find .qx-w{position:static}
+.qx-w input{padding-right:40px !important}
+.qx{position:absolute;right:8px;top:50%;width:24px;height:24px;margin-top:-12px;display:grid;place-items:center;padding:0;cursor:pointer;
+  border-radius:8px;border:1px solid rgba(190,210,255,.28);background:rgba(255,255,255,.08);color:rgba(235,240,255,.8);
+  opacity:0;transform:scale(.7);pointer-events:none;transition:opacity .15s,transform .15s,background .15s,border-color .15s,color .15s}
+.qx svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.qx-w.has .qx{opacity:1;transform:none;pointer-events:auto}
+.qx:hover{background:color-mix(in srgb,var(--vc,#9DB8F5) 22%,transparent);border-color:var(--vc,#9DB8F5);color:#fff}
+.find .qx{right:10px}
+html[data-theme="light"] .qx{background:#f1f4fa;border-color:rgba(22,32,63,.14);color:#56607a}
+html[data-theme="light"] .qx:hover{background:color-mix(in srgb,var(--vc,#3b6fd8) 14%,#fff);border-color:var(--vc,#3b6fd8);color:#16203F}
+/* the row you searched for */
+tr.hit td{background:color-mix(in srgb,var(--vc,#9DB8F5) 20%,transparent) !important}
+tr.hit td:first-child{box-shadow:inset 4px 0 0 var(--vc,#9DB8F5)}
+tr.hit{animation:hitPulse 1.4s ease-out 1}
+@keyframes hitPulse{0%{outline:2px solid var(--vc,#9DB8F5);outline-offset:-2px}100%{outline:2px solid transparent;outline-offset:-2px}}
+html[data-theme="light"] tr.hit td{background:color-mix(in srgb,var(--vc,#3b6fd8) 13%,#fff) !important}
+/* dashboard: every tile and item opens what it shows */
+.kpi.go{cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.kpi.go:hover{transform:translateY(-2px)}
+.kpi.go .v{text-decoration:none !important}
+.pt{cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.pt:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.35) !important}
+#shList .li{cursor:pointer}#shList .li:hover{background:rgba(255,255,255,.06)}
+html[data-theme="light"] #shList .li:hover{background:#f3f6fc}
+@media (prefers-reduced-motion:reduce){tr.hit,.kpi.go,.pt{animation:none;transition:none}}
+</style>
+<style id="wh-light8">
+/* ---- light mode (approved 6 Dec 2026, "L1 · Soft tint"): calmer selection ---- */
+/* dark text on the selection */
+html[data-theme="light"]:not(#_) .tlist>.tic.on,html[data-theme="light"]:not(#_) .tlist>.tic.on .b{color:#16203F !important}
+html[data-theme="light"]:not(#_) .tlist>.tic.on .c,html[data-theme="light"]:not(#_) .tlist>.tic.on .d,html[data-theme="light"]:not(#_) .tlist>.tic.on .c *{color:#56607a !important}
+html[data-theme="light"]:not(#_) .tlist>.tic.on .tk{background:color-mix(in srgb,var(--vc) 12%,#fff) !important;color:color-mix(in srgb,var(--vc) 75%,#000) !important}
+html[data-theme="light"]:not(#_) .tlist>.tic.on .st,html[data-theme="light"]:not(#_) .tlist>.tic.on .newtag{background:#f1f4fa !important;color:#3d4763 !important;border-color:transparent !important}
+/* L1 · soft tint: a pale wash of the section colour with a coloured edge */
+html[data-theme="light"]:not(#_) .ldrop{background:color-mix(in srgb,var(--vc) 11%,#fff) !important;border:1.5px solid color-mix(in srgb,var(--vc) 55%,transparent) !important;box-shadow:0 6px 16px -10px color-mix(in srgb,var(--vc) 60%,transparent) !important}
+</style>
+<style id="wh-final">
+/* tab bar and switch buttons (approved 6 Dec 2026, "G5 · Deep capsule"): a glass capsule filled with the
+   section colour, a bright white rim and a soft diagonal sheen - the same on the tab bar and every switch */
+html:not(#_) .tab-bub,html:not(#_) .sdrop{
+  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--vc) 62%,rgba(20,30,70,.4)) !important;
+  border:1.5px solid rgba(255,255,255,.62) !important;border-radius:999px !important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(10,20,60,.35),0 0 0 1px rgba(10,18,45,.35),0 6px 16px -8px rgba(0,0,0,.55) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3)}
+html:not(#_) .tab-bub::after{display:none !important}
+html[data-theme="light"]:not(#_) .tab-bub,html[data-theme="light"]:not(#_) .sdrop{
+  background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;
+  border:1.5px solid rgba(255,255,255,.7) !important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
+html:not(#_) .tab.on,html:not(#_) .seg.has-drop>button.on{color:#fff !important;font-weight:700 !important;text-shadow:0 1px 2px rgba(10,20,60,.35)}
+html:not(#_) .tab.on .ti{color:#fff}
+html:not(#_) .tab.on .n{background:rgba(255,255,255,.22) !important;color:#fff !important;font-weight:700}
+/* switches are pills in both themes */
+.seg{border-radius:999px !important;padding:4px !important}
+.seg>button{border-radius:999px !important;transition:color .25s ease}
+html[data-theme="light"] .seg{background:#eef2f9 !important;border:1px solid rgba(22,32,63,.10) !important}
+/* the clear button in the top search: the bar's magnifier rule no longer moves its × */
+.find .qx svg{position:static !important;left:auto !important;top:auto !important;transform:none !important;width:12px !important;height:12px !important;opacity:1 !important}
+/* note forms and buttons (approved 6 Dec 2026, "F1 · Solid ink"): solid dark panels, brighter labels, clear fields, a colour Save button */
+html:not(#_) .box .f small{color:rgba(215,225,248,.62)}
+html[data-theme="light"]:not(#_) .box .f small{color:#5c6a8c}
+html:not(#_) .box .dbtn{font:600 12.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:0;border:1px solid rgba(247,168,107,.42) !important;background:rgba(247,168,107,.10) !important;color:#ffd2a1 !important;border-radius:12px !important;padding:10px 14px !important;width:100%;text-align:left;transition:background .2s}
+html:not(#_) .box .dbtn:hover{background:rgba(247,168,107,.2) !important}
+html[data-theme="light"]:not(#_) .box .dbtn{background:#fff4e8 !important;color:#9a4f0e !important;border-color:rgba(163,84,16,.3) !important}
+html:not(#_) .view .btn{transition:background .2s,border-color .2s,transform .15s}
+html:not(#_) .view .btn:active{transform:scale(.97)}
+html:not(#_) .box .in:focus,html:not(#_) .box .gsb:focus-visible{outline:none;border-color:var(--vc) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--vc) 25%,transparent) !important}
+
+/* F1 · solid ink: dark solid panels, brighter labels, clear fields */
+html:not(#_) .pbody .box{background:#101935 !important;border:1px solid rgba(255,255,255,.08) !important;box-shadow:0 10px 24px -16px rgba(0,0,0,.7)}
+html:not(#_) .box h4{color:color-mix(in srgb,var(--vc) 60%,#fff) !important}
+html:not(#_) .box .f label{font:600 11.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:.04em !important;color:rgba(225,232,250,.72) !important}
+html:not(#_) .box .in{background:#0a1128 !important;border:1px solid rgba(255,255,255,.12) !important;color:#eef2ff}
+html:not(#_) .view .btn{background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.16) !important;color:#e8eeff !important}
+html:not(#_) .view .btn:hover:not(:disabled){background:rgba(255,255,255,.13) !important}
+html:not(#_) .view .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--vc) 85%,#fff),var(--vc)) !important;border-color:transparent !important;color:#0b1226 !important;font-weight:700}
+html:not(#_) .view .btn.danger{background:rgba(242,112,126,.1) !important;border-color:rgba(242,112,126,.45) !important;color:#ff9aa5 !important}
+html[data-theme="light"]:not(#_) .pbody .box{background:#fff !important;border-color:rgba(22,32,63,.10) !important;box-shadow:0 6px 18px -12px rgba(22,32,63,.25)}
+html[data-theme="light"]:not(#_) .box h4{color:color-mix(in srgb,var(--vc) 75%,#000) !important}
+html[data-theme="light"]:not(#_) .box .f label{color:#4a587a !important}
+html[data-theme="light"]:not(#_) .box .in{background:#f4f7fc !important;border-color:rgba(22,32,63,.13) !important;color:#16203f}
+html[data-theme="light"]:not(#_) .view .btn{background:#fff !important;border-color:rgba(22,32,63,.14) !important;color:#16203f !important}
+html[data-theme="light"]:not(#_) .view .btn:hover:not(:disabled){background:#eef2fa !important}
+html[data-theme="light"]:not(#_) .view .btn.pri{background:color-mix(in srgb,var(--vc) 85%,#000) !important;color:#fff !important}
+html[data-theme="light"]:not(#_) .view .btn.danger{background:#fff1f2 !important;border-color:rgba(200,40,60,.3) !important;color:#b42335 !important}
+</style>
+<style id="wh-final2">
+/* ---- notes list header (approved 6 Dec 2026, "B3 · Soft band"): a soft wash of the section colour, a wide + New capsule ---- */
+html .tl .tb .qx-w{flex:1 1 auto;width:100%}
+html .tl .tb>.seg{display:flex;width:100%;box-sizing:border-box}
+html .tl .tb>.seg>button{flex:1;text-align:center}
+html:not(#_) .tl>.h{margin:8px 8px 0;padding:14px 14px 14px 16px;border-radius:22px 22px 14px 14px;row-gap:12px}
+html:not(#_) .tl>.h h3{color:#fff !important}
+html:not(#_) .tl>.h .btn{transition:transform .15s,filter .2s}
+html:not(#_) .tl>.h .btn:active{transform:scale(.97)}
+html:not(#_) .tl>.h .btn:not(.pri){background:rgba(255,255,255,.14) !important;border:1px solid rgba(255,255,255,.35) !important;color:#fff !important}
+html:not(#_) .tl>.h .btn.pri{order:5;flex:1 1 100%;height:40px;font-size:14px !important;display:flex;align-items:center;justify-content:center;border-radius:999px !important;font-weight:700}
+
+html:not(#_) .tl>.h{background:linear-gradient(180deg,color-mix(in srgb,var(--vc) 30%,transparent),color-mix(in srgb,var(--vc) 6%,transparent));border:1px solid color-mix(in srgb,var(--vc) 30%,transparent)}
+html:not(#_) .tl>.h h3{color:color-mix(in srgb,var(--vc) 45%,#fff) !important}
+html[data-theme="light"]:not(#_) .tl>.h{background:linear-gradient(180deg,color-mix(in srgb,var(--vc) 16%,#fff),#fff)}
+html[data-theme="light"]:not(#_) .tl>.h h3{color:color-mix(in srgb,var(--vc) 75%,#000) !important}
+html[data-theme="light"]:not(#_) .tl>.h .btn:not(.pri){background:#fff !important;border-color:color-mix(in srgb,var(--vc) 30%,#fff) !important;color:color-mix(in srgb,var(--vc) 75%,#000) !important}
+html:not(#_) .tl>.h .btn.pri{background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--vc) 62%,rgba(20,30,70,.4)) !important;border:1.5px solid rgba(255,255,255,.62) !important;color:#fff !important;text-shadow:0 1px 2px rgba(10,20,60,.35);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 0 0 1px rgba(10,18,45,.35),0 6px 16px -8px rgba(0,0,0,.55) !important}
+html[data-theme="light"]:not(#_) .tl>.h .btn.pri{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
+
+/* ---- light mode notes list (approved 6 Dec 2026, "K1 · White cards") ---- */
+html[data-theme="light"]:not(#_) .tlist>.tic{margin-bottom:8px}
+
+html[data-theme="light"]:not(#_) .tlist>.tic:not(.on){background:#fff !important;border:1px solid rgba(22,32,63,.10) !important;box-shadow:0 2px 6px -3px rgba(22,32,63,.18)}
+html[data-theme="light"]:not(#_) .tlist>.tic:not(.on):hover{border-color:color-mix(in srgb,var(--vc) 40%,#fff) !important}
+/* ---- sheet import dialog: shared parts ---- */
+html:not(#_) .f label.impdrop,.impdrop{display:flex;font:500 13px 'Hanken Grotesk',sans-serif;text-transform:none;letter-spacing:0;color:var(--soft);margin-bottom:0;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;cursor:pointer;
+  border:1.5px dashed color-mix(in srgb,var(--vc) 45%,rgba(255,255,255,.2));background:color-mix(in srgb,var(--vc) 7%,transparent);transition:background .2s,border-color .2s}
+.impdrop:hover,.impdrop.drag{background:color-mix(in srgb,var(--vc) 15%,transparent);border-color:var(--vc)}
+.impdrop svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--vc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.impdrop span{display:flex;flex-direction:column;font-size:13px;color:var(--soft)}
+.impdrop span b{color:color-mix(in srgb,var(--vc) 45%,#fff);font-weight:700}
+.impdrop em{font-style:normal;font-size:11.5px;color:var(--dim)}
+.impdrop input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.impdrop .impfn{margin-left:auto;font-style:normal;font-family:'Space Mono';font-size:12px;color:color-mix(in srgb,var(--vc) 45%,#fff)}
+.impdrop.has{border-style:solid}
+.impbox textarea.drag{border-color:var(--vc) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--vc) 25%,transparent) !important}
+.impprev{margin-top:14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);overflow:hidden;background:rgba(5,10,28,.35)}
+.impprev .iph{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.impprev .iph b{font-size:13px;color:color-mix(in srgb,var(--vc) 45%,#fff)}
+.impprev .iph span{font-size:12px;color:var(--dim)}
+.impprev .ipw{max-height:300px;overflow:auto}
+.ipt-t{width:100%;border-collapse:collapse;font-size:12px}
+.ipt-t th{position:sticky;top:0;z-index:1;text-align:left;font:600 11px 'Hanken Grotesk',sans-serif;letter-spacing:.04em;color:var(--dim);padding:8px 9px;background:#0f1733;white-space:nowrap}
+.ipt-t td{padding:7px 9px;border-top:1px solid rgba(255,255,255,.06);vertical-align:top;line-height:1.35}
+.ipt-t td.sn{word-break:break-all;min-width:150px}
+.impprev .ipt-t td{white-space:normal !important}
+.impprev .ipt-t td.mono:not(.sn),.impprev .ipt-t td.num,.impprev .ipt-t td.n,.impprev .ipt-t td:nth-child(2),.impprev .ipt-t td:last-child{white-space:nowrap !important}
+
+.ipt-t tbody tr:hover td{background:color-mix(in srgb,var(--vc) 10%,transparent)}
+.ipt-t td.n{color:var(--dim);font-family:'Space Mono';font-size:11px}
+.ipt-t td.mono{font-family:'Space Mono';font-size:11.5px}
+.ipt-t .num{text-align:right}
+.ipt{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.ipt.ok{background:rgba(94,211,154,.14);color:#7fe3b0}.ipt.warn{background:rgba(247,168,107,.15);color:#ffc58f}.ipt.new{background:rgba(157,184,245,.15);color:#b9cdfa}
+html[data-theme="light"] .impdrop{border-color:color-mix(in srgb,var(--vc) 40%,#fff);background:color-mix(in srgb,var(--vc) 5%,#fff)}
+html[data-theme="light"] .impdrop span b,html[data-theme="light"] .impdrop .impfn{color:color-mix(in srgb,var(--vc) 75%,#000)}
+html[data-theme="light"] .impprev{background:#fff;border-color:rgba(22,32,63,.1)}
+html[data-theme="light"] .impprev .iph{border-color:rgba(22,32,63,.08)}
+html[data-theme="light"] .impprev .iph b{color:color-mix(in srgb,var(--vc) 75%,#000)}
+html[data-theme="light"] .ipt-t th{background:#f1f4fa;color:#5c6a8c}
+html[data-theme="light"] .ipt-t td{border-color:rgba(22,32,63,.07);color:#16203f}
+
+html[data-theme="light"] .ipt.ok{background:#e3f6ec;color:#16794a}html[data-theme="light"] .ipt.warn{background:#fff0e0;color:#a3540f}html[data-theme="light"] .ipt.new{background:#e8eefc;color:#3553a3}
+/* the dialog box itself: solid, not see-through */
+html:not(#_) .ebox{background:#0f1733;border:1px solid rgba(255,255,255,.12);backdrop-filter:none;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
+html[data-theme="light"]:not(#_) .ebox{background:#fff;border-color:rgba(22,32,63,.1);box-shadow:0 30px 80px -24px rgba(22,32,63,.45)}
+html:not(#_) .ebox .erow .btn{height:38px;padding:0 18px !important;font-size:13.5px !important;border-radius:999px !important}
+html:not(#_) .ebox .erow .btn.pri{min-width:150px;justify-content:center;
+  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--vc) 62%,rgba(20,30,70,.4)) !important;
+  border:1.5px solid rgba(255,255,255,.62) !important;color:#fff !important;font-weight:700;text-shadow:0 1px 2px rgba(10,20,60,.35);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 6px 16px -8px rgba(0,0,0,.55) !important}
+html[data-theme="light"]:not(#_) .ebox .erow .btn.pri{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
+html:not(#_) .ebox .erow .btn.pri:disabled{filter:saturate(.3);opacity:.6}
+html:not(#_) .ebox .erow .btn:not(.pri){background:transparent !important;border:1px solid rgba(255,255,255,.2) !important;color:var(--soft) !important}
+html[data-theme="light"]:not(#_) .ebox .erow .btn:not(.pri){border-color:rgba(22,32,63,.15) !important;color:#3d4763 !important}
+html .impbox .esub{max-width:70ch}
+html .impbox>.esub{max-width:none}
+html:not(#_) .impbox #impMsg,html:not(#_) .impbox #impoMsg{font-size:12.5px;line-height:1.7;max-width:none;background:transparent;padding:0}
+html:not(#_) .impbox #impMsg:not(:empty),html:not(#_) .impbox #impoMsg:not(:empty){padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+html[data-theme="light"]:not(#_) .impbox #impMsg:not(:empty),html[data-theme="light"]:not(#_) .impbox #impoMsg:not(:empty){background:#f6f8fc;border-color:rgba(22,32,63,.08);color:#3d4763}
+
+/* ---- I1 · clean: white/ink chips, a quiet expects box ---- */
+
+/* sheet import dialog (approved 6 Dec 2026, "I2 · Colour header"): section-colour header band, coloured chips */
+html:not(#_) .impbox{padding-top:0}
+html:not(#_) .impbox>h3{margin:0 -22px 0;padding:18px 22px 4px;background:linear-gradient(180deg,color-mix(in srgb,var(--vc) 26%,transparent),color-mix(in srgb,var(--vc) 12%,transparent));color:color-mix(in srgb,var(--vc) 35%,#fff)}
+html:not(#_) .impbox>.esub{margin:0 -22px 16px;padding:0 22px 14px;background:color-mix(in srgb,var(--vc) 12%,transparent)}
+html:not(#_) .impheads{background:transparent;border:0;padding:0}
+html:not(#_) .impheads>div>span{background:color-mix(in srgb,var(--vc) 16%,transparent);border:1px solid color-mix(in srgb,var(--vc) 40%,transparent);color:color-mix(in srgb,var(--vc) 30%,#fff);border-radius:999px;padding:3px 10px}
+html[data-theme="light"]:not(#_) .impbox>h3{background:linear-gradient(180deg,color-mix(in srgb,var(--vc) 16%,#fff),color-mix(in srgb,var(--vc) 8%,#fff));color:color-mix(in srgb,var(--vc) 75%,#000)}
+html[data-theme="light"]:not(#_) .impbox>.esub{background:color-mix(in srgb,var(--vc) 8%,#fff)}
+html[data-theme="light"]:not(#_) .impheads>div>span{background:color-mix(in srgb,var(--vc) 10%,#fff);border-color:color-mix(in srgb,var(--vc) 30%,#fff);color:color-mix(in srgb,var(--vc) 75%,#000)}
+
+/* ---- I3 · steps: numbered 1-2-3 so it reads top to bottom ---- */
+/* issues in the preview */
+.impprev .iph em{font-style:normal;color:#ffc58f;font-weight:600}.impprev .iph i{font-style:normal;color:#7fe3b0}
+.ipf{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ipf button{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--soft);font:600 12px 'Hanken Grotesk',sans-serif;padding:5px 11px;border-radius:999px;cursor:pointer}
+.ipf button b{margin-left:4px}
+.ipf button.ok{color:#7fe3b0}.ipf button.warn{color:#ffc58f}.ipf button.bad{color:#ff9aa5}.ipf button.info{color:#b9cdfa}
+.ipf button.on{background:color-mix(in srgb,currentColor 18%,transparent);border-color:currentColor}
+.ipf button:not(.ok):not(.warn):not(.bad):not(.info).on{color:#fff;background:color-mix(in srgb,var(--vc) 40%,transparent);border-color:var(--vc)}
+.ipt-t tr.r-warn td{background:rgba(247,168,107,.07) !important}.ipt-t tr.r-warn td:first-child{box-shadow:inset 3px 0 0 #f7a86b}
+.ipt-t tr.r-warn:not(.why) td,.ipt-t tr.r-bad:not(.why) td,.ipt-t tr.r-info:not(.why) td{border-bottom:0}
+.ipt-t tr.r-bad td{background:rgba(242,112,126,.09) !important}.ipt-t tr.r-bad td:first-child{box-shadow:inset 3px 0 0 #f2707e}
+.ipt-t tr.r-info td:first-child{box-shadow:inset 3px 0 0 #9db8f5}
+.ipt{white-space:nowrap}
+.ipt-t tr.why td{border-top:0;padding-top:0;font-size:11.5px}
+.ipt-t tr.why span{display:inline-block;margin-right:14px}
+.ipt-t tbody tr.why:nth-child(even) td,.ipt-t tbody tr.why td{}
+.w-bad{color:#ff9aa5;font-weight:600}.w-warn{color:#ffc58f}.w-info{color:#b9cdfa}.okt{color:var(--dim)}
+.ipt-t td.none{text-align:center;color:var(--dim);padding:16px}
+.ipbad{margin:0;padding:10px 14px;background:rgba(242,112,126,.12);border-bottom:1px solid rgba(242,112,126,.35);color:#ffb3bb;font-size:12.5px;line-height:1.6}
+.ipbad span{display:inline-block;padding:1px 8px;border-radius:6px;background:rgba(242,112,126,.2);font-family:'Space Mono';font-size:11.5px;margin:0 2px}
+html[data-theme="light"] .ipf{border-color:rgba(22,32,63,.08)}
+html[data-theme="light"] .ipf button{background:#fff;border-color:rgba(22,32,63,.14);color:#3d4763}
+html[data-theme="light"] .ipf button.ok{color:#16794a}html[data-theme="light"] .ipf button.warn{color:#a3540f}html[data-theme="light"] .ipf button.bad{color:#b42335}html[data-theme="light"] .ipf button.info{color:#3553a3}
+html[data-theme="light"] .ipf button:not(.ok):not(.warn):not(.bad):not(.info).on{color:#fff;background:color-mix(in srgb,var(--vc) 85%,#000)}
+html[data-theme="light"] .impprev .iph em{color:#a3540f}html[data-theme="light"] .impprev .iph i{color:#16794a}
+html[data-theme="light"] .ipt-t tr.r-warn td{background:#fff6ec !important}html[data-theme="light"] .ipt-t tr.r-bad td{background:#fff0f2 !important}
+html[data-theme="light"] .w-bad{color:#b42335}html[data-theme="light"] .w-warn{color:#a3540f}html[data-theme="light"] .w-info{color:#3553a3}
+html[data-theme="light"] .ipbad{background:#fff0f2;color:#b42335;border-color:rgba(200,40,60,.25)}
+.impheads small.imptp{color:#ffc58f;margin-bottom:6px}
+html[data-theme="light"] .impheads small.imptp{color:#a3540f}
+</style>
+<style id="wh-rows">
+/* material rows in a note (approved 6 Dec 2026): the same "F1 · Solid ink" panel as the details box above them */
+html:not(#_) .pbody .rows{background:#101935 !important;border:1px solid rgba(255,255,255,.08) !important;border-radius:16px !important;box-shadow:0 10px 24px -16px rgba(0,0,0,.7)}
+html:not(#_) .pbody .rows thead th{background:transparent !important;font:600 11.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:.04em !important;text-transform:uppercase !important;color:rgba(225,232,250,.72) !important;border-bottom:1px solid rgba(255,255,255,.08) !important;padding-top:12px;padding-bottom:10px}
+html:not(#_) .pbody .rows tbody td{border-top:1px solid rgba(255,255,255,.05) !important;background:transparent}
+html:not(#_) .pbody .rows tbody tr:first-child td{border-top:0 !important}
+html:not(#_) .pbody .rows tbody tr:hover td{background:rgba(255,255,255,.025)}
+html:not(#_) .pbody .rows .in{background:#0a1128 !important;border:1px solid rgba(255,255,255,.12) !important;color:#eef2ff}
+html:not(#_) .pbody .rows .in:focus,html:not(#_) .pbody .rows .gsb:focus-visible{outline:none;border-color:var(--vc) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--vc) 25%,transparent) !important}
+html:not(#_) .pbody .rows::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18)}
+html[data-theme="light"]:not(#_) .pbody .rows{background:#fff !important;border-color:rgba(22,32,63,.10) !important;box-shadow:0 6px 18px -12px rgba(22,32,63,.25)}
+html[data-theme="light"]:not(#_) .pbody .rows thead th{color:#4a587a !important;border-bottom-color:rgba(22,32,63,.08) !important}
+html[data-theme="light"]:not(#_) .pbody .rows tbody td{border-top-color:rgba(22,32,63,.06) !important}
+html[data-theme="light"]:not(#_) .pbody .rows tbody tr:hover td{background:#f8fafd}
+html[data-theme="light"]:not(#_) .pbody .rows .in{background:#f4f7fc !important;border-color:rgba(22,32,63,.13) !important;color:#16203f}
+html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{background:rgba(22,32,63,.18)}
+</style>
 </head>
 <body>
 <div class="loading" id="loading"><div class="ld" aria-label="Loading the warehouse">
@@ -1024,6 +1315,6 @@ html[data-theme="light"] .sdrop{background:#fff;border-color:rgba(62,99,184,.25)
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=85"></script>
+<script src="warehouse.js?v=86"></script>
 </body>
 </html>

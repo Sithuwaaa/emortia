@@ -778,7 +778,7 @@ function drawInbound(){
   /* the kind of a filed note is not editable: a GRN that became an
      SRN would have to move stock it has already booked in */
   $('#rPane').innerHTML=`<div class="h"><h3>${E?'Editing '+esc(E):'New inbound'}</h3><span class="k">${E?'every row at once · ✕ removes one · changes land together':'gets its ticket no when saved'}</span><div class="sp"></div>
-    ${histBtns('in')}${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div><button class="btn sm" onclick="openImport()" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button>`}</div>
+    ${histBtns('in')}${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div>
   <div class="pbody">
     ${R?`<div class="box rt"><h4>Site return details</h4><div class="fh">
       <div class="f"><label>Removed on · optional</label><input class="in mono" type="date" id="nRem" value="${nIn.removed||''}"><small>leave empty if not known</small></div>
@@ -1228,7 +1228,7 @@ function newDispatch(){ syncSettle(); histClear('out'); iSel=null; renderIList()
 function drawDispatch(){
   const f=(k,l,ph,cls='')=>`<div class="f"><label>${l}</label><input class="in ${cls}" value="${esc(nDn[k])}" placeholder="${ph}" oninput="nDn['${k}']=this.value${k==='site'?";const n=siteLookup(this.value);if(n){nDn.siteName=n;$('#dSn').value=n}":''}" ${k==='siteName'?'id="dSn"':''}></div>`;
   const E=nDn.edit;
-  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span><div class="sp"></div>${histBtns('out')}${E?'':'<button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button>'}</div>
+  $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span><div class="sp"></div>${histBtns('out')}${E?'':''}</div>
   <div class="pbody">
     <div class="box ${nDn.dest==='party'?'tpb':''}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
       <div class="f"><label>Date</label><input class="in mono" type="date" value="${nDn.date}" oninput="nDn.date=this.value"></div>
@@ -1866,7 +1866,8 @@ const IMP_FIELDS=[
      nothing here needs to know that. */
   ['date',       ['date','inbound date','outbound date','issue date','received date']],
   ['project',    ['project','pj']],
-  ['receiver',   ['received by','receiver','received']],
+  ['receiver',   ['received by','receiver','received','returned by','returned']],
+  ['issuedBy',   ['issued by','issuer','issued']],
   ['requestedBy',['requested by','requested','requester']],
   /* 2026-12-03: the two note kinds that could not be imported at all.
      A return from site needs the day it came off and what state it is
@@ -2025,7 +2026,7 @@ function impRows(plan){
                 cond:o.cond||'',
                 /* per note: the rest, lifted the same way the date is */
                 _removed:o.removed||'', _party:o.party||'', _purpose:o.purpose||'', _partyRef:o.partyRef||'',
-                _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'', _requestedBy:o.requestedBy||'',
+                _date:o.date||'', _project:o.project||'', _receiver:o.receiver||'', _requestedBy:o.requestedBy||'', _issuedBy:o.issuedBy||'',
                 siteName:o.siteName||(o.site?siteLookup(o.site):'')||'',
                 _wh:o.wh||'', _vendor:o.vendor||'' };
     if(o.code&&MC.has(o.code)){ const m=MC.get(o.code);
@@ -2107,7 +2108,7 @@ function impOutGroups(rows){
     if(!g.has(k)) g.set(k,{key:k, site:(r.site||'').toUpperCase(), siteName:r.siteName||'',
       party:(r._party||'').trim(), purpose:r._purpose||'', partyRef:r._partyRef||'',
       date:impDate(r._date), project:r._project||'', requestedBy:r._requestedBy||'',
-      receiver:r._receiver||'', rows:[]});
+      receiver:r._receiver||'', issuedBy:r._issuedBy||'', rows:[]});
     g.get(k).rows.push(r); });
   return [...g.values()];
 }
@@ -2158,19 +2159,23 @@ function impOutPayload(grp){
     site_id:pty?'':grp.site, site_name:pty?'':(grp.siteName||siteLookup(grp.site)||''),
     party:pty?grp.party:'', purpose:pty?grp.purpose:'', party_ref:pty?grp.partyRef:'',
     requested_by:grp.requestedBy, receiver:grp.receiver, vehicle:'', driver:'',
-    driver_nic:'', contact:'', issued_by:ME(), issued_contact:'',
+    driver_nic:'', contact:'', issued_by:grp.issuedBy||ME(), issued_contact:'',
     items:grp.rows.map(r=>{
+      /* an outbound item has no reservation field of its own, so the
+         sheet's Reservation No rides in the item remarks rather than
+         being read and dropped */
+      const rem=[r.res?'RSV '+r.res:'',r.remarks||''].filter(Boolean).join(' · ');
       const L=r.lineId&&lById(r.lineId);
       /* a matched line goes out by its id, and only partly if less
          than what is there was asked for - the same two shapes the
          form has always sent */
       if(L) return {item_id:L.id, whole:false, cut:null, cut_end:null,
         part:(partable(L)&&+r.qty>0&&+r.qty<L.qty)?+r.qty:null,
-        remarks:r.remarks||''};
+        remarks:rem};
       return {code:r.code||'', name:r.name, cat:r.cat||'Other',
         uom:r.uom||'EA', qty:+r.qty||1, sn:r.sn||'',
         is_new:!!(r.code&&!MC.has(r.code)), read_start:null, read_end:null,
-        remarks:r.remarks||''};
+        remarks:rem};
     })};
 }
 function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false,grid:null,book:null,sheetName:''}; drawImportOut(); }
@@ -2300,19 +2305,22 @@ async function impoApply(){
    accepts, and the order is only a suggestion - the reader matches on
    the header, not on position. */
 const IMP_HEADERS={
-  GRN:['Site ID','Site Name','Inbound Date','Project','Received by','WH',
+  /* 2026-12-06: the final sheet formats, as he will keep them */
+  GRN:['Site ID','Site Name','Inbound Date','Vendor','Project','Received by','WH',
        'Reservation No/Box No','Material Code','Description','UOM','Qty','SN','WH location','Notes'],
-  SRN:['Site ID','Site Name','Removed on','Inbound Date','Project','Received by',
+  SRN:['Site ID','Site Name','Inbound Date','Vendor','Project','Returned by',
        'Material Code','Description','UOM','Qty','SN','Condition','WH location','Notes'],
-  OBN:['Site ID','Site Name','Outbound Date','Project','Material Code','Description',
-       'UOM','Qty','SN','Requested by','Receiver','Notes'],
-  TP: ['Company','Purpose','Their ref','Outbound Date','Project','Material Code','Description',
-       'UOM','Qty','SN','Requested by','Receiver','Notes']
+  OBN:['Site ID','Site Name','Project','Requested by','Receiver','Issued By','Outbound Date',
+       'Reservation No','Material Code','Description','UOM','Qty','SN','Notes'],
+  /* the same sheet as to a site; a note to a company still needs the company */
+  TP: ['Site ID','Site Name','Project','Requested by','Receiver','Issued By','Outbound Date',
+       'Reservation No','Material Code','Description','UOM','Qty','SN','Notes']
 };
 function impHeaderHint(kind){
   const h=IMP_HEADERS[kind]||[];
   return '<div class="impheads"><b>The header row it expects</b>'
     + '<div>'+h.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'
+    + (kind==='TP'?'<small class="imptp">To a 3rd party, add a <b>Company</b> column too (<b>Purpose</b> and <b>Their ref</b> if you have them) - a note to a company cannot be filed without the company.</small>':'')
     + '<small>Row 1 is the header and the rows start at 3, so a totals row at 2 is skipped. '
     + 'Columns may be in any order, and any it does not know will stop the import by name '
     + 'rather than be dropped. Anything missing is left empty.</small></div>';
@@ -2326,13 +2334,13 @@ function impInGroups(rows){
   rows.forEach(r=>{ const k=impInKey(r);
     if(!g.has(k)) g.set(k,{key:k, date:impDate(r._date), raw:String(r._date==null?'':r._date).trim(), wh:r._wh||'',
       site:(r.site||'').toUpperCase(), siteName:r.siteName||'', removed:impDate(r._removed)||'',
-      project:r._project||'', receiver:r._receiver||'', rows:[]});
+      project:r._project||'', receiver:r._receiver||'', vendor:r._vendor||'', rows:[]});
     g.get(k).rows.push(r); });
   return [...g.values()];
 }
 function impInPayload(grp){
   const rt=impIsReturn();
-  return {kind:rt?'SRN':'GRN', from_wh:(grp.wh||'').trim(), is_local:false, vendor:'',
+  return {kind:rt?'SRN':'GRN', from_wh:(grp.wh||'').trim(), is_local:false, vendor:grp.vendor||'',
     date:grp.date||today(), project:grp.project||'', ref:'',
     removed_on:rt?(grp.removed||''):'',
     by:grp.receiver||ME(),
@@ -2491,7 +2499,7 @@ async function impApply(){
                 if(IMP.lift.date&&!nIn.date) nIn.date=IMP.lift.date;
                 if(IMP.lift.receiver&&!nIn.by) nIn.by=IMP.lift.receiver;
                 if(IMP.lift.project) nIn.project=nIn.project||IMP.lift.project; }
-  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; delete r._date; delete r._project; delete r._receiver; delete r._requestedBy; });
+  IMP.rows.forEach(r=>{ delete r._wh; delete r._vendor; delete r._date; delete r._project; delete r._receiver; delete r._requestedBy; delete r._issuedBy; });
   const blank=nIn.rows.filter(r=>Object.keys(r).length===0).length;
   nIn.rows=nIn.rows.filter(r=>Object.keys(r).length>0).concat(IMP.rows);
   const n=IMP.rows.length; IMP=null;
@@ -3187,6 +3195,7 @@ function segPlace(seg,instant){
   seg._drop=to;
   const at=p=>({transform:`translate(${p.x}px,${p.y}px)`,width:p.w+'px',height:p.h+'px'});
   Object.assign(d.style,at(to));
+  d.style.borderRadius=getComputedStyle(on).borderRadius;
   if(instant||!from||(from.x===to.x&&from.w===to.w)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   d.animate([at(from),at(to)],{duration:420,easing:'cubic-bezier(.22,.8,.24,1)'});
 }
@@ -3199,3 +3208,206 @@ addEventListener('resize',()=>segAll(true));
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setTimeout(()=>segAll(true),30)));
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>segAll(true));
 segAll(true);
+
+/* ---------- section colours (6 Dec 2026) ----------
+   html[data-view] follows the open tab so CSS can colour by section,
+   and each tab gets a small line icon and a dot (shown per option). */
+(function(){
+  const IC={ov:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>',
+    inv:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    rcv:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+    iss:'<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 7V4h16v3"/>',
+    drm:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20"/>',
+    nm:'<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/>',
+    set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+  document.querySelectorAll('.tab[data-v]').forEach(t=>{ const v=t.dataset.v; if(t.querySelector('.ti')) return;
+    if(v==='set') t.firstChild&&t.firstChild.nodeType===3&&(t.firstChild.textContent=t.firstChild.textContent.replace('⚙','').trimStart());
+    t.insertAdjacentHTML('afterbegin','<span class="td" aria-hidden="true"></span><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24">'+(IC[v]||'')+'</svg></span>'); });
+  const setV=v=>{ document.documentElement.dataset.view=v; };
+  const t0=document.querySelector('.tab.on'); setV(t0?t0.dataset.v:'ov');
+  const base=go; go=function(v){ setV(v); return base.apply(this,arguments); };
+  setTimeout(()=>dispatchEvent(new Event('resize')),60);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>dispatchEvent(new Event('resize')));
+})();
+
+/* ================================================================ 6 Dec 2026
+   · every dashboard item opens what it shows
+   · a clear (×) button in every search box
+   · the row you searched for is highlighted and scrolled into view */
+
+/* ---------- dashboard: everything clickable ---------- */
+function openStock(code,pinFilter){
+  go('inv'); setInvMode('stock');
+  setSeg('#fSt','all'); fSt='all'; setSeg('#fPin',pinFilter||'0'); fPin=pinFilter||'0';
+  const q=$('#q'); if(q){ q.value=code||''; q.dispatchEvent(new Event('input',{bubbles:true})); }
+  HQ=code||''; renderInv(); requestAnimationFrame(()=>markHits());
+}
+(function(){
+  const K=[...document.querySelectorAll('.kpis .kpi')];
+  const act=[()=>openStock('', '0'),
+    ()=>{ go('inv'); setInvMode('lines'); setSeg('#fSt','out'); fSt='out'; setSeg('#fPin','0'); fPin='0'; const q=$('#q'); if(q) q.value=''; renderInv(); },
+    ()=>go('rcv'), ()=>go('drm'), ()=>openStock('','s')];
+  K.forEach((k,i)=>{ if(!act[i]||k.onclick) return; k.classList.add('act','go'); k.tabIndex=0; k.setAttribute('role','button');
+    k.addEventListener('click',act[i]); k.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); act[i](); } }); });
+  const pg=$('#pgrid');
+  if(pg) pg.addEventListener('click',e=>{ if(e.target.closest('.unpin')) return; const t=e.target.closest('.pt'); if(!t) return;
+    const cd=t.querySelector('.cd'); const code=cd?cd.textContent.trim().split(/\s/)[0]:''; if(code) openStock(code); });
+  const sl=$('#shList');
+  if(sl) sl.addEventListener('click',e=>{ const li=e.target.closest('.li'); if(!li) return; const sp=li.querySelector('.t span');
+    const code=sp?sp.textContent.trim().split(/\s/)[0]:''; if(code) openStock(code,'0'); });
+})();
+
+/* ---------- a clear button in every search box ---------- */
+const QX_SEL='#gq,#q,#rq,#iq,#nmQ,#pq';
+function qxAdd(inp){
+  if(inp._qx) return; inp._qx=1;
+  const w=document.createElement('span'); w.className='qx-w';
+  const cs=inp.getAttribute('style')||''; const wm=cs.match(/width:\s*[^;]+/); if(wm&&!/100%/.test(wm[0])){ w.style.width=wm[0].split(':')[1].trim(); w.style.display='inline-block'; }
+  inp.parentNode.insertBefore(w,inp); w.appendChild(inp); inp.style.width='100%';
+  const b=document.createElement('button'); b.type='button'; b.className='qx'; b.title='Clear'; b.setAttribute('aria-label','Clear search');
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  w.appendChild(b);
+  const sync=()=>w.classList.toggle('has',!!inp.value);
+  inp.addEventListener('input',sync); sync();
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',()=>{ inp.value=''; inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); sync(); inp.focus(); });
+  setInterval(sync,400);
+}
+document.querySelectorAll(QX_SEL).forEach(qxAdd);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return;
+  if(n.matches&&n.matches(QX_SEL)) qxAdd(n); n.querySelectorAll&&n.querySelectorAll(QX_SEL).forEach(qxAdd); })))
+  .observe(document.body,{childList:true,subtree:true});
+
+/* ---------- the searched row stands out ---------- */
+let HQ='';
+['#gq','#q','#rq','#iq','#nmQ'].forEach(s=>{ const i=$(s); if(i) i.addEventListener('input',()=>{ HQ=i.value.trim(); if(!HQ) clearHits(); else requestAnimationFrame(()=>markHits()); }); });
+function clearHits(){ document.querySelectorAll('tr.hit').forEach(r=>r.classList.remove('hit')); }
+function markHits(){
+  clearHits(); const q=(HQ||'').toLowerCase(); if(q.length<2) return;
+  const v=document.querySelector('.view.on'); if(!v) return;
+  const rows=[...v.querySelectorAll('.pane tbody tr, #tbl tbody tr')].filter(r=>r.offsetParent&&r.textContent.toLowerCase().includes(q));
+  rows.forEach(r=>r.classList.add('hit'));
+  const r=rows[0]; if(!r) return;
+  let sc=r.parentNode; while(sc&&sc!==document.body){ const o=getComputedStyle(sc).overflowY; if((o==='auto'||o==='scroll')&&sc.scrollHeight>sc.clientHeight) break; sc=sc.parentNode; }
+  if(sc&&sc!==document.body){ const rr=r.getBoundingClientRect(), sr=sc.getBoundingClientRect();
+    const head=(sc.querySelector('thead')||{offsetHeight:0}).offsetHeight;
+    if(rr.top<sr.top+head||rr.bottom>sr.bottom) sc.scrollTo({top:sc.scrollTop+(rr.top-sr.top)-head-sc.clientHeight/3,behavior:'smooth'}); }
+}
+/* the global search: remember what was typed when a result is picked */
+(function(){ const gr=$('#gr'), gq=$('#gq'); if(gr&&gq) gr.addEventListener('mousedown',()=>{ HQ=gq.value.trim(); },true); })();
+['showInbound','showDispatch','renderInv'].forEach(fn=>{ const f=window[fn]; if(typeof f!=='function') return;
+  window[fn]=function(){ const r=f.apply(this,arguments); if(HQ) setTimeout(markHits,40); return r; }; });
+
+
+/* ---------- one drop motion (approved 6 Dec 2026, "M1 · Smooth glide") for the tab bar, the switches and the lists ----------
+   Every drop (.tab-bub, .sdrop, .ldrop) is placed by code that writes its style.
+   This watches those writes and plays the same smooth glide from where it was to
+   where it is now, the same way everywhere. */
+(function(){
+  const DROPS=['tab-bub','sdrop','ldrop'];
+  const isDrop=el=>el&&el.classList&&DROPS.some(c=>el.classList.contains(c));
+  let ours=false;
+  const nativeAnimate=Element.prototype.animate;
+  Element.prototype.animate=function(k,o){ if(!ours&&isDrop(this)) return nativeAnimate.call(this,[{},{}],{duration:0}); return nativeAnimate.call(this,k,o); };
+  const st=document.createElement('style');
+  st.textContent='.tab-bub,.sdrop,.ldrop{transition:opacity .3s ease !important}';
+  document.head.appendChild(st);
+  const parse=s=>{ if(!s) return null; const t=/translate(X)?\(\s*(-?[\d.]+)px(?:\s*,\s*(-?[\d.]+)px)?/.exec(s), w=/width:\s*([\d.]+)px/.exec(s), h=/height:\s*([\d.]+)px/.exec(s);
+    if(!t||!w) return null; return {x:+t[2],y:t[3]!=null?+t[3]:0,w:+w[1],h:h?+h[1]:0}; };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function play(el,a,b){
+    if(reduce||!a||!b||(a.x===b.x&&a.y===b.y&&a.w===b.w)) return;
+    const at=p=>({transform:`translate(${p.x}px,${p.y}px)`,width:p.w+'px',height:(p.h||b.h)+'px'});
+    const k=[at(a),at(b)], o={duration:420,easing:'cubic-bezier(.22,.8,.24,1)'};
+    el.getAnimations().forEach(x=>x.cancel());
+    ours=true; el.animate(k,o); ours=false;
+  }
+  new MutationObserver(ms=>{ const first=new Map(); ms.forEach(m=>{ if(isDrop(m.target)&&!first.has(m.target)) first.set(m.target,m.oldValue); });
+    first.forEach((ov,el)=>play(el,parse(ov),parse(el.getAttribute('style')))); })
+    .observe(document.body,{subtree:true,attributes:true,attributeFilter:['style'],attributeOldValue:true});
+})();
+
+/* ---------- sheet import: show what will be added (approved 6 Dec 2026) ----------
+   After every paste or file the dialog now lists the rows it read, the way they
+   will be filed: date, where from / to, project, code, description, UoM, qty, SN,
+   whether it was matched to stock, and what is wrong with it if anything (not in
+   inventory, no site ID, no date, no description, new code), with filter chips. The file picker becomes
+   a drop zone, and a file can be dropped onto the paste box as well. */
+(function(){
+  const LIMIT=300;
+  const cell=v=>'<td>'+esc(v==null||v===''?'—':String(v))+'</td>';
+  let FILTER='all';
+  function issues(st,out){
+    const rows=st.rows||[], pty=out&&typeof impIsParty==='function'&&impIsParty();
+    const bad=new Set(), noDate=new Set();
+    (st.groups||[]).forEach(g=>{ if(out&&typeof impOutHas==='function'&&!impOutHas(g)) g.rows.forEach(r=>bad.add(r)); if(!g.date) g.rows.forEach(r=>noDate.add(r)); });
+    return rows.map(r=>{ const l=[];
+      if(bad.has(r)) l.push(['bad','skip',pty?'No company - this note cannot be filed, it is skipped':'No site ID - this note cannot be filed, it is skipped']);
+      if(out&&!r.lineId) l.push(['warn','stock','Not in inventory - filed as a direct issue, to be received later']);
+      if(noDate.has(r)) l.push(['warn','date',r._date?'Date "'+r._date+'" is not a date - filed under today':'No date - filed under today']);
+      if(!out&&r.namedFromCode) l.push(['warn','name','No description - the code stands in as the name']);
+      else if(!out&&r.code&&!r.known) l.push(['info','new','New code - not in Material Codes yet, lands on Materials']);
+      if(!r.code&&r.name) l.push(['info','nocode','No material code']);
+      return l; });
+  }
+  const KINDS={skip:['bad','Cannot be filed'],stock:['warn','Not in inventory'],date:['warn','No usable date'],name:['warn','No description'],new:['info','New code'],nocode:['info','No code']};
+  function table(st,out){
+    const rows=(st&&st.rows)||[]; const host=document.getElementById('impPrev'); if(!host) return;
+    if(!rows.length){ host.innerHTML=''; host.hidden=true; return; }
+    const pty=out&&typeof impIsParty==='function'&&impIsParty(), rt=!out&&typeof impIsReturn==='function'&&impIsReturn();
+    const where=out?(pty?'Company':'Site'):(rt?'Site':'From WH');
+    const iss=issues(st,out), count={}; iss.forEach(l=>l.forEach(x=>count[x[1]]=(count[x[1]]||0)+1));
+    const withIss=iss.filter(l=>l.length).length;
+    if(FILTER!=='all'&&FILTER!=='ok'&&!count[FILTER]) FILTER='all';
+    const ign=(st.plan&&st.plan.ignored)||[];
+    const chips='<div class="ipf">'
+      +'<button type="button" data-f="all" class="'+(FILTER==='all'?'on':'')+'">All <b>'+fmt(rows.length)+'</b></button>'
+      +'<button type="button" data-f="ok" class="ok'+(FILTER==='ok'?' on':'')+'">No issues <b>'+fmt(rows.length-withIss)+'</b></button>'
+      +Object.keys(KINDS).filter(k=>count[k]).map(k=>'<button type="button" data-f="'+k+'" class="'+KINDS[k][0]+(FILTER===k?' on':'')+'">'+KINDS[k][1]+' <b>'+fmt(count[k])+'</b></button>').join('')
+      +'</div>';
+    const banner=ign.length?'<div class="ipbad"><b>'+ign.length+' column'+(ign.length===1?' is':'s are')+' not recognised:</b> '+ign.map(x=>'<span>'+esc(x)+'</span>').join(' ')+'<br>Rename or delete '+(ign.length===1?'it':'them')+' in the sheet - nothing is imported until then.</div>':'';
+    const head='<tr><th>#</th><th>Date</th><th>'+where+'</th><th>Project</th><th>Code</th><th>Description</th><th>UoM</th><th class="num">Qty</th><th>SN</th><th>'+(out?'Stock':'Status')+'</th></tr>';
+    const pick=rows.map((r,i)=>[r,i,iss[i]]).filter(([r,i,l])=>FILTER==='all'||(FILTER==='ok'?!l.length:l.some(x=>x[1]===FILTER)));
+    const body=pick.slice(0,LIMIT).map(([r,i,l])=>{
+      const d=(typeof impDate==='function'&&impDate(r._date))||r._date||'';
+      const w=out?(pty?r._party:(r.site?(r.site+(r.siteName?' · '+r.siteName:'')):'')):(rt?r.site:r._wh);
+      const tag=out?(r.lineId?'<span class="ipt ok">in stock</span>':'<span class="ipt warn">direct issue</span>')
+        :(r.namedFromCode?'<span class="ipt warn">no name</span>':r.known?'<span class="ipt ok">known</span>':'<span class="ipt new">new code</span>');
+      const lvl=l.some(x=>x[0]==='bad')?'bad':l.some(x=>x[0]==='warn')?'warn':l.length?'info':'';
+      return '<tr class="'+(lvl?'r-'+lvl:'')+'"><td class="n">'+(i+1)+'</td>'+cell(d)+cell(w)+cell(r._project)+'<td class="mono">'+esc(r.code||'—')+'</td>'
+        +cell(r.name)+cell(r.uom)+'<td class="num">'+esc(String(r.qty))+'</td><td class="mono sn">'+esc(r.sn||'—')+'</td><td>'+tag+'</td></tr>'
+        +(l.length?'<tr class="why r-'+lvl+'"><td></td><td colspan="9">'+l.map(x=>'<span class="w-'+x[0]+'">'+(x[0]==='bad'?'⛔ ':x[0]==='warn'?'⚠ ':'ℹ ')+esc(x[2])+'</span>').join('')+'</td></tr>':'');
+    }).join('');
+    host.hidden=false;
+    host.innerHTML=banner+'<div class="iph"><b>What will be added</b><span>'+fmt(rows.length)+' row'+(rows.length===1?'':'s')
+      +(st.groups&&st.groups.length?' · '+fmt(st.groups.length)+' note'+(st.groups.length===1?'':'s'):'')
+      +(withIss?' · <em>'+fmt(withIss)+' with something to check</em>':' · <i>nothing to check</i>')
+      +(pick.length>LIMIT?' · showing the first '+LIMIT:'')+'</span></div>'+chips
+      +'<div class="ipw"><table class="ipt-t"><thead>'+head+'</thead><tbody>'+(body||'<tr><td colspan="10" class="none">No rows in this view.</td></tr>')+'</tbody></table></div>';
+    host.querySelectorAll('.ipf button').forEach(b=>b.onclick=()=>{ FILTER=b.dataset.f; table(st,out); });
+  }
+  function dress(textSel,fileSel){
+    const t=document.querySelector(textSel); if(!t||t.dataset.dressed) return; t.dataset.dressed='1';
+    const box=t.closest('.f'), small=box&&box.querySelector('small'), inp=small&&small.querySelector('input[type=file]');
+    if(small&&inp){
+      const z=document.createElement('label'); z.className='impdrop';
+      z.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>'
+        +'<span><b>Choose a file</b> or drop it here<em>.xlsx, .csv or .txt</em></span><i class="impfn"></i>';
+      inp.style.margin='0'; z.appendChild(inp); small.replaceWith(z);
+      inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; z.querySelector('.impfn').textContent=f?f.name:''; z.classList.toggle('has',!!f); });
+      const over=on=>e=>{ e.preventDefault(); [z,t].forEach(x=>x.classList.toggle('drag',on)); };
+      const drop=e=>{ e.preventDefault(); [z,t].forEach(x=>x.classList.remove('drag'));
+        const fs=e.dataTransfer&&e.dataTransfer.files; if(!fs||!fs.length) return;
+        try{ inp.files=fs; }catch(x){ return; } inp.dispatchEvent(new Event('change',{bubbles:true})); };
+      [z,t].forEach(x=>{ x.addEventListener('dragover',over(true)); x.addEventListener('dragleave',over(false)); x.addEventListener('drop',drop); });
+    }
+    const msg=document.querySelector(fileSel);
+    if(msg&&!document.getElementById('impPrev')){ const p=document.createElement('div'); p.id='impPrev'; p.className='impprev'; p.hidden=true; msg.after(p); }
+    const eb=t.closest('.ebox'); if(eb) eb.classList.add('impbox');
+  }
+  const wrap=(name,fn)=>{ const o=window[name]; if(typeof o!=='function') return; window[name]=function(){ const r=o.apply(this,arguments); try{fn()}catch(e){} return r; }; };
+  wrap('drawImport',()=>{FILTER='all';dress('#impText','#impMsg')});
+  wrap('drawImportOut',()=>{FILTER='all';dress('#impoText','#impoMsg')});
+  wrap('impScan',()=>table(window.IMP||(typeof IMP!=='undefined'?IMP:null),false));
+  wrap('impoScan',()=>table(window.IMPO||(typeof IMPO!=='undefined'?IMPO:null),true));
+})();
