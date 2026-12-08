@@ -61,6 +61,10 @@ const PARTS = {
   stockHits: grab(/function stockHits\(v,n\)\{[\s\S]*?\n\}/),
   dAc:       grab(/function dAc\(i,el\)\{[\s\S]*?\n\}/),
   dClose:    grab(/function dClose\(i,el\)\{[\s\S]*?\n\}/),
+  /* dClose no longer sorts the loose lines itself - it asks bestLoose,
+     the one helper impOutMatch also asks, so the typed path and the
+     imported path cannot drift apart on which line they take. */
+  bestLoose: grab(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/),
   dPickLine: grab(/function dPickLine\(i,id\)\{[^\n]*\n?/),
   dPickMC:   grab(/function dPickMC\(i,code\)\{[^\n]*\n?/),
   dFree:     grab(/function dFree\(i\)\{[^\n]*\n?/),
@@ -134,8 +138,14 @@ console.log('\n--- the bug, reproduced on dClose as it was ---');
   /* dClose with the stock lookup taken back out: the serial find, then
      straight to the catalogue, which is what shipped until now */
   const was = Object.assign({}, PARTS);
+  /* the block ends on whichever line hands the chosen line to
+     dPickLine. That used to be loose[0] straight out of a sort; since
+     the import matcher and this one were made to share bestLoose it is
+     best instead. Anchoring on the comment's opening and on
+     dPickLine survives that, and the assertion below checks the strip
+     actually happened rather than trusting it. */
   was.dClose = PARTS.dClose
-    .replace(/\n  \/\* TYPING A CODE LOOKS AT THE SHELF[\s\S]*?if\(loose\.length\) return dPickLine\(i,loose\[0\]\.id\);/, '');
+    .replace(/\n  \/\* TYPING A CODE LOOKS AT THE SHELF[\s\S]*?return dPickLine\(i,(?:loose\[0\]|best)\.id\);/, '');
   is('the old branch really was removed for this test',
      /THE SHELF BEFORE THE CATALOGUE/.test(was.dClose), false);
   is('and the serial lookup it used to end at is still there',
@@ -233,6 +243,7 @@ console.log('\n--- and the two paths now agree ---');
   const M = new Function(
     grab(/const impOutAvail=[^\n]*/) + '\n' +
     grab(/const partable=[^\n]*/) + '\n' +
+    grab(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/) + '\n' +
     grab(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/) +
     '\nreturn {impOutMatch,partable};')();
   const lines = freshLines();

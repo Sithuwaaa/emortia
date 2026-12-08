@@ -1344,6 +1344,30 @@ function dAc(i,el){
     `<div class="add" onmousedown="dFree(${i})"><span>Use “${esc(v)}” as typed (local purchase, no code yet)</span><em>MANUAL</em></div>`;
   box.hidden=false; placeAc(box,el);
 }
+/* WHICH LOOSE LINE, when a code has several of them.
+
+   Both paths into stock ask this question - dClose when he types a
+   code and tabs out, impOutMatch when a sheet is imported - and they
+   used to answer it differently: dClose took the LARGEST, impOutMatch
+   took the FIRST the array happened to hold. Two rules for one
+   question is a bug waiting for the day the answers differ, so there
+   is now one, here, and both call it.
+
+   The rule is LARGEST FIRST, which is dClose's. Any loose line will
+   do for a count, but only a big enough one will do for a part:
+   handing a 320 m issue the 50 m line is a refusal he would then have
+   to undo, while handing it the 9,000 m line works and leaves the
+   small one for a small row. Ties keep the order they came in.
+
+   leftOf says how much of a line is still unclaimed. dClose has no
+   running pool - it asks once - so it passes nothing and the line's
+   own quantity is the answer. */
+function bestLoose(cands, leftOf){
+  let best = null, bestLeft = 0;
+  for (const L of cands) { const left = +(leftOf ? leftOf(L) : L.qty) || 0;
+    if (left > bestLeft) { best = L; bestLeft = left; } }
+  return best;
+}
 function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.rows[i]; const v=el.value.trim(); if(!v||r.code===v||r.lineId||(r.name&&!r.code)) return;
   const sn=lines.find(L=>L.status==='in'&&L.sn&&L.sn.toLowerCase()===v.toLowerCase()); if(sn) return dPickLine(i,sn.id);
   /* TYPING A CODE LOOKS AT THE SHELF BEFORE THE CATALOGUE.
@@ -1377,8 +1401,9 @@ function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.row
      would then have to undo. The row says which line it took and how
      much is on it, and the over-issue refusal below still applies. */
   const loose=lines.filter(L=>L.status==='in'&&!L.party&&!L.drum&&!String(L.sn||'').trim()
-    &&!usedIds().has(L.id)&&String(L.code||'')===v&&+L.qty>0).sort((a,b)=>+b.qty-+a.qty);
-  if(loose.length) return dPickLine(i,loose[0].id);
+    &&!usedIds().has(L.id)&&String(L.code||'')===v&&+L.qty>0);
+  const best=bestLoose(loose);
+  if(best) return dPickLine(i,best.id);
   /* A CODE THE CATALOGUE HAS NEVER HEARD OF still identifies something.
      This used to leave the name empty, which is a row that cannot be
      saved until he notices which one it is and types something - and
@@ -2179,25 +2204,57 @@ function impOutGroups(rows){
        do: those are interchangeable by definition.
      · a drum is never matched. Cable comes off a drum by reading, and
        a reading is not something a spreadsheet column can supply.
-     · a line already claimed by an earlier row of the same import
-       cannot be claimed again. Two rows for the same code take two
-       different lines, or the second one is short.
+     · a SERIALISED line is claimed once and then gone, because a
+       serial names one physical unit and it cannot leave twice.
+     · a LOOSE line stays claimable while it has quantity left, and
+       each claim reduces what the next row sees.
+
+   THAT SECOND RULE IS THE FIX FOR WHAT THIS USED TO DO. Every match
+   did taken.add(hit.id), so a line served exactly one row and was
+   then invisible for the rest of the import. Right for a serial;
+   badly wrong for a quantity. 9,000 m of one cable came in on a
+   single GRN line. One outbound row part-issued 210 m of it, and the
+   next twelve rows for the same code found the pool empty and filed
+   as DIRECT ISSUES - stock the warehouse never received. 8,790 m on
+   hand plus 7,630 m issued is 16,420 m out of a 9,000 m delivery.
+   Across the load: 818 rows matched, 127 went direct, 9,872 units
+   invented. Measured in the live database, not inferred.
+
+   The server was never the problem. 071's wh_add_outbound_line takes
+   the row FOR UPDATE and re-reads qty on every item, and wh_assert_part
+   refuses a draw bigger than what is there - so two rows against one
+   line were always safe to send. This was the client deciding not to
+   send them.
 
    Anything unmatched is still filed, as the direct issue it always
    was, and the preview says how many before he commits to it. */
 const impOutAvail=L=>L&&L.status==='in'&&!L.party&&!L.drum;
 function impOutMatch(rows,all){
-  const taken=new Set();
   const pool=(all||[]).filter(impOutAvail);
+  /* serials are spent; quantities are drawn down */
+  const spent=new Set();
+  const left=new Map(pool.map(L=>[L.id,+L.qty||0]));
   return rows.map(r=>{
     const sn=String(r.sn||'').trim().toUpperCase();
     const code=String(r.code||'').trim();
-    let hit=null;
-    if(sn) hit=pool.find(L=>!taken.has(L.id)&&String(L.sn||'').trim().toUpperCase()===sn);
-    else if(code) hit=pool.find(L=>!taken.has(L.id)&&L.code===code&&!String(L.sn||'').trim());
-    if(hit) taken.add(hit.id);
+    let hit=null, saw=0;
+    if(sn){
+      hit=pool.find(L=>!spent.has(L.id)&&String(L.sn||'').trim().toUpperCase()===sn)||null;
+      if(hit){ spent.add(hit.id); saw=+hit.qty||0; }
+    } else if(code){
+      hit=bestLoose(pool.filter(L=>L.code===code&&!String(L.sn||'').trim()
+                                 &&(left.get(L.id)||0)>0), L=>left.get(L.id));
+      if(hit){ saw=+left.get(hit.id)||0;
+        /* what this row asks for comes off the pool whether or not the
+           line can cover it. A row asking 300 of a 200 line takes the
+           200, leaves nothing, and the server refuses the overdraw -
+           what must not happen is the next row seeing 200 again. */
+        left.set(hit.id, Math.max(0, saw-(+r.qty||0))); }
+    }
     r.lineId=hit?hit.id:null;
-    r.stockQty=hit?+hit.qty:0;
+    /* what this row actually saw on the line, after the rows before
+       it had taken theirs - not the line's original quantity */
+    r.stockQty=saw;
     return r;
   });
 }

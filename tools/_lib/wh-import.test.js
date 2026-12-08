@@ -171,8 +171,12 @@ console.log('\n--- the counts row under his header is still skipped ---');
    only proves the happy case would pass just as well on a matcher that
    grabs the first line sharing a code. */
 {
+  /* bestLoose comes with it: the matcher asks it which of several
+     interchangeable loose lines to take, and dClose asks the same
+     helper the same question, which is the point of it being one. */
   const impOutMatch = new Function('lines',
     (src.match(/const impOutAvail=[^\n]*/) || [''])[0] + '\n'
+    + (src.match(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/) || [''])[0] + '\n'
     + (src.match(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/) || [''])[0]
     + '; return impOutMatch;')();
 
@@ -230,17 +234,42 @@ console.log('\n--- the counts row under his header is still skipped ---');
     is('a code the shelf does not carry is not in stock', r[0].lineId, null);
   }
 
-  console.log('\n--- and one line cannot go out twice ---');
+  /* THIS BLOCK USED TO ASSERT THE DEFECT. It read "two rows for one
+     code take two different lines" and "the third finds nothing left
+     to claim", and line 1 here carries TEN of the thing. Three rows
+     wanting one each is three units out of ten, and the rule it was
+     holding in place sent the third away empty - which in the live
+     load meant twelve rows filing as direct issues against a 9,000 m
+     line and 9,872 units of stock invented across the sheet.
+
+     He asked for the rule to change: a loose line stays claimable
+     while it has quantity left. So these assertions are rewritten to
+     the new rule, not relaxed - a serial is still one claim, a line
+     with nothing left is still not a candidate, and the drawing-down
+     is pinned unit by unit. wh-out-match.test.js carries the fuller
+     case. */
+  console.log('\n--- a loose line serves rows until it runs out ---');
   {
     const r = impOutMatch([row({ code: '1000000601', qty: 1 }),
                            row({ code: '1000000601', qty: 1 }),
                            row({ code: '1000000601', qty: 1 })], stock);
-    is('two rows for one code take two different lines',
-       [r[0].lineId, r[1].lineId], [1, 2]);
-    is('and the third finds nothing left to claim', r[2].lineId, null);
-    is('so no line is claimed twice',
-       new Set(r.map(x => x.lineId).filter(Boolean)).size,
-       r.filter(x => x.lineId).length);
+    is('three rows wanting one each all come off the ten-unit line',
+       [r[0].lineId, r[1].lineId, r[2].lineId], [1, 1, 1]);
+    is('and each sees what the one before it left',
+       [r[0].stockQty, r[1].stockQty, r[2].stockQty], [10, 9, 8]);
+    is('none of them is sent away as a direct issue',
+       r.filter(x => !x.lineId).length, 0);
+  }
+  {
+    /* the largest goes first, so the 4 is untouched while the 10 can
+       still answer - and the row that arrives after both are empty is
+       the only one that goes direct */
+    const r = impOutMatch([row({ code: '1000000601', qty: 10 }),
+                           row({ code: '1000000601', qty: 4 }),
+                           row({ code: '1000000601', qty: 1 })], stock);
+    is('the first row empties the larger line', [r[0].lineId, r[0].stockQty], [1, 10]);
+    is('the second falls to the smaller one', [r[1].lineId, r[1].stockQty], [2, 4]);
+    is('and only once both are empty does a row go direct', r[2].lineId, null);
   }
   {
     const r = impOutMatch([row({ code: '1000000602', sn: 'ZZSN0001' }),
