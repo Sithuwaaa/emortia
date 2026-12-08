@@ -351,6 +351,10 @@
       {
         "file": "076_warehouse_note_numbers.sql",
         "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
+      },
+      {
+        "file": "077_warehouse_note_numbers_run_on.sql",
+        "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
       }
     ]
   };
