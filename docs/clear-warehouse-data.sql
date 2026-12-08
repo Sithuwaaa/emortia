@@ -42,9 +42,17 @@ delete from wh_lines;
 delete from wh_items;
 delete from wh_notes;
 
--- back to where 048 set them
-update wh_counters set n = 0    where kind in ('GRN','SRN','DMY');
-update wh_counters set n = 1116 where kind = 'OBN';
+-- EVERY counter, not the five this script was written for. 076 and 077
+-- added IBN, IBR, OBS and OBT and this line did not follow them, so a
+-- clear left the note numbers where they were and the next import
+-- carried on from whatever the last attempt had reached. That is how a
+-- reload meant to start at 0001 produced TW-IBN-26-01-0042.
+--
+-- The OBN row used to be pinned to 1116 to protect numbers already
+-- issued under the old scheme. Nothing uses the old scheme now - 077
+-- routes every note kind through IBN/IBR/OBS/OBT - so it resets with
+-- the rest, and the old names only survive for a DMY serial.
+update wh_counters set n = 0;
 
 -- and if you want the lists gone too, uncomment these:
 -- delete from wh_lookups;
