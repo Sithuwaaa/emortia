@@ -2,10 +2,19 @@
 
      node tools/_lib/wh-note-numbers.test.js
 
-   WHAT 076 CHANGED. A note was GRN-26-0001: one counter per kind,
-   restarting with the year, and the same four-digit padding since 051.
-   It is now TW-IBN-26-12-0001 - the kind, the month, and a count that
-   starts again at 0001 in every new month.
+   WHAT 076 AND 077 CHANGED. A note was GRN-26-0001: one counter per
+   kind, restarting with the year, and the same four-digit padding since
+   051. It is now TW-IBN-26-12-0001 - the kind, the month, and a running
+   count.
+
+   THE COUNT DOES NOT RESTART EACH MONTH, and this file said it did.
+   076 keyed a counter per kind AND per month to make 0001 come round
+   again every month; 077 reversed that to one counter per kind for all
+   time, keeping YY-MM as a statement of when the movement happened
+   rather than as the thing that decides where the count starts. The
+   per-month assertions below were written for 076 and were wrong from
+   the moment 077 landed - see the extractor note for why they went on
+   passing anyway.
 
      TW-IBN   inbound, new stock         kind GRN
      TW-IBR   inbound, coming back       kinds SRN and RTN
@@ -62,16 +71,37 @@ const files = fs.readdirSync(SQLDIR).filter(f => /^\d+_.*\.sql$/.test(f))
 const sqlOf = f => fs.readFileSync(path.join(SQLDIR, f), 'utf8').replace(/\r/g, '');
 const ALL = files.map(sqlOf).join('\n');
 
-/* the last definition wins, so that is the one every assertion reads */
+/* the last definition wins, so that is the one every assertion reads.
+
+   THE TERMINATOR HAS TO ALLOW BOTH FOOTERS, and this is the whole
+   reason the file needed revisiting. 164 of the 165 function bodies
+   under supabase/ put the language clause before the body and end
+   "$$;". 077 puts it after: "end $$ language plpgsql security definer
+   set search_path = public;". A pattern ending on "$$;" does not match
+   077 AT ALL, and the loop below keeps whatever it last matched - so it
+   fell back to 076, announced "wh_next, as it last stands (076...)" and
+   passed 77 assertions about a design 077 had already reversed. A guard
+   that cannot see the file it is guarding reports green.
+
+   So the body is bounded explicitly: header, the OPENING $$ (reached
+   with [^$]* so the lazy jump cannot stop on it), the body, the closing
+   $$, then either footer. */
+const DEF = fn => new RegExp(
+  'create or replace function ' + fn + '\\([^)]*\\)' +   /* ...(args) */
+  '[^$]*\\$\\$' +                                       /* returns x as $$ */
+  '[\\s\\S]*?\\$\\$\\s*(?:language[^;]*)?;', 'i');       /* body, then $$; or $$ language ...; */
 function lastDef(fn) {
   let body = null, from = null;
-  for (const f of files) {
-    const re = new RegExp('create or replace function ' + fn + '\\([^)]*\\)[\\s\\S]*?\\$\\$;', 'i');
-    const m = sqlOf(f).match(re);
-    if (m) { body = m[0]; from = f; }
-  }
+  for (const f of files) { const m = sqlOf(f).match(DEF(fn)); if (m) { body = m[0]; from = f; } }
   return { body, from };
 }
+/* AND THE SKIP MUST NOT BE SILENT. Which file last defines a function
+   is also answerable without the body pattern at all - the newest file
+   whose text contains the header. When the two disagree the body
+   pattern missed something, and that is a failure naming both files
+   rather than a green run on a stale definition. */
+const lastMention = fn => files.filter(f =>
+  new RegExp('create or replace function ' + fn + '\\(', 'i').test(sqlOf(f))).pop() || null;
 /* comments are prose about what used to be, so they must not be read as
    code that still is */
 const code = s => (s || '').replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -80,8 +110,12 @@ const code = s => (s || '').replace(/\/\*[\s\S]*?\*\//g, ' ')
 const nx = lastDef('wh_next');
 const N = code(nx.body);
 
-console.log('--- wh_next, as it last stands (' + nx.from + ') ---');
-is('it is in 076', nx.from, '076_warehouse_note_numbers.sql');
+console.log('--- the extractor reached the newest definition of each ---');
+for (const fn of ['wh_next', 'wh_inbound', 'wh_outbound', 'wh_return'])
+  is(fn + ': read from the newest file that defines it', lastDef(fn).from, lastMention(fn));
+
+console.log('\n--- wh_next, as it last stands (' + nx.from + ') ---');
+is('it is in 077', nx.from, '077_warehouse_note_numbers_run_on.sql');
 is('it takes the note date', /wh_next\(k text, d date default current_date/.test(N), true);
 is('and the destination, for the two outbound prefixes',
    /dst text default null\)/.test(N), true);
@@ -101,20 +135,28 @@ is('and there is no fifth prefix hiding in it',
    [...N.matchAll(/'(IBN|IBR|OBS|OBT)'/g)].map(m => m[1]).sort().join(','),
    'IBN,IBR,IBR,OBS,OBT');
 
-console.log('\n--- per month, and the month is the note\'s own ---');
-is('the counter key carries the kind and the month',
-   /key := pfx \|\| '-' \|\| to_char\(coalesce\(d, current_date\),'YYMM'\)/.test(N), true);
-is('the month row is made the first time it is needed',
-   /insert into wh_counters\(kind,n\) values \(key, 0\) on conflict \(kind\) do nothing/.test(N), true);
+console.log('\n--- ONE counter per kind, running on; the month is the note\'s own ---');
+is('the counter is keyed on the prefix alone',
+   /insert into wh_counters\(kind,n\) values \(pfx, 0\) on conflict \(kind\) do nothing/.test(N), true);
 is('and then taken under the row lock, not raced for',
-   /update wh_counters set n = n \+ 1 where kind = key returning n into v/.test(N), true);
-is('the number is TW, the prefix, the year, the month and four digits',
+   /update wh_counters set n = n \+ 1 where kind = pfx returning n into v/.test(N), true);
+is('no month is built into the key any more', /key :=|YYMM/.test(N), false);
+is('the number is still TW, the prefix, the year, the month and four digits',
    /return 'TW-' \|\| pfx \|\| '-' \|\| to_char\(coalesce\(d, current_date\),'YY-MM'\)\s*\|\| '-' \|\| lpad\(v::text, 4, '0'\)/
      .test(N), true);
-is('nothing in the new path reaches for today instead of the note',
+is('so the month still comes from the note, never from today',
    /to_char\(current_date/.test(N), false);
 is('and it refuses rather than returning a number it did not get',
-   /if v is null then raise exception/.test(N), true);
+   /if v is null then raise exception 'could not take a number for %', pfx/.test(N), true);
+
+/* WHAT RUNNING ON COSTS, written down because it is a consequence of
+   the request and not a defect: a note filed late but dated early gets
+   a HIGHER number than notes dated after it. Both importers sort by
+   date before filing (asserted at the end of this file), so numbers and
+   dates ascend together for anything loaded as a batch. A single
+   backdated note typed in by hand is the case where they do not. */
+is('numbers do not restart, so they are unique across months regardless',
+   /insert into wh_counters\(kind,n\) values \(key/.test(N), false);
 
 console.log('\n--- what the number looks like ---');
 {
@@ -150,6 +192,27 @@ console.log('\n--- the counters that are finished with ---');
      r && r[0].includes("'GRN','SRN','OBN','RTN'"), true);
   is('and does NOT name DMY', r && /DMY/.test(r[0]), false);
   is('nor does it touch a monthly row', r && /YYMM|TW-/.test(r[0]), false);
+}
+
+console.log('\n--- 077 folds 076\'s month rows forward rather than dropping them ---');
+{
+  /* a site that had already run 076 holds IBN-2609, IBN-2610 and so on,
+     and those numbers are on real notes. Seeding IBN at 0 and leaving it
+     there would reissue every one of them. */
+  const m = code(sqlOf('077_warehouse_note_numbers_run_on.sql'));
+  is('the four running counters are seeded, without disturbing an existing one',
+     /insert into wh_counters\(kind, n\) values \('IBN',0\),\('IBR',0\),\('OBS',0\),\('OBT',0\)\s*on conflict \(kind\) do nothing;/.test(m), true);
+  is('each then takes the sum of its own month rows',
+     /set n = greatest\(c\.n, \(\s*select coalesce\(sum\(m\.n\),0\) from wh_counters m\s*where m\.kind ~ \('\^' \|\| c\.kind \|\| '-\[0-9\]\{4\}\$'\)\)\)/.test(m), true);
+  is('and greatest() means it can only ever go up',
+     /greatest\(c\.n,/.test(m), true);
+  is('only the four are folded', /where c\.kind in \('IBN','IBR','OBS','OBT'\)/.test(m), true);
+  is('the month-keyed rows go only after that, and only those',
+     /delete from wh_counters where kind ~ '\^\(IBN\|IBR\|OBS\|OBT\)-\[0-9\]\{4\}\$';/.test(m), true);
+  is('077 leaves DMY alone', /DMY/.test(m), false);
+  is('and rewrites no number that was already issued', /update wh_notes/.test(m), false);
+  is('it is re-runnable: every write is an upsert, a greatest or a keyed delete',
+     /insert into wh_counters[\s\S]*on conflict \(kind\) do nothing/.test(m), true);
 }
 
 console.log('\n--- every caller hands over the note\'s date ---');

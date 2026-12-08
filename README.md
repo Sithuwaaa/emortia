@@ -50,7 +50,7 @@ sw.js                   the service worker  (bump VERSION on every deploy)
 pwa.js, manifest.json   home-screen install
 tools/                  the sixteen tools, one folder each
 tools/_lib/             everything shared
-supabase/               numbered SQL migrations, 002 → 076 — 74 files,
+supabase/               numbered SQL migrations, 002 → 077 — 75 files,
                         034 absent; whether it was renumbered or dropped
                         is not recorded
 docs/                   decisions and proposals
