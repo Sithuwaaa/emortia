@@ -22,7 +22,12 @@
 -- prefixes, the same party/site split on OBN, the same untouched
 -- fallback for DMY and any other non-note counter.
 
-create or replace function wh_next(k text, d date, dst text) returns text as $$
+-- The defaults are 076's and have to be repeated verbatim: a
+-- create-or-replace that omits them is refused with "cannot remove
+-- parameter defaults from existing function", and dropping the
+-- function to get around that would take its grants with it.
+create or replace function wh_next(k text, d date default current_date, dst text default null)
+returns text as $$
 declare pfx text; v int;
 begin
   if not may_read('tool:warehouse') then raise exception 'not allowed'; end if;
