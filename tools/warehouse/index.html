@@ -1244,7 +1244,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
   <section class="view" id="v-rcv">
     <div class="split">
       <div class="gl tl">
-        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="newInbound();setTimeout(openImport,0)" title="Read an .xlsx or paste the cells - one note per date and warehouse">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
+        <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="importInbound()" title="Read an .xlsx or paste the cells - new stock or a sheet of site returns, one note per date">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
         <div class="tb" style="flex-direction:column;align-items:stretch">
           <input class="in" id="rq" placeholder="GRN / SRN no, site, SN inside…">
           <div class="seg" id="rf"><button data-f="" class="on">All</button><button data-f="IN">New stock</button><button data-f="RT">Site returns</button></div>
@@ -1315,6 +1315,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=88"></script>
+<script src="warehouse.js?v=89"></script>
 </body>
 </html>

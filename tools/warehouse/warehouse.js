@@ -2446,6 +2446,35 @@ async function impFileNotes(){
     failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
 }
 let IMP=null;
+/* PASTE FROM EXCEL USED TO THROW THE FORM AWAY FIRST.
+
+   The button ran newInbound() before opening the importer, because
+   openImport refuses when there is no form for the rows to land in.
+   But newInbound() builds a NEW STOCK form - that is the whole of what
+   it does - so choosing "Return from site" and then reaching for the
+   sheet put the kind quietly back to new stock, and a sheet of site
+   returns imported as a delivery. He reported exactly that, and it was
+   not a reading problem: impIsReturn was asking nIn.type a question
+   that had already been answered for it.
+
+   So the form is only built when there is not one already. The kind he
+   picked survives, and an edit in progress is no longer discarded
+   either - which the old button also did, without asking.
+
+   AND THE DIALOG ASKS, rather than leaving him to work it out. Opening
+   the importer with nothing on screen still starts on new stock, which
+   was the other half of the trap: the dialog said "Bring a sheet in"
+   and there was no way to say it was returns without closing it,
+   switching, and coming back. The same two buttons the form carries sit
+   in the dialog now and drive the same nIn.type, so the question has
+   one answer rather than two places to set it.
+
+   A FILED NOTE BEING EDITED DOES NOT OFFER THEM, for the reason the
+   form already gives: a GRN that became an SRN would have to move stock
+   it has already booked in. */
+function importInbound(){ if(!nIn) newInbound(); setTimeout(openImport,0); }
+function impKind(t){ if(!nIn||nIn.edit||nIn.type===t) return;
+  nIn.type=t; keepHead(); drawInbound(); drawImport(); }
 function openImport(){
   if(!nIn){ toast('Open an inbound note first.'); return; }
   IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'', groups:[], busy:false };
@@ -2532,9 +2561,15 @@ function impCount(){ const b=$('#esav'); if(!b) return;
     :('Add '+IMP.rows.length+' row'+(IMP.rows.length===1?'':'s')); }
 function drawImport(){
   const rt=impIsReturn();
-  const html=impHeaderHint(rt?'SRN':'GRN')
+  const html=(nIn&&!nIn.edit
+      ? '<div class="f"><label>What this sheet holds</label><div class="seg">'
+        +'<button class="'+(rt?'':'on')+'" onclick="impKind(\'IN\')">New stock</button>'
+        +'<button class="'+(rt?'on':'')+'" onclick="impKind(\'RT\')">Return from site</button>'
+        +'</div></div>'
+      : '')
+    +impHeaderHint(rt?'SRN':'GRN')
     +'<div class="f"><label>Paste from Excel</label>'
-    +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
+    +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical">'+esc((IMP&&IMP.text)||'')+'</textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impRead(this)" style="margin-left:6px"></small></div>'
     +'<p class="esub" id="impMsg" style="margin:12px 0 0"></p>'
     +'<div id="impLog" style="margin-top:10px;max-height:220px;overflow:auto;font-family:\'Space Mono\';font-size:11.5px"></div>';
@@ -2544,6 +2579,9 @@ function drawImport(){
       : 'New stock. One note per date and warehouse. ')
       +'A single note lands in the form to be checked; several are filed straight into the database, each on its own, and anything refused is listed with the reason.',
     html:html, onSave:impApply });
+  /* and the count under it has to be recomputed, since the sheet was
+     rebuilt from scratch - IMP still holds the rows, the markup does not */
+  if(IMP&&(IMP.text||IMP.grid)) impScan();
   setTimeout(function(){ const t=$('#impText'); if(t) t.focus(); },30);
 }
 async function impApply(){

@@ -698,5 +698,134 @@ console.log('\n--- the counts row under his header is still skipped ---');
      /ln := ln \+ 1;/.test(inb), true);
 }
 
+/* ---- THE SHEET IS THE KIND THE FORM IS -----------------------------
+
+   HIS REPORT: "return from site cannot upload the excel, it used as
+   new one". Choosing Return from site and then pressing Paste from
+   Excel imported the sheet as a delivery.
+
+   WHY. The button ran newInbound() before openImport, because
+   openImport refuses when there is no form for the rows to land in.
+   newInbound() builds a NEW STOCK form - that is the whole of what it
+   does - so the kind was put back before the importer ever looked at
+   it. impIsReturn was reading nIn.type correctly; the value had
+   already been overwritten.
+
+   This is the kind of defect that source-reading does not catch,
+   because every piece of it is right on its own: newInbound creates a
+   new inbound, openImport needs a form, impIsReturn reads the type.
+   Only the order was wrong. So the assertions below run the sequence
+   rather than describing it. */
+{
+  /* BOTH OF THESE CLOSE MID-LINE, so the \n} the other grabs in this
+     file use does not end them - it runs on to the next function whose
+     brace IS at column 0, which was openImport, and the real openImport
+     then overrode the stub below and swallowed the call. The test failed
+     loudly rather than passing on the wrong code, which is the only
+     reason this is a note and not a bug. Each is ended on its own last
+     statement instead. */
+  const kindSrc = [
+    grab(/function importInbound\(\)\{[^\n]*/, 'importInbound'),
+    grab(/function impKind\(t\)\{[\s\S]*?drawImport\(\); \}/, 'impKind')
+  ].join('\n');
+  is('the two functions were lifted, and nothing else came with them',
+     /function (openImport|drawImport|newInbound)\(/.test(kindSrc), false);
+
+  const run = start => {
+    const calls = [];
+    const F = new Function('log',
+      'let nIn = ' + JSON.stringify(start) + ';' +
+      'function newInbound(){ log.push("newInbound"); nIn={type:"IN",rows:[{}]}; }' +
+      'function openImport(){ log.push("openImport"); }' +
+      'function keepHead(){ log.push("keepHead"); }' +
+      'function drawInbound(){ log.push("drawInbound"); }' +
+      'function drawImport(){ log.push("drawImport"); }' +
+      'function setTimeout(f){ f(); }' +
+      kindSrc +
+      '; return { importInbound, impKind, get: () => nIn };')(calls);
+    return { F, calls };
+  };
+
+  console.log('\n--- Paste from Excel keeps the kind that was chosen ---');
+  {
+    /* the sequence he described: a return form is open, and he reaches
+       for the sheet */
+    const { F, calls } = run({ type: 'RT', rows: [{}] });
+    F.importInbound();
+    is('the form is not rebuilt', calls.includes('newInbound'), false);
+    is('the importer is opened', calls.includes('openImport'), true);
+    is('and the kind is still Return from site', F.get().type, 'RT');
+  }
+  {
+    /* and the same for new stock, so this is about not touching it
+       rather than about preferring returns */
+    const { F, calls } = run({ type: 'IN', rows: [{}] });
+    F.importInbound();
+    is('a new stock form is left alone too', calls.includes('newInbound'), false);
+    is('and stays new stock', F.get().type, 'IN');
+  }
+  {
+    /* an edit in progress was also being thrown away by the old button */
+    const { F, calls } = run({ edit: 'TW-IBN-26-12-0001', type: 'IN', rows: [{ code: '1000000861' }] });
+    F.importInbound();
+    is('an open edit is not discarded', calls.includes('newInbound'), false);
+    is('it is still the same note', F.get().edit, 'TW-IBN-26-12-0001');
+    is('with its row still on it', F.get().rows.length, 1);
+  }
+  {
+    /* with nothing open there is still nowhere for rows to land, so one
+       is made - that part of the old behaviour was right */
+    const { F, calls } = run(null);
+    F.importInbound();
+    is('with no form open, one is made', calls.includes('newInbound'), true);
+    is('before the importer opens', calls.indexOf('newInbound') < calls.indexOf('openImport'), true);
+    is('and it starts on new stock, as it always did', F.get().type, 'IN');
+  }
+
+  console.log('\n--- and the dialog can change it, so a cold open is not a trap ---');
+  {
+    const { F, calls } = run({ type: 'IN', rows: [{}] });
+    F.impKind('RT');
+    is('the kind changes', F.get().type, 'RT');
+    is('the form behind is redrawn', calls.includes('drawInbound'), true);
+    is('and so is the dialog', calls.includes('drawImport'), true);
+    is('the header fields are kept first', calls.indexOf('keepHead') < calls.indexOf('drawInbound'), true);
+  }
+  {
+    const { F, calls } = run({ edit: 'TW-IBN-26-12-0001', type: 'IN', rows: [{}] });
+    F.impKind('RT');
+    is('a filed note being edited cannot change kind', F.get().type, 'IN');
+    is('and nothing is redrawn over it', calls.length, 0);
+  }
+  {
+    const { F, calls } = run({ type: 'RT', rows: [{}] });
+    F.impKind('RT');
+    is('choosing the kind it already is does nothing', calls.length, 0);
+  }
+  {
+    const { F, calls } = run(null);
+    F.impKind('RT');
+    is('and with no form at all it does nothing rather than throwing', calls.length, 0);
+  }
+
+  console.log('\n--- the button and the dialog, in the page ---');
+  {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'warehouse', 'index.html'), 'utf8');
+    is('the button calls importInbound', /onclick="importInbound\(\)"/.test(html), true);
+    is('and no longer rebuilds the form first',
+       /newInbound\(\);setTimeout\(openImport/.test(html), false);
+
+    is('the dialog offers the two kinds', /onclick="impKind\(\\'IN\\'\)/.test(src), true);
+    is('both of them', /onclick="impKind\(\\'RT\\'\)/.test(src), true);
+    is('only while the note is unfiled', /nIn&&!nIn\.edit/.test(src), true);
+    /* the paste has to survive the redraw the toggle causes, or
+       switching kind would silently empty the box IMP still holds */
+    is('the textarea is drawn with what was pasted',
+       /resize:vertical">'\+esc\(\(IMP&&IMP\.text\)\|\|''\)\+'<\/textarea>/.test(src), true);
+    is('and the preview is recomputed after the rebuild',
+       /if\(IMP&&\(IMP\.text\|\|IMP\.grid\)\) impScan\(\);/.test(src), true);
+  }
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
