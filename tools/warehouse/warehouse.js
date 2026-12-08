@@ -2215,10 +2215,16 @@ function impOutGroups(rows){
    badly wrong for a quantity. 9,000 m of one cable came in on a
    single GRN line. One outbound row part-issued 210 m of it, and the
    next twelve rows for the same code found the pool empty and filed
-   as DIRECT ISSUES - stock the warehouse never received. 8,790 m on
-   hand plus 7,630 m issued is 16,420 m out of a 9,000 m delivery.
-   Across the load: 818 rows matched, 127 went direct, 9,872 units
-   invented. Measured in the live database, not inferred.
+   as DIRECT ISSUES - rows invented with status 'out', which draw
+   nothing down because they are not attached to the line.
+
+   SO THE STOCK FIGURE IS OVERSTATED, and that is the damage. 7,630 m
+   went to sites, of which only 210 came off the line; 1,370 m is
+   what is physically left. The database says 8,790, because the
+   7,420 m that went out as direct issues never touched it. Overstated
+   by exactly the invented amount. Across the load: 818 rows matched,
+   127 went direct, 9,872 units invented. Measured in the live
+   database, not inferred.
 
    The server was never the problem. 071's wh_add_outbound_line takes
    the row FOR UPDATE and re-reads qty on every item, and wh_assert_part

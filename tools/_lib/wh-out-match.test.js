@@ -10,10 +10,16 @@
 
    9,000 m of one cable came in on a single GRN line. One outbound row
    part-issued 210 m. The next twelve rows for that code found the pool
-   empty and filed as DIRECT ISSUES - stock the warehouse never
-   received. 8,790 m on hand plus 7,630 m issued is 16,420 m out of a
-   9,000 m delivery. Over the whole load, 818 rows matched and 127 went
-   direct, 9,872 units invented.
+   empty and filed as DIRECT ISSUES - rows invented with status 'out',
+   which draw nothing down because nothing attaches them to the line.
+
+   WHAT THAT COSTS IS THE STOCK FIGURE, and saying it as "8,790 on
+   hand plus 7,630 issued is 16,420 from a 9,000 delivery" was wrong:
+   that adds two things that are not addable and hides the fault.
+   7,630 m went to sites, only 210 of it off the line, so 1,370 m is
+   what is physically left. The database says 8,790 - overstated by
+   7,420 m, exactly the quantity that went out as direct issues.
+   Over the whole load, 818 rows matched and 127 went direct.
 
    Two rules were also answering one question. dClose, when he types a
    code and tabs out, took the LARGEST matching loose line; impOutMatch
@@ -90,6 +96,32 @@ console.log('--- the 9,000 m line, which is the one that broke ---');
      want.reduce((a, b) => a + b, 0) <= 9000, true);
   is('so nothing was invented: issued + remaining = received',
      want.reduce((a, b) => a + b, 0) + saw[12] - want[12], 9000);
+}
+
+console.log('\n--- the stock figure the old matcher left behind ---');
+{
+  /* the shape of the live case, in the reserved range. What matters
+     is not that the books look odd - it is that the warehouse
+     believes it holds metres it has already sent. */
+  const RECEIVED = 9000, OFF_THE_LINE = 210, WENT_DIRECT = 7420;
+  const issued = OFF_THE_LINE + WENT_DIRECT;
+  is('what actually went to sites', issued, 7630);
+  is('so what is physically left is received less issued', RECEIVED - issued, 1370);
+  is('but a direct issue draws nothing down, so the line still reads',
+     RECEIVED - OFF_THE_LINE, 8790);
+  is('and the overstatement is exactly what was invented',
+     (RECEIVED - OFF_THE_LINE) - (RECEIVED - issued), WENT_DIRECT);
+
+  /* with the line claimable throughout, every one of those metres
+     comes off it and the two figures are the same number */
+  const stock = [line('1000000106', RECEIVED)];
+  const rows = impOutMatch([210, 1200, 900, 1500, 740, 880, 1100, 1100].map(
+    q => row('1000000106', q)), stock);
+  const drawn = rows.reduce((a, r) => a + (r.lineId ? r.qty : 0), 0);
+  const invented = rows.reduce((a, r) => a + (r.lineId ? 0 : r.qty), 0);
+  is('every row comes off the line', invented, 0);
+  is('and on hand is received less issued, which is the invariant',
+     RECEIVED - drawn, RECEIVED - 7630);
 }
 
 console.log('\n--- and when the sheet asks for more than came in ---');
