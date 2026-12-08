@@ -157,6 +157,7 @@ h1{font:800 clamp(40px,5vw,64px)/1 'Bricolage Grotesque';letter-spacing:-.03em;m
 .meta p{margin:4px 0 0;color:var(--dim);font-size:13.5px}
 .meta .tags{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .meta .tags span{font:700 11px 'Space Mono';padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--soft)}
+.meta .tags span.warn{background:rgba(247,168,107,.16);color:#ffcf9f;border:1px solid rgba(247,168,107,.3)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .over{padding:0 26px 18px}
 .wave{position:relative;height:96px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);overflow:hidden;cursor:pointer}
@@ -224,6 +225,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .dl:hover{background:rgba(255,255,255,.12);color:#fff}
 
 .demo{margin-top:14px;font-size:12.5px;color:var(--dim);text-align:center}
+.demobar{display:none;align-items:flex-start;gap:12px;margin:0 0 16px;padding:14px 17px;border-radius:16px;background:rgba(247,168,107,.1);border:1px solid rgba(247,168,107,.3);color:#ffcf9f;font-size:13.5px;line-height:1.6}
+.demobar b{color:#fff;font-weight:700}
+.demobar svg{width:19px;height:19px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:14px;background:#2a0f19;border:1px solid rgba(232,122,148,.4);font-size:14px;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);transition:all .35s var(--ease);z-index:50;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .fadein{animation:fi .6s var(--ease) both}
@@ -287,6 +291,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   <!-- 3 · the mixer -->
   <section id="s3">
+    <div class="demobar" id="demoBar"></div>
     <div class="glass fadein">
       <div class="deck">
         <div class="art"></div>
@@ -472,8 +477,36 @@ function seek(p){ const was=playing; if(was) { clearInterval(timer); playing=fal
 function openMixer(){
   $('#s2').style.display='none'; $('#s3').style.display='block';
   const n=LANES[MODE].flatMap(g=>g[2]).length;
-  $('#mEye').textContent='Split into '+n+' parts'; $('#mTitle').textContent=SONG.title; $('#mSub').textContent=SONG.sub;
-  $('#mTags').innerHTML=['96 BPM','A MINOR','0:40','STEREO · 44.1 KHZ'].map(t=>`<span>${t}</span>`).join('');
+  /* WHAT YOU ARE HEARING IS THE DEMO, AND IT HAS TO SAY SO.
+
+     Nothing in this page ever reads the bytes of the song you bring.
+     There is no decodeAudioData, no FileReader, no upload and no fetch
+     of the file: SONG carries a name and a size and nothing else, and
+     the mixer plays the synthesised loop below whatever you dropped.
+     That is correct for now - the splitting runs on a server that is
+     not live yet - but printing YOUR title above the DEMO's 96 BPM, A
+     minor and 0:40 reads as "your song came back split", which is the
+     one thing it is not. It was read that way.
+
+     So when you brought a song of your own, the deck says the audio is
+     the demo's, the numbers are labelled as the demo's rather than
+     offered as yours, and the band above names your file as the thing
+     still waiting. When you asked for the demo, none of that appears,
+     because then the demo IS what you asked for. */
+  const mine = SONG.kind !== 'demo';
+  $('#mEye').textContent = mine ? 'Demo audio \u2013 your song is not split yet' : 'Split into '+n+' parts';
+  $('#mTitle').textContent = SONG.title;
+  $('#mSub').textContent = mine ? 'You are hearing Emortia\u2019s demo song, not this file \u2013 ' + SONG.sub : SONG.sub;
+  $('#mTags').innerHTML = (mine
+      ? [['DEMO AUDIO','warn'],['96 BPM',''],['A MINOR',''],['0:40','']]
+      : [['96 BPM',''],['A MINOR',''],['0:40',''],['STEREO · 44.1 KHZ','']])
+    .map(([t,c])=>`<span class="${c}">${t}</span>`).join('');
+  const bar = $('#demoBar');
+  bar.style.display = mine ? 'flex' : 'none';
+  if(mine) bar.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 9v5M12 17.5v.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>'
+    + '<span><b>' + esc(SONG.title) + ' has not been split.</b> Solo splits on Emortia\u2019s server, and that server is not live yet \u2013 '
+    + 'nothing was uploaded and this file was never read. Everything below is the demo song, played live in your browser, '
+    + 'so you can see exactly what the parts will look like when it is.</span>';
   $('#demoNote').style.display='';
   buildMix(); buildPresets(); drawOverview(); seek(0); play();
 }
