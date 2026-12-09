@@ -34,7 +34,11 @@ const ROOT = path.join(__dirname, '..', '..');
    shrink and must never grow. */
 const KNOWN_BARE = [
   'attendance/clock/index.html',
-  'tools/attendance/index.html',
+  /* tools/attendance/index.html came off this list with the People &
+     work theme: the gliding capsule reads prefers-reduced-motion and
+     drops to transition:none, so the page now honours the setting it
+     was listed for. The list shrank, which is the only direction it
+     is allowed to move. */
   'tools/field-config/index.html',
   'tools/team/index.html',
 ];

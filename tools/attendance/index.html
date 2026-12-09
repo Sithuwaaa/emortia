@@ -570,6 +570,133 @@
 <script src="../_lib/ask.js?v=1" defer></script>
 <link rel="stylesheet" href="../_lib/nav.css?v=7">
 <link rel="stylesheet" href="../_lib/category.css?v=13">
+<style id="att-skin">
+/* ---- (approved 9 Dec 2026) Daily Attendance in the site's family look: People & work, purple, "B · A touch brighter" ----
+   the main site's burgundy blend recoloured purple, smoky glass panels, deep-capsule tabs and switches */
+html{--vc:#8E44C9;--vm:#b18aea}
+html[data-cat="people"]:not([data-theme="light"]):not(#_){
+  --bg:#12081a !important;--card:#1a1029 !important;--card-2:#231735 !important;--navy:#1a1029 !important;--navy-2:#1a1029 !important;
+  /* THE ACCENT IS THE FAMILY'S, NOT THIS PAGE'S. The theme as handed
+     over set --accent #b18aea, --accentB and --accentT #cdb0f5 and
+     --accent-ink #160a24 here. category.css already gives the People
+     & work family #B98FF6 / #C9A8FB / #120C1A - the same purple a few
+     units off - and family.test.js forbids a tool defining an accent
+     of its own, because doing exactly that repainted Tooway Warehouse
+     on 16 Nov 2026 and had to be reverted the next day. Warehouse is
+     the one exemption and it is not worth a second for a shade nobody
+     can tell apart. The glow pair follows the same rule. */
+  --line:rgba(255,255,255,.10) !important;--line3:rgba(255,255,255,.16) !important;
+  --text:#efe9f6 !important;--muted:#b3a8c4 !important}
+/* the background: four stops top to bottom, a warmer left side and a soft vignette */
+html:not([data-theme="light"]):not(#_),html:not([data-theme="light"]):not(#_) body{background:#0c0511 !important}
+html:not([data-theme="light"]):not(#_) body{background:
+  radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),
+  linear-gradient(90deg,rgba(65,23,95,.38) 0%,rgba(65,23,95,.16) 50%,rgba(0,0,0,0) 100%),
+  linear-gradient(180deg,#271137 0%,#1c0c28 45%,#12081a 75%,#0c0511 100%) fixed !important;min-height:100vh}
+html[data-theme="light"]:not(#_),html[data-theme="light"]:not(#_) body{background:#efe8f8 !important}
+html[data-theme="light"]:not(#_) body{background:
+  radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),
+  linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),
+  linear-gradient(180deg,#f6f1fc 0%,#efe7f9 45%,#e9dff6 75%,#e4d8f2 100%) fixed !important;min-height:100vh}
+
+/* header: a glass bar, no hard rule */
+html[data-cat]:not(#_) .hdr{background:rgba(22,10,34,.55) !important;border-bottom:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+html[data-cat][data-theme="light"]:not(#_) .hdr{background:rgba(255,255,255,.7) !important;border-bottom-color:rgba(60,20,100,.10) !important}
+
+/* smoky glass panels (dark) / white cards (light) */
+html:not(#_) .panel,html:not(#_) .dsh-stat,html:not(#_) .tm-card,html:not(#_) .lk-panel,html:not(#_) .xp{
+  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 45%,rgba(255,255,255,.04)),rgba(10,4,18,.28) !important;
+  border:1px solid rgba(255,255,255,.12) !important;border-radius:22px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 40px -26px rgba(0,0,0,.7);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html:not(#_) .tm-new{background:rgba(255,255,255,.03) !important;border:1.5px dashed rgba(177,138,234,.4) !important;border-radius:22px !important}
+html:not(#_) .dsh-stat{border-radius:20px !important}
+html:not(#_) .dsh-who{background:#1b0f29 !important}
+html[data-theme="light"]:not(#_) .panel,html[data-theme="light"]:not(#_) .dsh-stat,html[data-theme="light"]:not(#_) .tm-card,html[data-theme="light"]:not(#_) .lk-panel,html[data-theme="light"]:not(#_) .xp{
+  background:#fff !important;border:1px solid rgba(60,20,100,.10) !important;box-shadow:0 2px 6px -3px rgba(60,20,100,.15),0 14px 30px -22px rgba(60,20,100,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"]:not(#_) .tm-new{background:rgba(255,255,255,.6) !important;border-color:rgba(142,68,201,.35) !important}
+html[data-theme="light"]:not(#_) .dsh-who{background:#fff !important}
+
+/* the deep capsule: tabs, switches, chips, chosen day, main buttons */
+html:not(#_) .tabs{display:inline-flex;gap:2px;padding:5px;border:1px solid rgba(255,255,255,.12) !important;border-radius:999px;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(10,4,18,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);margin-bottom:22px}
+html:not(#_) .tab{border:1.5px solid transparent !important;border-radius:999px !important;margin:0 !important;padding:9px 16px !important;color:var(--muted) !important;display:inline-flex;align-items:center;gap:7px;transition:color .2s,background .25s}
+html:not(#_) .tab:hover{color:var(--text) !important;background:rgba(255,255,255,.05)}
+html:not(#_) .tab.on,html:not(#_) .dsh-sh.on,html:not(#_) .xp-b.on,html:not(#_) .lv-chip.on,html:not(#_) .tm-chip.on,html:not(#_) .lg-day.on,html:not(#_) .lv-add,html:not(#_) .lk-btn.go,html:not(#_) .tm-new button{
+  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--vc) 62%,rgba(20,10,40,.4)) !important;
+  border:1.5px solid rgba(255,255,255,.62) !important;color:#fff !important;font-weight:700 !important;text-shadow:0 1px 2px rgba(20,5,40,.35);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(20,5,40,.35),0 0 0 1px rgba(20,8,35,.35),0 6px 16px -8px rgba(0,0,0,.55) !important}
+html:not(#_) .tab.on .n{opacity:1;background:rgba(255,255,255,.22);padding:1px 7px;border-radius:999px;color:#fff}
+html:not(#_) .lg-day.on .wd,html:not(#_) .lg-day.on .n{color:#fff !important}
+html:not(#_) .lv-add,html:not(#_) .lk-btn.go,html:not(#_) .tm-new button{border-radius:999px !important}
+html:not(#_) .dsh-shape,html:not(#_) .xp-seg,html:not(#_) .dsh-nav{border-radius:999px !important;padding:4px;background:rgba(255,255,255,.05) !important;border:1px solid rgba(255,255,255,.12) !important;overflow:visible !important}
+html:not(#_) .dsh-sh,html:not(#_) .xp-b{border-radius:999px !important;border:1.5px solid transparent}
+html:not(#_) .lv-chip,html:not(#_) .tm-chip{border-radius:999px !important}
+html:not(#_) .lg-day,html:not(#_) .lg-page{border-radius:16px !important}
+html:not(#_) .lg-day:not(.on),html:not(#_) .lg-page{background:rgba(255,255,255,.05) !important;border-color:rgba(255,255,255,.12) !important}
+html:not(#_) .lg-q,html:not(#_) .lv-l input,html:not(#_) .lv-l select,html:not(#_) .xp-in,html:not(#_) .tm-new input,html:not(#_) .tm-edit input{background:#140b22 !important;border:1px solid rgba(255,255,255,.13) !important;border-radius:12px !important;color:var(--text) !important}
+html:not(#_) .lg-q:focus,html:not(#_) .lv-l input:focus,html:not(#_) .lv-l select:focus,html:not(#_) .xp-in:focus{border-color:var(--vm) !important;box-shadow:0 0 0 3px rgba(177,138,234,.22)}
+/* light mode: the same capsules, deeper so white text reads */
+html[data-theme="light"]:not(#_) .tabs{background:rgba(255,255,255,.75);border-color:rgba(60,20,100,.12) !important}
+html[data-theme="light"]:not(#_) .tab.on,html[data-theme="light"]:not(#_) .dsh-sh.on,html[data-theme="light"]:not(#_) .xp-b.on,html[data-theme="light"]:not(#_) .lv-chip.on,html[data-theme="light"]:not(#_) .tm-chip.on,html[data-theme="light"]:not(#_) .lg-day.on,html[data-theme="light"]:not(#_) .lv-add,html[data-theme="light"]:not(#_) .lk-btn.go,html[data-theme="light"]:not(#_) .tm-new button{
+  background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;border-color:rgba(255,255,255,.7) !important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
+html[data-theme="light"]:not(#_) .dsh-shape,html[data-theme="light"]:not(#_) .xp-seg,html[data-theme="light"]:not(#_) .dsh-nav{background:#f1ecf8 !important;border-color:rgba(60,20,100,.10) !important}
+html[data-theme="light"]:not(#_) .lg-day:not(.on),html[data-theme="light"]:not(#_) .lg-page{background:#fff !important;border-color:rgba(60,20,100,.12) !important}
+html[data-theme="light"]:not(#_) .lg-q,html[data-theme="light"]:not(#_) .lv-l input,html[data-theme="light"]:not(#_) .lv-l select,html[data-theme="light"]:not(#_) .xp-in,html[data-theme="light"]:not(#_) .tm-new input,html[data-theme="light"]:not(#_) .tm-edit input{background:#f7f4fb !important;border-color:rgba(60,20,100,.14) !important}
+</style>
+<style id="att-skin2">
+/* full screen: the page uses the whole width */
+html:not(#_) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 90px !important}
+/* header: no border, ever. At the top it is simply the page; once you scroll, it
+   frosts the content behind it and fades out at the bottom instead of ending on a line */
+html[data-cat]:not(#_) .hdr{overflow:visible !important;background:transparent !important;border-bottom:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .3s}
+/* the bar wears the page's own background, pinned to the window the same way,
+   so it never changes colour - scrolled content simply slides under it and fades */
+html[data-cat]:not(#_) .hdr::before,html[data-cat]:not(#_) .hdr::after{content:'';position:absolute;left:0;right:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(65,23,95,.38) 0%,rgba(65,23,95,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#271137 0%,#1c0c28 45%,#12081a 75%,#0c0511 100%),#0c0511;background-attachment:fixed}
+html[data-cat]:not(#_) .hdr::before{top:0;bottom:0}
+html[data-cat]:not(#_) .hdr::after{top:100%;height:40px;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);opacity:0;transition:opacity .25s}
+html.att-scrolled[data-cat]:not(#_) .hdr::after{opacity:1}
+html[data-cat][data-theme="light"]:not(#_) .hdr::before,html[data-cat][data-theme="light"]:not(#_) .hdr::after{background:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f6f1fc 0%,#efe7f9 45%,#e9dff6 75%,#e4d8f2 100%),#efe8f8;background-attachment:fixed}
+/* the glass bubble: one capsule that glides between tabs and switch options */
+html:not(#_) .tabs,html:not(#_) .dsh-shape,html:not(#_) .xp-seg{position:relative}
+html:not(#_) .tabs>.tab,html:not(#_) .dsh-shape>button,html:not(#_) .xp-seg>button{position:relative;z-index:1}
+html.att-bub:not(#_) .tabs>.tab.on,html.att-bub:not(#_) .dsh-shape>.dsh-sh.on,html.att-bub:not(#_) .xp-seg>.xp-b.on{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+.att-bub-el{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px;
+  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,#8E44C9 62%,rgba(20,10,40,.4));
+  border:1.5px solid rgba(255,255,255,.62);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(20,5,40,.35),0 0 0 1px rgba(20,8,35,.35),0 6px 16px -8px rgba(0,0,0,.55)}
+html[data-theme="light"] .att-bub-el{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,#8E44C9 85%,#000);border-color:rgba(255,255,255,.7);box-shadow:0 0 0 1px color-mix(in srgb,#8E44C9 60%,#000),0 6px 14px -6px rgba(142,68,201,.6)}
+@media (prefers-reduced-motion:reduce){.att-bub-el{transition:none !important}}
+</style>
+<style id="att-names">
+/* the name column: soft rounded blocks per group instead of hard-edged slabs */
+html:not(#_) .dsh-who{background:#1e1231 !important;border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07)}
+html:not(#_) .dsh-hrow .dsh-who{border-radius:14px !important;border:1px solid rgba(255,255,255,.07)}
+html:not(#_) .dsh-role+.dsh-row .dsh-who{border-top-left-radius:16px;border-top-right-radius:16px;border-top:1px solid rgba(255,255,255,.07)}
+html:not(#_) .dsh-row:has(+ .dsh-role) .dsh-who,html:not(#_) .dsh-row:last-child .dsh-who{border-bottom-left-radius:16px;border-bottom-right-radius:16px;border-bottom:1px solid rgba(255,255,255,.07)}
+html:not(#_) .dsh-row:hover .dsh-who{background:#26183b !important}
+html[data-theme="light"]:not(#_) .dsh-who{background:#f6f2fb !important;border-color:rgba(60,20,100,.08)}
+html[data-theme="light"]:not(#_) .dsh-row:hover .dsh-who{background:#efe8f8 !important}
+</style>
+<style id="att-status">
+/* status chips line up on one left edge, whatever their length */
+html:not(#_) .lg-row .lg-st,html:not(#_) .lg-hrow>span:nth-child(5){margin-left:0 !important;justify-self:start !important}
+</style>
+<style id="att-top">
+/* the top bar, the same as Tooway Warehouse: flat Emortia mark, 20px names, a fine divider, no dot */
+html[data-cat]:not(#_) .hdr{height:64px;padding:0 24px !important;gap:16px !important}
+html:not(#_) .hdr .brand{gap:12px}
+html:not(#_) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important;gap:2px !important}
+html:not(#_) .hdr .logo i{width:3px !important}
+html:not(#_) .hdr .logo i:nth-child(1){height:8px !important}html:not(#_) .hdr .logo i:nth-child(2){height:14px !important}
+html:not(#_) .hdr .logo i:nth-child(3){height:10px !important}html:not(#_) .hdr .logo i:nth-child(4){height:15px !important}
+html[data-cat]:not(#_) .hdr .bname,html[data-cat]:not(#_) .hdr h1{font-family:'Bricolage Grotesque',sans-serif !important;font-weight:700 !important;font-size:20px !important;letter-spacing:0 !important;color:#fff !important}
+html:not(#_) .hdr .hsep{width:1px !important;height:26px !important;background:rgba(255,255,255,.14) !important}
+html:not(#_) .hdr h1::after{content:none !important}
+html[data-cat][data-theme="light"]:not(#_) .hdr .bname,html[data-cat][data-theme="light"]:not(#_) .hdr h1{color:#1c1030 !important}
+html[data-theme="light"]:not(#_) .hdr .hsep{background:rgba(28,16,48,.15) !important}
+</style>
 </head>
 <body>
 <header class="hdr" id="hdr"></header>
@@ -2170,6 +2297,37 @@ window.DB.attendSubscribe(p => {
   if (isNew && day && day !== DAY) arrived(1, day);
   refresh();
 });
+})();
+</script>
+<script id="att-bub">
+/* ---- the glass bubble (approved look: deep capsule + smooth glide) ----
+   The tab bar and the two switches are rebuilt every time they change, so the
+   bubble remembers where it last sat and glides from there to the new choice. */
+(function(){
+  const GROUPS=[['.tabs','.tab.on','tabs'],['.dsh-shape','.dsh-sh.on','shape'],['.xp-seg','.xp-b.on','xp']];
+  const LAST={}; const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('att-bub');
+  const at=(box,on)=>({x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight});
+  function place(sel,onSel,key){
+    document.querySelectorAll(sel).forEach((box,i)=>{
+      const on=box.querySelector(onSel); const k=key+i;
+      let b=box.querySelector(':scope>.att-bub-el');
+      if(!on){ if(b) b.style.opacity=0; return; }
+      const to=at(box,on);
+      if(!b){ b=document.createElement('span'); b.className='att-bub-el'; box.prepend(b);
+        const from=LAST[k]||to; Object.assign(b.style,{transition:'none',width:from.w+'px',height:from.h+'px',transform:`translate(${from.x}px,${from.y}px)`}); void b.offsetWidth; }
+      b.style.opacity=1;
+      b.style.transition=reduce?'none':'transform .42s cubic-bezier(.22,.8,.24,1),width .42s cubic-bezier(.22,.8,.24,1),height .42s cubic-bezier(.22,.8,.24,1),opacity .2s';
+      b.style.width=to.w+'px'; b.style.height=to.h+'px'; b.style.transform=`translate(${to.x}px,${to.y}px)`;
+      LAST[k]=to;
+    });
+  }
+  let q=0; const run=()=>{ cancelAnimationFrame(q); q=requestAnimationFrame(()=>GROUPS.forEach(g=>place(...g))); };
+  new MutationObserver(ms=>{ if(ms.some(m=>!(m.target.classList&&m.target.classList.contains('att-bub-el')))) run(); })
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  addEventListener('resize',run); document.fonts&&document.fonts.ready.then(run); run();
+  /* the header frosts only once the page has moved */
+  const sc=()=>document.documentElement.classList.toggle('att-scrolled',scrollY>4); addEventListener('scroll',sc,{passive:true}); sc();
 })();
 </script>
 </body>
