@@ -256,7 +256,8 @@ function fromDB(d){
     const k=+x.returns_line;
     RET.set(k,(RET.get(k)||0)+(+x.qty||0));
     if(!RETN.has(k)) RETN.set(k,[]);
-    RETN.get(k).push({note:x.note_id,date:noteDate.get(x.note_id)||'',qty:+x.qty||0}); });
+    RETN.get(k).push({note:x.note_id,date:noteDate.get(x.note_id)||'',qty:+x.qty||0,
+      cond:(byId.get(x.item_id)||{}).cond||'',itemId:x.item_id}); });
   d.lines.slice().sort((a,b)=>a.line_no-b.line_no).forEach(x=>{ const t=tb.get(x.note_id), L=byId.get(x.item_id); if(!t||!L) return;
     /* LID maps an item id to the id of the LINE that put it on this note.
        An inbound note's items are bare ids and an outbound note's are
@@ -1283,6 +1284,74 @@ function returnCell(x){
     +'<div class="rtn">'+b.notes.map(n=>tkChip(n)).join(' ')+'</div>'
     +'<div class="rtout">'+(out>0?fmt(out)+' still out':'all back')+'</div>';
 }
+/* WHAT CAME BACK, AS A SECTION AND NOT ONLY A COLUMN.
+
+   The Returned column has shown a per-line figure since the column
+   was added, but a note with eight lines and two returns against it
+   made you read down the table and add up. The section states the
+   three numbers for the note and the identity between them.
+
+   ISSUED = BACK + STILL OUT, and it is checked rather than
+   narrated. If those two sides ever disagree the box says so in
+   place of the tidy sentence, because a reconciliation that quietly
+   prints the wrong total is worse than no reconciliation. Nothing
+   here is stored: issued is the note's own line quantities and back
+   is wh_lines.returns_line, which has carried the link since 055.
+
+   CONDITION TRAVELS WITH IT. wh_return writes cond onto the row it
+   books in, so a faulty return is a faulty row - it is not added to
+   good stock and then described as faulty somewhere else. The
+   section shows it per return for the same reason the inventory
+   chip does. */
+function noteReturns(t){
+  const out=[];
+  let issued=0, back=0;
+  (t.items||[]).forEach(x=>{
+    issued+=+x.qty||0;
+    (RETN.get(x.lid)||[]).forEach(r=>{ back+=r.qty;
+      out.push({...r, lid:x.lid, L:lById(x.lineId), sent:+x.qty||0}); });
+  });
+  return { rows:out, issued, back, out:issued-back };
+}
+function returnsBox(t){
+  const b=noteReturns(t);
+  if(!b.rows.length) return '';
+  const byNote=new Map();
+  b.rows.forEach(r=>{ if(!byNote.has(r.note)) byNote.set(r.note,[]); byNote.get(r.note).push(r); });
+  /* THE CHECK HAS TO BE AGAINST SOMETHING IT DID NOT JUST COMPUTE.
+     The first version of this line read (back + out) !== issued, and
+     out is defined as issued - back, so the two sides were the same
+     arithmetic twice and the test could never fail. It printed
+     "240 issued \u00b7 300 back \u00b7 -60 still out" and called it
+     balanced. What is actually independent is that nothing can come
+     back off a note that never went out on it - the same rule
+     wh_return enforces with want > left_out - so that is what is
+     checked, per line and not only in total, because two lines can
+     hide each other's error in a sum. */
+  const overs=[...new Map(b.rows.map(r=>[r.lid,r])).values()]
+    .map(r=>({ lid:r.lid, sent:r.sent,
+               got:(RETN.get(r.lid)||[]).reduce((a,x)=>a+x.qty,0) }))
+    .filter(r=>r.got>r.sent);
+  const bad=overs.length>0;
+  const tally=bad
+    ? '<b style="color:var(--bad)">'+overs.length+' line'+(overs.length===1?'':'s')
+      +' show'+(overs.length===1?'s':'')+' more back than went out \u2013 '
+      +overs.map(r=>fmt(r.got)+' against '+fmt(r.sent)+' issued').join(', ')+'</b>'
+    : fmt(b.issued)+' issued \u00b7 '+fmt(b.back)+' back \u00b7 '+fmt(b.out)+' still out';
+  const rows=[...byNote.entries()].sort((a,b2)=>a[0]<b2[0]?1:-1).map(([note,rs])=>{
+    const d=rs.map(r=>r.date).filter(Boolean).sort().pop()||'';
+    const q=rs.reduce((a,r)=>a+r.qty,0);
+    const conds=[...new Set(rs.map(r=>r.cond).filter(c=>c&&c!=='Good'))];
+    return `<tr><td>${tkChip(note)}</td><td class="dt">${d?dshort(d):''}</td>`
+      +`<td class="dt">${rs.length} line${rs.length===1?'':'s'}</td>`
+      +`<td class="num">${fmt(q)}</td>`
+      +`<td>${conds.length?conds.map(c=>condChip(c)).join(' '):'<span class="st ok">GOOD</span>'}</td></tr>`;
+  }).join('');
+  return `<div class="box"><h4>Came back on this note</h4>
+    <table class="rtbl"><thead><tr><th>Return note</th><th>Date</th><th>Lines</th>
+      <th class="num">Qty</th><th>Condition</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="rtsum">${tally}</div></div>`;
+}
 function showDispatch(t){
   const R=noteRows(t);
   $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${t.id}</span><h3>${destTitle(t)}</h3><div class="sp"></div><button class="btn sm" onclick="printNote('${t.id}')">Print / Save PDF</button>${noteEditBtn(t)}<button class="btn sm" onclick="openReturn('${t.id}')" title="Book material back in from this note">↩ Return</button><button class="btn sm danger" onclick="delNote('${t.id}')" title="Delete this note and put its stock back">Delete note</button></div>
@@ -1293,6 +1362,7 @@ function showDispatch(t){
     <div class="rows"><table><thead><tr><th style="width:36px">No</th><th style="width:120px">Code</th><th>Items &amp; description</th><th style="width:60px">Unit</th><th style="width:180px">SN</th><th style="width:80px;text-align:right">Issued</th><th style="width:130px">Returned</th><th style="width:110px">Remarks</th><th style="width:200px">Current location</th><th style="width:40px"></th></tr></thead><tbody>
     ${R.map((r,i)=>{const w=whereOf(r.L);return `<tr><td class="dt">${i+1}</td><td class="code">${r.code}</td><td class="name" style="max-width:none">${esc(r.desc)} ${directChip(r.L)}</td><td>${r.unit}</td><td class="sn">${r.L.drum?`<span class="drumtag">${esc(r.L.drum.name)}</span>`:snHtml(r.sn)}</td><td class="num">${fmt(r.qty)}</td><td class="dt rtcell">${returnCell(r.x)}</td><td class="dt">${esc(r.remarks)}</td><td class="dt" style="color:${w.cls==='tp'?'var(--tp)':w.cls==='st'?'var(--site)':'var(--ok)'}">${esc(w.top)}</td><td>${rowDel(t,r.L.id,r.L.sn||r.L.name)}</td></tr>`}).join('')}
     </tbody></table></div>
+    ${returnsBox(t)}
   </div>`;
 }
 let nDn=null;

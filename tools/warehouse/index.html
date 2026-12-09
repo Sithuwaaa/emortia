@@ -525,6 +525,9 @@ tr:hover .redit{opacity:1}
 .rtbl td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
 .rtbl td small{display:block;margin-top:3px;font-size:10.5px;color:var(--acc2)}
 .rtbl tr.done td{color:var(--dim)}
+/* the line under the returns table: issued = back + still out, or the
+   reason it is not. Monospaced because it is three figures. */
+.rtsum{margin-top:10px;font-family:'Space Mono';font-size:11.5px;color:var(--soft)}
 /* the batch bar, only there when something is selected. The [hidden]
    rule is not decoration: a display declaration outranks the hidden
    attribute, so without it bar.hidden=true would leave the bar on
@@ -1358,6 +1361,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=97"></script>
+<script src="warehouse.js?v=99"></script>
 </body>
 </html>
