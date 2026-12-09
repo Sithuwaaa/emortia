@@ -312,6 +312,40 @@ console.log('\n--- the page, on both shapes ---');
   is('nor on an undefined one', tkCls(undefined), '');
 }
 
+console.log('\n--- the chip says what the id says ---');
+{
+  /* the ids have read TW-IBN and TW-IBR since 076 while the chip
+     beside them still read GRN - NEW STOCK and SRN - SITE RETURN, so
+     one note was labelled two ways on one line. TW is Tooway, IBN
+     InBoundNew, IBR InBoundReturn, OBS OutBoundSite, OBT
+     OutBoundThird. */
+  const kindChip = new Function('return ' +
+    (page.match(/const kindChip=t=>t\.type==='DN'[\s\S]*?\]\);/) || [''])[0]
+      .replace(/^const kindChip=/, '').replace(/;$/, ''))();
+
+  is('new stock is IBN', kindChip({ type: 'IN' }), ['wh', 'IBN \u00b7 NEW STOCK']);
+  is('a site return is IBR', kindChip({ type: 'RT' }), ['rt', 'IBR \u00b7 SITE RETURN']);
+  is('an outbound to a site is OBS',
+     kindChip({ type: 'DN', dest: 'site' }), ['dn', 'OBS \u00b7 TO SITE']);
+  is('and to a company OBT',
+     kindChip({ type: 'DN', dest: 'party' }), ['tp', 'OBT \u00b7 3RD PARTY']);
+  is('an outbound with no dest reads as a site one, which is the default everywhere',
+     kindChip({ type: 'DN' })[1], 'OBS \u00b7 TO SITE');
+
+  is('no chip still says GRN', /GRN \u00b7 NEW STOCK/.test(page), false);
+  is('nor SRN', /SRN \u00b7 SITE RETURN/.test(page), false);
+
+  /* the column is not the label, and it did not move */
+  is('the page still builds a type from the kind, not the chip',
+     /K=\{GRN:'IN',SRN:'RT',OBN:'DN',RTN:'RN'\}/.test(page), true);
+  is('and still sends GRN or SRN when it files an inbound note',
+     /kind:nIn\.type==='RT'\?'SRN':'GRN'/.test(page), true);
+
+  /* both lists use it, and the outbound one did not have a chip before */
+  is('the inbound list shows the chip', /#rList[\s\S]{0,400}?kindChip\(t\)/.test(page), true);
+  is('and so does the outbound list', /#iList[\s\S]{0,400}?kindChip\(t\)/.test(page), true);
+}
+
 console.log('\n--- and the lists read down in number order ---');
 {
   /* both lists sorted on the date and both read 0002, 0003, 0001.

@@ -661,17 +661,38 @@ let rSel=null, iSel=null, rFilter='';
 const noKey=id=>{ const s=String(id||''), m=s.match(/^(.*?)(\d+)$/);
   return m?m[1]+m[2].padStart(10,'0'):s; };
 const byNo=(a,b)=>noKey(b.id).localeCompare(noKey(a.id));
+/* THE CHIP SAYS WHAT THE ID SAYS.
+
+   The ids have read TW-IBN and TW-IBR since 076 while the chip
+   beside them still read GRN - NEW STOCK and SRN - SITE RETURN, so
+   the same note was labelled two ways on one line.
+
+   His naming: TW is Tooway, IBN InBoundNew, IBR InBoundReturn, OBS
+   OutBoundSite, OBT OutBoundThird. The chip carries the code and the
+   plain English stays as it is, because "New stock" and "Site
+   return" are the words used on the import toggle and in the form
+   and there is no reason for the list to say it differently.
+
+   wh_notes.kind is untouched and still reads GRN / SRN / OBN / RTN.
+   This is the label, not the column - the page already builds a
+   note's type from the kind and nothing downstream learns a new
+   vocabulary. The outbound list had no chip at all; it gets one,
+   because OBS and OBT are a distinction worth seeing without
+   reading the id. */
+const kindChip=t=>t.type==='DN'
+  ? (t.dest==='party' ? ['tp','OBT \u00b7 3RD PARTY'] : ['dn','OBS \u00b7 TO SITE'])
+  : (t.type==='RT'    ? ['rt','IBR \u00b7 SITE RETURN'] : ['wh','IBN \u00b7 NEW STOCK']);
 function ticketMatches(t,q){ if(!q) return true; q=q.toLowerCase(); return [t.id,t.site,t.siteName,t.project,t.ref,t.requestedBy,t.res,t.party,t.partyRef].join(' ').toLowerCase().includes(q)||t.items.some(x=>{const L=lById(x.lineId??x);return L&&[L.sn,L.code,L.drum&&L.drum.name].join(' ').toLowerCase().includes(q)}); }
 function renderRList(){
   setTimeout(drawTkBar,0);
   const q=$('#rq').value.trim();
-  $('#rList').innerHTML=tickets.filter(t=>t.type!=='DN'&&(!rFilter||t.type===rFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${rSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk ${tkCls(t.id)}">${t.id}</span><span class="st ${t.type==='RT'?'rt':'wh'}">${t.type==='RT'?'SRN · SITE RETURN':'GRN · NEW STOCK'}</span><span class="d">${dshort(t.date)}</span></div><div class="b">${ticketTitle(t)}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · by ${esc(t.by)}${t.res?` · <span class="rsv">RSV ${t.res}</span>`:''}</div></div>`).join('')||'<div class="empty">No tickets.</div>';
+  $('#rList').innerHTML=tickets.filter(t=>t.type!=='DN'&&(!rFilter||t.type===rFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${rSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk ${tkCls(t.id)}">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dshort(t.date)}</span></div><div class="b">${ticketTitle(t)}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · by ${esc(t.by)}${t.res?` · <span class="rsv">RSV ${t.res}</span>`:''}</div></div>`).join('')||'<div class="empty">No tickets.</div>';
   $('#nRc').textContent=tickets.filter(t=>t.type!=='DN').length;
 }
 function renderIList(){
   setTimeout(drawTkBar,0);
   const q=$('#iq').value.trim();
-  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
+  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
   $('#nDn').textContent=tickets.filter(t=>t.type==='DN').length;
 }
 function openTicket(id){ syncSettle();

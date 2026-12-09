@@ -220,6 +220,10 @@ td.sn,td.dt{font-family:'Space Mono';font-size:12px;color:var(--soft)}
 .st.low{background:rgba(242,176,94,.16);color:var(--warn)}
 .st.ok{background:rgba(94,211,154,.12);color:var(--ok)}
 .st.rt{background:rgba(196,155,255,.16);color:#dcc6ff}
+/* the outbound list grew a kind chip with 0b2a1f6 - OBS borrows the
+   same amber the outbound note number already wears, OBT the teal
+   that marks a 3rd party everywhere else */
+.st.dn{background:rgba(247,168,107,.15);color:var(--site)}
 .pin{border:0;background:transparent;cursor:pointer;padding:2px;opacity:.35;transition:opacity .15s,transform .15s}
 .pin:hover{opacity:.8;transform:scale(1.1)}
 .pin.on{opacity:1}
@@ -442,6 +446,7 @@ html[data-theme="light"] .st.out{background:#fde9da;color:#B4520F}
 html[data-theme="light"] .st.short{background:#fbe1e5;color:#B7334A}
 html[data-theme="light"] .st.low{background:#fbecd5;color:#95580C}
 html[data-theme="light"] .st.rt{background:#efe6fd;color:#6A3FC4}
+html[data-theme="light"] .st.dn{background:#fde9da;color:#B4520F}
 html[data-theme="light"] .st.tp{background:#d9f1f4;color:#0E6E7B}
 html[data-theme="light"] .newtag{background:#efe6fd;color:#6A3FC4}
 html[data-theme="light"] .mstate.nw{color:#6A3FC4}
@@ -1246,7 +1251,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
       <div class="gl tl">
         <div class="h"><h3>Inbound notes</h3><div class="sp"></div><button class="btn sm" onclick="importInbound()" title="Read an .xlsx or paste the cells - new stock or a sheet of site returns, one note per date">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newInbound()">+ New inbound</button></div>
         <div class="tb" style="flex-direction:column;align-items:stretch">
-          <input class="in" id="rq" placeholder="GRN / SRN no, site, SN inside…">
+          <input class="in" id="rq" placeholder="IBN / IBR no, site, SN inside…">
           <div class="seg" id="rf"><button data-f="" class="on">All</button><button data-f="IN">New stock</button><button data-f="RT">Site returns</button></div>
         </div>
         <div class="selbar tsel" id="rSel" hidden></div>
@@ -1261,7 +1266,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
     <div class="split">
       <div class="gl tl">
         <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
-        <div class="tb"><input class="in" id="iq" placeholder="OBN no, site, project, SN inside…"></div>
+        <div class="tb"><input class="in" id="iq" placeholder="OBS / OBT no, site, project, SN inside…"></div>
         <div class="selbar tsel" id="iSel" hidden></div>
         <div class="tlist" id="iList"></div>
       </div>
@@ -1315,6 +1320,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=94"></script>
+<script src="warehouse.js?v=95"></script>
 </body>
 </html>
