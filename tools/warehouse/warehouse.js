@@ -684,9 +684,15 @@ const byNo=(a,b)=>noKey(b.id).localeCompare(noKey(a.id));
    vocabulary. The outbound list had no chip at all; it gets one,
    because OBS and OBT are a distinction worth seeing without
    reading the id. */
+/* KEPT SHORT ENOUGH TO FIT, which is the other half of the clipping
+   above. The list column is 358px and the row holds a tick box, a
+   17-character id, this chip and the date. With the full words -
+   "IBR · SITE RETURN" - the chip ran past the end and ellipsised,
+   which is the complaint the date had. One word each, measured at
+   the real width; where the note went is on the line below anyway. */
 const kindChip=t=>t.type==='DN'
-  ? (t.dest==='party' ? ['tp','OBT \u00b7 3RD PARTY'] : ['dn','OBS \u00b7 TO SITE'])
-  : (t.type==='RT'    ? ['rt','IBR \u00b7 SITE RETURN'] : ['wh','IBN \u00b7 NEW STOCK']);
+  ? (t.dest==='party' ? ['tp','OBT \u00b7 3RD PARTY'] : ['dn','OBS \u00b7 SITE'])
+  : (t.type==='RT'    ? ['rt','IBR \u00b7 RETURN'] : ['wh','IBN \u00b7 NEW']);
 function ticketMatches(t,q){ if(!q) return true; q=q.toLowerCase(); return [t.id,t.site,t.siteName,t.project,t.ref,t.requestedBy,t.res,t.party,t.partyRef].join(' ').toLowerCase().includes(q)||t.items.some(x=>{const L=lById(x.lineId??x);return L&&[L.sn,L.code,L.drum&&L.drum.name].join(' ').toLowerCase().includes(q)}); }
 function renderRList(){
   setTimeout(drawTkBar,0);

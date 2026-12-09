@@ -313,6 +313,40 @@ console.log('\n--- the page, on both shapes ---');
   is('nor on an undefined one', tkCls(undefined), '');
 }
 
+console.log('\n--- the row the id, the chip and the date have to share ---');
+{
+  /* "19 Nov" was coming out 21px wide and wrapping inside its own
+     badge. Nothing on the row was pinned, so when the ids grew to
+     TW-IBN-26-11-0057 and the row gained a kind chip, the date was
+     the part that gave way. Measured on the page at the real column
+     width: the row wanted 312px of a 293px line. */
+
+  const css = HTML.slice(HTML.indexOf('<style'), HTML.indexOf('</style>'));
+
+  is('the column is wide enough for what is now on the row',
+     /grid-template-columns:410px 1fr/.test(css), true);
+  is('the date keeps its width', /\.tic \.a \.d\{[^}]*flex:none/.test(css), true);
+  is('and does not wrap inside it', /\.tic \.a \.d\{[^}]*white-space:nowrap/.test(css), true);
+  is('the id keeps its width too', /\.tic \.a \.tk\{flex:none/.test(css), true);
+
+  /* the chip is the one that gives way, and it does it readably */
+  is('the chip may shrink', /\.tic \.a \.st\{flex:0 1 auto/.test(css), true);
+  is('down past its own content', /\.tic \.a \.st\{[^}]*min-width:0/.test(css), true);
+  is('with an ellipsis rather than a hard cut',
+     /\.tic \.a \.st\{[^}]*text-overflow:ellipsis/.test(css), true);
+  is('and the row itself can let it', /\.tic \.a\{[^}]*min-width:0/.test(css), true);
+
+  /* the labels were cut to fit at the same time - the one that was
+     measured is the longest, so nothing may go past it */
+  const LONGEST = 'OBT \\u00b7 3RD PARTY';
+  const chip = (page.match(/const kindChip=t=>[\s\S]*?\]\);/) || [''])[0];
+  const labels = [...chip.matchAll(/\['(?:wh|rt|dn|tp)','([^']+)'\]/g)].map(m => m[1]);
+  is('the four chip labels are the ones that were measured', labels,
+     ['OBT \\u00b7 3RD PARTY', 'OBS \\u00b7 SITE', 'IBR \\u00b7 RETURN', 'IBN \\u00b7 NEW']);
+  is('and none is longer than the one the width was checked against',
+     labels.every(t => t.length <= LONGEST.length), true);
+}
+
 console.log('\n--- and the outbound list can be narrowed the way the inbound one can ---');
 {
   /* inbound has had All / New stock / Site returns since it was
@@ -361,14 +395,14 @@ console.log('\n--- the chip says what the id says ---');
     (page.match(/const kindChip=t=>t\.type==='DN'[\s\S]*?\]\);/) || [''])[0]
       .replace(/^const kindChip=/, '').replace(/;$/, ''))();
 
-  is('new stock is IBN', kindChip({ type: 'IN' }), ['wh', 'IBN \u00b7 NEW STOCK']);
-  is('a site return is IBR', kindChip({ type: 'RT' }), ['rt', 'IBR \u00b7 SITE RETURN']);
+  is('new stock is IBN', kindChip({ type: 'IN' }), ['wh', 'IBN \u00b7 NEW']);
+  is('a site return is IBR', kindChip({ type: 'RT' }), ['rt', 'IBR \u00b7 RETURN']);
   is('an outbound to a site is OBS',
-     kindChip({ type: 'DN', dest: 'site' }), ['dn', 'OBS \u00b7 TO SITE']);
+     kindChip({ type: 'DN', dest: 'site' }), ['dn', 'OBS \u00b7 SITE']);
   is('and to a company OBT',
      kindChip({ type: 'DN', dest: 'party' }), ['tp', 'OBT \u00b7 3RD PARTY']);
   is('an outbound with no dest reads as a site one, which is the default everywhere',
-     kindChip({ type: 'DN' })[1], 'OBS \u00b7 TO SITE');
+     kindChip({ type: 'DN' })[1], 'OBS \u00b7 SITE');
 
   is('no chip still says GRN', /GRN \u00b7 NEW STOCK/.test(page), false);
   is('nor SRN', /SRN \u00b7 SITE RETURN/.test(page), false);

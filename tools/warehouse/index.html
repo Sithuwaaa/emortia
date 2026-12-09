@@ -240,7 +240,13 @@ td.sn,td.dt{font-family:'Space Mono';font-size:12px;color:var(--soft)}
 .rsv{font-family:'Space Mono';font-size:11px;color:#bfe3ff}
 
 /* split panes (receive / issue) */
-.split{display:grid;grid-template-columns:360px 1fr;gap:16px;height:100%}
+/* 410px, not 360. The note ids went from GRN-26-0102 to
+   TW-IBN-26-11-0057 with 076 and the row gained a kind chip, and at
+   360 the three of them plus the date did not fit - measured, the row
+   wanted 312px of a 293px line, so the date was squeezed to 21px and
+   wrapped. The column is fixed, so this is what he sees at any window
+   size and no amount of widening the browser helped. */
+.split{display:grid;grid-template-columns:410px 1fr;gap:16px;height:100%}
 .tl{display:flex;flex-direction:column;min-height:0}
 .tl .tb{padding:12px 14px 8px}
 .tl .in{width:100%}
@@ -248,8 +254,17 @@ td.sn,td.dt{font-family:'Space Mono';font-size:12px;color:var(--soft)}
 .tic{padding:12px 12px;border-radius:14px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
 .tic:hover{background:rgba(117,155,235,.08)}
 .tic.on{background:rgba(117,155,235,.16);border-color:rgba(157,184,245,.35)}
-.tic .a{display:flex;align-items:center;gap:8px}
-.tic .a .d{margin-left:auto;font-family:'Space Mono';font-size:11.5px;color:var(--dim)}
+/* THE DATE IS NOT THE THING THAT GIVES WAY. Everything on this row
+   was flex:0 1 auto, so when the ids grew from GRN-26-0102 to
+   TW-IBN-26-11-0057 - and the outbound row gained a kind chip - the
+   date was squeezed to 21px and "19 Nov" wrapped inside it. The id
+   and the date hold their width; the kind chip is the one that
+   shortens, with an ellipsis, because it is the only part of the row
+   whose meaning survives being cut. */
+.tic .a{display:flex;align-items:center;gap:6px;min-width:0}
+.tic .a .tk{flex:none;padding:3px 7px}
+.tic .a .st{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tic .a .d{margin-left:auto;flex:none;white-space:nowrap;font-family:'Space Mono';font-size:11.5px;color:var(--dim)}
 .tic .b{margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tic .c{font-size:12px;color:var(--soft);margin-top:2px}
 .pane{display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -1323,6 +1338,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=96"></script>
+<script src="warehouse.js?v=97"></script>
 </body>
 </html>
