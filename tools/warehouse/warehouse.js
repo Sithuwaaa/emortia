@@ -636,17 +636,42 @@ async function setMin(c,v){ const n=parseFloat(v); try{ await DB.whMin(c,n>0?n:n
 
 /* ================= TICKET LISTS ================= */
 let rSel=null, iSel=null, rFilter='';
+/* NEWEST FIRST BY NUMBER, NOT BY DATE.
+
+   Both lists sorted on t.date, and both read 0002, 0003, 0001 and
+   0010, 0008, 0009, 0007. Nothing was wrong with the sort - several
+   notes share a date and their order within it was whatever the
+   array held, and a backdated note takes a HIGHER number than notes
+   dated after it, which is the consequence 077 wrote down when the
+   sequence was made to run on. So date order and number order are
+   genuinely different orders, and he wants the number.
+
+   Sorted on the id, descending. The trailing digits are compared as
+   a number rather than as text, so a number that is not padded to
+   four still lands in the right place.
+
+   THIS GROUPS BY KIND, and that is not a side effect to apologise
+   for - IBN and IBR are two counters, so there is no single sequence
+   that could interleave them meaningfully. 0057 of one and 0057 of
+   the other are unrelated numbers. Within a kind it reads straight
+   down, which is what was asked for, and the filter above the list
+   narrows to one kind when that is what he wants to read. Notes
+   issued under the old GRN/SRN/OBN scheme sort below the TW ones,
+   which is also newest-first, since every TW number is later. */
+const noKey=id=>{ const s=String(id||''), m=s.match(/^(.*?)(\d+)$/);
+  return m?m[1]+m[2].padStart(10,'0'):s; };
+const byNo=(a,b)=>noKey(b.id).localeCompare(noKey(a.id));
 function ticketMatches(t,q){ if(!q) return true; q=q.toLowerCase(); return [t.id,t.site,t.siteName,t.project,t.ref,t.requestedBy,t.res,t.party,t.partyRef].join(' ').toLowerCase().includes(q)||t.items.some(x=>{const L=lById(x.lineId??x);return L&&[L.sn,L.code,L.drum&&L.drum.name].join(' ').toLowerCase().includes(q)}); }
 function renderRList(){
   setTimeout(drawTkBar,0);
   const q=$('#rq').value.trim();
-  $('#rList').innerHTML=tickets.filter(t=>t.type!=='DN'&&(!rFilter||t.type===rFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="tic ${rSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk ${tkCls(t.id)}">${t.id}</span><span class="st ${t.type==='RT'?'rt':'wh'}">${t.type==='RT'?'SRN · SITE RETURN':'GRN · NEW STOCK'}</span><span class="d">${dshort(t.date)}</span></div><div class="b">${ticketTitle(t)}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · by ${esc(t.by)}${t.res?` · <span class="rsv">RSV ${t.res}</span>`:''}</div></div>`).join('')||'<div class="empty">No tickets.</div>';
+  $('#rList').innerHTML=tickets.filter(t=>t.type!=='DN'&&(!rFilter||t.type===rFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${rSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk ${tkCls(t.id)}">${t.id}</span><span class="st ${t.type==='RT'?'rt':'wh'}">${t.type==='RT'?'SRN · SITE RETURN':'GRN · NEW STOCK'}</span><span class="d">${dshort(t.date)}</span></div><div class="b">${ticketTitle(t)}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · by ${esc(t.by)}${t.res?` · <span class="rsv">RSV ${t.res}</span>`:''}</div></div>`).join('')||'<div class="empty">No tickets.</div>';
   $('#nRc').textContent=tickets.filter(t=>t.type!=='DN').length;
 }
 function renderIList(){
   setTimeout(drawTkBar,0);
   const q=$('#iq').value.trim();
-  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
+  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
   $('#nDn').textContent=tickets.filter(t=>t.type==='DN').length;
 }
 function openTicket(id){ syncSettle();

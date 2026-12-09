@@ -312,6 +312,54 @@ console.log('\n--- the page, on both shapes ---');
   is('nor on an undefined one', tkCls(undefined), '');
 }
 
+console.log('\n--- and the lists read down in number order ---');
+{
+  /* both lists sorted on the date and both read 0002, 0003, 0001.
+     Several notes share a date, and a backdated note takes a HIGHER
+     number than notes dated after it - which is 077’s own
+     consequence - so date order and number order are different
+     orders and he wants the number. */
+  /* noKey is a const the comparator closes over, so it is declared
+     inside the sandbox rather than returned - "return const …" is
+     not a thing, and that is what the first attempt wrote. */
+  const byNo = new Function(
+    (page.match(/const noKey=id=>\{[\s\S]*?\n(?=const byNo)/) || [''])[0] +
+    (page.match(/const byNo=\(a,b\)=>[^\n]*/) || [''])[0] + '\nreturn byNo;')();
+  const order = ids => ids.map(id => ({ id })).sort(byNo).map(x => x.id);
+
+  is('the inbound numbers he saw come out in sequence',
+     order(['TW-IBN-26-12-0002', 'TW-IBN-26-12-0003', 'TW-IBN-26-12-0001']),
+     ['TW-IBN-26-12-0003', 'TW-IBN-26-12-0002', 'TW-IBN-26-12-0001']);
+  is('and the outbound ones',
+     order(['TW-OBS-26-12-0010', 'TW-OBS-26-12-0008', 'TW-OBS-26-12-0009', 'TW-OBS-26-12-0007']),
+     ['TW-OBS-26-12-0010', 'TW-OBS-26-12-0009', 'TW-OBS-26-12-0008', 'TW-OBS-26-12-0007']);
+
+  /* two counters cannot interleave into one sequence, so the list
+     groups by kind and reads down within each */
+  is('IBN and IBR stay in their own runs',
+     order(['TW-IBN-26-12-0002', 'TW-IBR-26-12-0008', 'TW-IBN-26-12-0057', 'TW-IBR-26-12-0010']),
+     ['TW-IBR-26-12-0010', 'TW-IBR-26-12-0008', 'TW-IBN-26-12-0057', 'TW-IBN-26-12-0002']);
+
+  is('a number past 9999 still sorts above a smaller one',
+     order(['TW-IBN-26-12-0999', 'TW-IBN-26-12-10000']),
+     ['TW-IBN-26-12-10000', 'TW-IBN-26-12-0999']);
+  is('an unpadded number lands where its value says, not its text',
+     order(['TW-IBN-26-12-9', 'TW-IBN-26-12-11']),
+     ['TW-IBN-26-12-11', 'TW-IBN-26-12-9']);
+
+  is('notes under the old scheme sort below the TW ones, which is still newest first',
+     order(['GRN-26-0102', 'TW-IBN-26-12-0001', 'SRN-26-0007']),
+     ['TW-IBN-26-12-0001', 'SRN-26-0007', 'GRN-26-0102']);
+  is('an id with no number at all does not throw',
+     order(['TW-IBN-26-12-0001', 'draft']).length, 2);
+
+  /* and both lists really do use it */
+  is('the inbound list sorts by number', /#rList[\s\S]{0,200}?\.sort\(byNo\)/.test(page), true);
+  is('and so does the outbound one', /#iList[\s\S]{0,200}?\.sort\(byNo\)/.test(page), true);
+  is('neither still sorts on the date',
+     /sort\(\(a,b\)=>b\.date\.localeCompare\(a\.date\)\)/.test(page), false);
+}
+
 console.log('\n--- numbered in date order, not sheet order ---');
 {
   /* the sequence inside a month is the order the notes are filed, so
