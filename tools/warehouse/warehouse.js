@@ -1853,6 +1853,7 @@ const WH_SENDS_wh_reconcile={id:1,header:1,note:1,rows:1};
 const WH_SENDS_wh_fix_code={code:1,new_code:1,clear_code:1,name:1,cat:1,type:1,add_to_catalogue:1};
 const WH_SENDS_wh_mark_reconciled={ids:1,undo:1};
 const WH_SENDS_wh_delete_lookup={kind:1,name:1};
+const WH_SENDS_wh_rename_lookup={kind:1,from:1,to:1};
 const WH_SENDS_wh_update_item={id:1,name:1,code:1,cat:1,uom:1,bin:1,sn:1,cond:1,project:1,vendor:1,source:1,remarks:1,
   reservation_no:1,site_id:1,site_name:1,from_wh:1,
   drum_name:1,drum_lower:1,drum_upper:1,read_start:1,read_end:1,qty:1};
@@ -3431,11 +3432,12 @@ function renderSet(){
   body.innerHTML=`<div class="h"><span class="ico">${i}</span><h3>${n}</h3><span class="k">shown in every ${esc(label)} dropdown</span></div>
    <div class="pbody"><div class="setlist">${lookList(k).map(v=>{ const u=lookUse(k,v);
      return `<div class="li"><span class="nm">${esc(v)}</span><span class="u">${u.L||u.T?[u.T?u.T+' note'+(u.T===1?'':'s'):'',u.L?u.L+' item'+(u.L===1?'':'s'):''].filter(Boolean).join(' · '):'not used yet'}</span>
-       ${OWNER()?`<button class="btn sm danger" onclick="setRemove('${k}',this.dataset.v,this)" data-v="${esc(v)}">Remove</button>`:''}</div>`; }).join('')
+       ${OWNER()?`<button class="btn sm" onclick="setEdit('${k}',this.dataset.v,this)" data-v="${esc(v)}">Edit</button>`
+         +`<button class="btn sm danger" onclick="setRemove('${k}',this.dataset.v,this)" data-v="${esc(v)}">Remove</button>`:''}</div>`; }).join('')
      ||`<div class="li" style="color:var(--soft)">Nothing in this list yet.</div>`}
      <div class="li add"><input class="in" id="setNew" placeholder="Add a new ${esc(label)}…" onkeydown="if(event.key==='Enter')setAdd()"><button class="btn sm pri" onclick="setAdd()">Add</button></div></div>
      <div class="lkmsg" id="setMsg"></div>
-     <div class="setnote">A ${esc(label)} that notes still use can't be removed - the database says which, here. Adding works from any dropdown too (+ New ${esc(label)}…).</div></div>`;
+     <div class="setnote">A ${esc(label)} that notes still use can't be removed - the database says which, here. Edit renames it instead, and moves every note and item that reads it. Adding works from any dropdown too (+ New ${esc(label)}…).</div></div>`;
 }
 async function setAdd(){ const i=$('#setNew'), v=i.value.trim(); if(!v) return;
   const r=await lookAdd(setKind,v); if(!r.ok){ $('#setMsg').textContent=r.why; return; }
@@ -3445,6 +3447,70 @@ async function setRemove(kind,v,btn){ btn.disabled=true;
     const i=LOOK[kind].indexOf(v); if(i>=0) LOOK[kind].splice(i,1);
     if(kind==='project') fillSelects(); toast('"'+v+'" taken off the '+(LOOKLABEL[kind]||kind)+' list'); renderSet(); }
   catch(e){ btn.disabled=false; $('#setMsg').textContent=e.message; } }
+
+/* EDIT IS THE ONE THE LIST ACTUALLY NEEDED.
+
+   074 gave the lists a delete, and a delete refuses a value anything
+   is still using. A misspelling is almost always already in use -
+   that is how it gets noticed - so the one case the delete was built
+   for is the one case it cannot help with. "Tooway Pahse 2" is not a
+   different project; it is the right project spelled wrong, and the
+   notes filed under it belong to the right one.
+
+   078 moves the notes and items with the name, in one transaction,
+   and returns how many moved. The page reports that number rather
+   than saying "renamed", because the number is the part he cannot
+   see and the part that tells him it worked.
+
+   RENAMING ONTO A NAME ALREADY ON THE LIST IS A MERGE and is allowed
+   - that is the second half of the same problem - so it is confirmed
+   first, naming both sides and how many records it will move. Only
+   the capitals changing is not a merge and is not asked about. */
+function setEdit(kind,v,btn){
+  const row=btn.closest('.li'); if(!row||row.querySelector('.lkedit')) return;
+  const label=LOOKLABEL[kind]||kind;
+  const box=document.createElement('div');
+  box.className='lkedit';
+  box.innerHTML='<input class="in" value="'+esc(v)+'">'
+    +'<button class="btn sm pri" data-go="1" type="button">Save</button>'
+    +'<button class="btn sm" data-x="1" type="button">Cancel</button>';
+  row.appendChild(box);
+  const inp=box.querySelector('input');
+  inp.focus(); inp.select();
+  const close=()=>{ box.remove(); };
+  const go=async()=>{
+    const w=inp.value.trim();
+    const msg=$('#setMsg'); if(msg) msg.textContent='';
+    if(!w){ if(msg) msg.textContent='Give it a name.'; return; }
+    if(w===v){ close(); return; }
+    /* a merge changes more than a spelling, so it is asked about */
+    const clash=lookList(kind).find(x=>x!==v&&x.toLowerCase()===w.toLowerCase());
+    if(clash){
+      const u=lookUse(kind,v);
+      const n=(u.T||0)+(u.L||0);
+      if(!confirm('"'+w+'" is already on the '+label+' list.\n\n'
+        +'Renaming "'+v+'" onto it merges the two'
+        +(n?' and moves '+n+' record'+(n===1?'':'s')+' across':'')+'.\n\n'
+        +'There is no undo for this.')) return;
+    }
+    box.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{
+      const r=await DB.whRenameLookup(whOnly(WH_SENDS_wh_rename_lookup,{kind,from:v,to:w},'wh_rename_lookup'));
+      await reload();
+      toast(r&&r.merged
+        ? '"'+v+'" merged into "'+w+'" \u00b7 '+((r&&r.moved)||0)+' record'+(((r&&r.moved)||0)===1?'':'s')+' moved'
+        : '"'+v+'" is now "'+w+'" \u00b7 '+((r&&r.moved)||0)+' record'+(((r&&r.moved)||0)===1?'':'s')+' moved');
+      renderSet();
+    }catch(e){
+      box.querySelectorAll('button').forEach(b=>b.disabled=false);
+      const m=$('#setMsg'); if(m) m.textContent=e.message;
+    }
+  };
+  box.onclick=ev=>{ const b=ev.target.closest('button'); if(!b) return; ev.preventDefault();
+    if(b.dataset.x) return close(); if(b.dataset.go) return go(); };
+  inp.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); }
+                      if(ev.key==='Escape'){ ev.preventDefault(); close(); } };
+}
 
 /* ---------- 4. Materials: every code, edited in a split view ---------- */
 let nmSel=null, nmF='', nmQ='';

@@ -797,6 +797,12 @@ html[data-theme="light"] .setside button.on{background:#e8effc}
 .setlist .li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);margin-bottom:8px}
 .setlist .nm{font-weight:600}.setlist .u{font:11.5px 'Space Mono';color:var(--soft);margin-right:auto}
 .setlist .li.add{border-style:dashed}.setlist .li.add .in{flex:1}
+/* the rename box opens inside the row it belongs to, on its own line,
+   so the name being changed stays visible above it */
+.setlist .li{flex-wrap:wrap}
+.lkedit{display:flex;gap:8px;align-items:center;width:100%;margin-top:10px;
+  padding-top:10px;border-top:1px solid var(--line)}
+.lkedit .in{flex:1}
 .setnote{margin-top:10px;font-size:12.5px;color:var(--soft)}
 .lkmsg{color:var(--bad);font-size:12.5px;margin-top:6px}
 /* Materials */
@@ -1361,6 +1367,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=99"></script>
+<script src="warehouse.js?v=100"></script>
 </body>
 </html>

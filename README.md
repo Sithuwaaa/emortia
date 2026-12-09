@@ -50,7 +50,7 @@ sw.js                   the service worker  (bump VERSION on every deploy)
 pwa.js, manifest.json   home-screen install
 tools/                  the sixteen tools, one folder each
 tools/_lib/             everything shared
-supabase/               numbered SQL migrations, 002 → 077 — 75 files,
+supabase/               numbered SQL migrations, 002 → 078 — 76 files,
                         034 absent; whether it was renumbered or dropped
                         is not recorded
 docs/                   decisions and proposals
@@ -167,7 +167,7 @@ It tests the **working tree**, not the staged snapshot. Those differ when someth
 half-staged; the alternative was stashing the difference on every commit and risking
 work to make the hook marginally more correct.
 
-**72 test files across 18 tools, and the cover is uneven.** 45 of them are in
+**73 test files across 18 tools, and the cover is uneven.** 46 of them are in
 `tools/_lib` and 27 sit beside the tool they test. wh24 has five, design-extractor,
 materials and project-update three each.
 

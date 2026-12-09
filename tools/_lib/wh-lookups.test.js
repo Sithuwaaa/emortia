@@ -141,8 +141,22 @@ console.log('\n--- taking one off MOVED; it did not go ---');
 
   /* AND IT IS STILL OWNER ONLY, THERE. */
   const setBlock = live.slice(live.indexOf('function renderSet('));
-  is('Settings offers Remove only to the owner',
-     /OWNER\(\)\?[^\n]*setRemove\(/.test(setBlock), true);
+  /* 078 put an Edit beside the Remove, inside the same OWNER() ternary,
+     which broke the single-line form this used to look for. Both
+     buttons are what has to be gated now, so both are what is read -
+     and the gate has to be one ternary covering the pair, not an
+     OWNER() somewhere near them. */
+  const gate = setBlock.match(/\$\{OWNER\(\)\?([\s\S]*?):''\}/);
+  is('Settings gates its list buttons on the owner', !!gate, true);
+  is('and Remove is inside that gate', /setRemove\(/.test(gate ? gate[1] : ''), true);
+  is('so is Edit', /setEdit\(/.test(gate ? gate[1] : ''), true);
+  /* renderSet's own body only - past its closing brace are setEdit and
+     setRemove themselves, which are definitions and not offers */
+  const renderBody = (setBlock.match(/function renderSet\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  is('renderSet was found whole', renderBody.length > 200, true);
+  is('neither button is offered outside that gate',
+     renderBody.split(gate ? gate[0] : '\u0000')
+       .every(part => !/setRemove\(|setEdit\(/.test(part)), true);
   is('every list is reachable from Settings',
      ['project', 'vendor', 'source', 'party', 'location', 'purpose']
        .filter(k => !new RegExp("\\['" + k + "'").test(live)), []);
