@@ -55,12 +55,15 @@ const grab = (re, what) => {
 /* the three pieces, lifted whole. Each closes on a brace in column 1,
    which is what makes \n\} a safe terminator for it. */
 const src = [
+  grab(/const today=\(\)=>[^\n]*/, 'today'),
+  grab(/function impDate\(v\)\{[\s\S]*?\n\}/, 'impDate'),
   grab(/const impOutAvail=[^\n]*/, 'impOutAvail'),
+  grab(/const outAsOf=[^\n]*/, 'outAsOf'),
   grab(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/, 'bestLoose'),
   grab(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/, 'impOutMatch')
 ].join('\n');
-const { bestLoose, impOutMatch } =
-  new Function(src + '\nreturn {bestLoose, impOutMatch};')();
+const { bestLoose, impOutMatch, outAsOf } =
+  new Function(src + '\nreturn {bestLoose, impOutMatch, outAsOf};')();
 
 is('nothing else came with them',
    /function (dClose|impOutPayload|impoScan|dPickLine)\(/.test(src), false);
@@ -186,6 +189,57 @@ console.log('\n--- largest first, and it is one rule now ---');
   is('impOutMatch chooses through bestLoose', /bestLoose\(/.test(im), true);
   is('and no longer takes the first thing in the array',
      /pool\.find\(L=>!taken\.has/.test(im), false);
+}
+
+console.log('\n--- and it cannot have left before it arrived ---');
+{
+  /* 97 items came back from sites on IBR notes and all 97 went out
+     again, 22 of them on outbound notes dated BEFORE the return. The
+     cause was defect 1 - the bulk lines were spent after one claim
+     each, so the matcher reached for the returned singles instead -
+     and the fix above should stop it. Should is not a guarantee. */
+  const old = line('1000000107', 100, { inDate: '2026-09-01' });
+  const back = line('1000000107', 100, { inDate: '2026-12-08' });
+
+  const early = impOutMatch([row('1000000107', 10)], [back, old]);
+  early[0] = impOutMatch([Object.assign(row('1000000107', 10), { _date: '2026-10-04' })],
+                         [back, old])[0];
+  is('a note dated October cannot reach stock that came back in December',
+     early[0].lineId, old.id);
+
+  const late = impOutMatch([Object.assign(row('1000000107', 10), { _date: '2026-12-09' })],
+                           [back, old]);
+  is('a note dated after the return takes the larger line as usual',
+     late[0].lineId, back.id);
+
+  const onTheDay = impOutMatch([Object.assign(row('1000000107', 10), { _date: '2026-12-08' })],
+                                [back, old]);
+  is('arriving and leaving on the same day is allowed', onTheDay[0].lineId, back.id);
+
+  /* a serial names one object, but the sheet naming it is still the
+     page matching rather than him pointing at a thing on a shelf */
+  const sn = line('1000000108', 1, { sn: 'ZZSN0009', inDate: '2026-12-08' });
+  const snEarly = impOutMatch(
+    [Object.assign(row('1000000108', 1, 'ZZSN0009'), { _date: '2026-10-04' })], [sn]);
+  is('nor can a serial be issued before it came in', snEarly[0].lineId, null);
+
+  /* a line this page could not date is not a line from the future */
+  const undated = line('1000000109', 100, {});
+  const u = impOutMatch([Object.assign(row('1000000109', 10), { _date: '2026-01-01' })], [undated]);
+  is('a line with no date is still available, not quietly sent direct',
+     u[0].lineId, undated.id);
+
+  is('outAsOf: after is refused', outAsOf({ inDate: '2026-12-08' }, '2026-10-04'), false);
+  is('before is allowed', outAsOf({ inDate: '2026-09-01' }, '2026-10-04'), true);
+  is('the same day is allowed', outAsOf({ inDate: '2026-10-04' }, '2026-10-04'), true);
+  is('no line date means no opinion', outAsOf({ inDate: '' }, '2026-10-04'), true);
+  is('and no note date means no opinion either',
+     outAsOf({ inDate: '2026-12-08' }, ''), true);
+
+  /* the typed path reads the rule too */
+  const dc = grab(/function dClose\(i,el\)\{[\s\S]*?\n\}/, 'dClose');
+  is('dClose filters its loose candidates by the note date',
+     /outAsOf\(L,\(nDn&&nDn\.date\)\|\|today\(\)\)/.test(dc), true);
 }
 
 console.log('\n--- the things the matcher was always right to refuse ---');

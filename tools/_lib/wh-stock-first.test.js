@@ -65,6 +65,10 @@ const PARTS = {
      the one helper impOutMatch also asks, so the typed path and the
      imported path cannot drift apart on which line they take. */
   bestLoose: grab(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/),
+  /* and dClose will not take a length that arrived after the note is
+     dated, so the rule and the clock it reads come with it */
+  today:     grab(/const today=\(\)=>[^\n]*/),
+  outAsOf:   grab(/const outAsOf=[^\n]*/),
   dPickLine: grab(/function dPickLine\(i,id\)\{[^\n]*\n?/),
   dPickMC:   grab(/function dPickMC\(i,code\)\{[^\n]*\n?/),
   dFree:     grab(/function dFree\(i\)\{[^\n]*\n?/),
@@ -243,6 +247,9 @@ console.log('\n--- and the two paths now agree ---');
   const M = new Function(
     grab(/const impOutAvail=[^\n]*/) + '\n' +
     grab(/const partable=[^\n]*/) + '\n' +
+    grab(/const today=\(\)=>[^\n]*/) + '\n' +
+    grab(/function impDate\(v\)\{[\s\S]*?\n\}/) + '\n' +
+    grab(/const outAsOf=[^\n]*/) + '\n' +
     grab(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/) + '\n' +
     grab(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/) +
     '\nreturn {impOutMatch,partable};')();

@@ -1362,6 +1362,22 @@ function dAc(i,el){
    leftOf says how much of a line is still unclaimed. dClose has no
    running pool - it asks once - so it passes nothing and the line's
    own quantity is the answer. */
+/* AND IT CANNOT HAVE LEFT BEFORE IT ARRIVED.
+
+   97 items came back from sites on IBR notes and all 97 went out
+   again, 22 of them on outbound notes dated BEFORE the return. The
+   immediate cause was defect 1 - the bulk lines were spent after one
+   claim each, so the matcher reached for the single returned pieces
+   instead - and fixing that should stop it happening. Should is not
+   a guarantee, and this is cheap: a line that arrived after the note
+   is dated is not stock that note could have issued, whatever else
+   is true.
+
+   A line with no inDate is not excluded. That is a row this page
+   could not date rather than one that arrived in the future, and
+   refusing it would quietly send real stock to the direct-issue
+   path, which is the failure defect 1 already was. */
+const outAsOf=(L,d)=>!d||!L.inDate||L.inDate<=d;
 function bestLoose(cands, leftOf){
   let best = null, bestLeft = 0;
   for (const L of cands) { const left = +(leftOf ? leftOf(L) : L.qty) || 0;
@@ -1400,8 +1416,15 @@ function dClose(i,el){ const b=$('#dac'+i); if(b) b.hidden=true; const r=nDn.row
      for a part - handing a 320 m issue the 50 m line is a refusal he
      would then have to undo. The row says which line it took and how
      much is on it, and the over-issue refusal below still applies. */
+  /* and not a line that arrived after this note is dated - the same
+     rule the importer follows. Typing an exact SERIAL above is left
+     alone deliberately: that is him identifying one physical object,
+     not the page choosing one for him, and a serial that is on the
+     shelf is the thing he means. Choosing between interchangeable
+     lengths is a choice, and it is made as of the note's date. */
   const loose=lines.filter(L=>L.status==='in'&&!L.party&&!L.drum&&!String(L.sn||'').trim()
-    &&!usedIds().has(L.id)&&String(L.code||'')===v&&+L.qty>0);
+    &&!usedIds().has(L.id)&&String(L.code||'')===v&&+L.qty>0
+    &&outAsOf(L,(nDn&&nDn.date)||today()));
   const best=bestLoose(loose);
   if(best) return dPickLine(i,best.id);
   /* A CODE THE CATALOGUE HAS NEVER HEARD OF still identifies something.
@@ -2305,12 +2328,17 @@ function impOutMatch(rows,all){
   return rows.map(r=>{
     const sn=String(r.sn||'').trim().toUpperCase();
     const code=String(r.code||'').trim();
+    /* the date this row's note will carry. Undated rows are filed
+       under today, so that is what they are measured against. */
+    const asOf=impDate(r._date)||today();
     let hit=null, saw=0;
     if(sn){
-      hit=pool.find(L=>!spent.has(L.id)&&String(L.sn||'').trim().toUpperCase()===sn)||null;
+      hit=pool.find(L=>!spent.has(L.id)&&outAsOf(L,asOf)
+                      &&String(L.sn||'').trim().toUpperCase()===sn)||null;
       if(hit){ spent.add(hit.id); saw=+hit.qty||0; }
     } else if(code){
       hit=bestLoose(pool.filter(L=>L.code===code&&!String(L.sn||'').trim()
+                                 &&outAsOf(L,asOf)
                                  &&(left.get(L.id)||0)>0), L=>left.get(L.id));
       if(hit){ saw=+left.get(hit.id)||0;
         /* what this row asks for comes off the pool whether or not the

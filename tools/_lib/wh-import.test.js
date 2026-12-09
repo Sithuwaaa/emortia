@@ -175,7 +175,10 @@ console.log('\n--- the counts row under his header is still skipped ---');
      interchangeable loose lines to take, and dClose asks the same
      helper the same question, which is the point of it being one. */
   const impOutMatch = new Function('lines',
-    (src.match(/const impOutAvail=[^\n]*/) || [''])[0] + '\n'
+    (src.match(/const today=\(\)=>[^\n]*/) || [''])[0] + '\n'
+    + (src.match(/function impDate\(v\)\{[\s\S]*?\n\}/) || [''])[0] + '\n'
+    + (src.match(/const impOutAvail=[^\n]*/) || [''])[0] + '\n'
+    + (src.match(/const outAsOf=[^\n]*/) || [''])[0] + '\n'
     + (src.match(/function bestLoose\(cands, leftOf\)\{[\s\S]*?\n\}/) || [''])[0] + '\n'
     + (src.match(/function impOutMatch\(rows,all\)\{[\s\S]*?\n\}/) || [''])[0]
     + '; return impOutMatch;')();
