@@ -2144,6 +2144,68 @@ function impRows(plan){
    only set them if it agrees with itself. One distinct value: take it.
    More than one: say which, take none, and leave them to the pencil -
    guessing which warehouse 300 rows came from is not this tool's job. */
+/* =============== ALL OF THEM UNDER ONE DATE =========================
+
+   HE ASKED FOR 97 SITE RETURNS DATED 2026-12-01 AND GOT DATES RUNNING
+   FROM 2025-10-23 TO 2026-12-08. Which of the two things it could
+   have been, it was: the override was not overwritten by the
+   grouping, it was never read.
+
+   impApply has two paths. ONE note lands in the open form, and there
+   the form wins - "if(IMP.lift.date && !nIn.date)" only fills a date
+   in when the form has none. SEVERAL notes go to impFileNotes, which
+   builds each payload from impInPayload(grp) and takes grp.date ||
+   today(). nIn.date is not mentioned on that path at all. A 97-row
+   sheet is always the second path, so the date on the form in front
+   of him had no bearing on any of it.
+
+   AND THE FORM'S DATE FIELD CANNOT BE PROMOTED INTO THE JOB. It is
+   rendered as value="${nIn.date||today}", and keepHead() copies
+   whatever is in the box back into nIn.date on every redraw - so a
+   date he typed and a date he never touched are the same value, and
+   "use the form's date" would silently file 1,215 rows of new stock
+   under today the first time he imported a GRN sheet. There is no
+   signal in there to read, which is why this is a control of its own
+   rather than a cleverer reading of an existing one.
+
+   Off - the default - every note takes the date on its own rows,
+   which is what a historical reload wants. On, the sheet's dates are
+   not used. Both importers group BY date, so turning it on also
+   merges rows that differed only by date into one note; the preview
+   says so before he commits, because going from 97 notes to 9 is not
+   something to discover afterwards. */
+function impSetOneDate(st,rescan,on,v){
+  if(!st) return;
+  if(typeof on==='boolean'){ st.oneDate = on ? (st.oneDate||today()) : '';
+    const b=$('#impOneDay'); if(b){ b.disabled=!on; if(on) b.value=st.oneDate; } }
+  else st.oneDate = impDate(v) || '';
+  rescan();
+}
+function impDateBar(st,gname,rescan){
+  const on=!!(st&&st.oneDate);
+  return '<div class="f"><label>Date on every note</label>'
+    +'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
+    +'<label style="display:flex;gap:7px;align-items:center;font-size:13px;cursor:pointer;margin:0">'
+    +'<input type="checkbox" id="impOneOn"'+(on?' checked':'')
+    +' onchange="impSetOneDate('+gname+','+rescan+',this.checked)" style="width:auto;margin:0">'
+    +'Use one date for all of them</label>'
+    +'<input class="in mono" type="date" id="impOneDay" style="width:auto"'+(on?'':' disabled')
+    +' value="'+esc(on?st.oneDate:today())+'"'
+    +' onchange="impSetOneDate('+gname+','+rescan+',null,this.value)"></div>'
+    +'<small>Off, every note takes the date on its own rows. On, the dates in the sheet are not used \u2013 '
+    +'and because a note is one date, rows that differed only by date become the same note.</small></div>';
+}
+/* applied to the rows, not to the payload, because the grouping keys
+   on the date and has to see the overridden one. impRows rebuilds
+   these from the plan on every scan, so unticking the box restores
+   the sheet's own dates without re-reading the file. */
+function impOneDate(st){ if(st&&st.oneDate) (st.rows||[]).forEach(r=>{ r._date=st.oneDate; }); }
+function impOneDateNote(st,notes){
+  if(!st||!st.oneDate) return '';
+  return '<br><span style="color:var(--warn)">every note filed under <b>'+esc(st.oneDate)
+    +'</b> \u2013 the dates in the sheet are not used'
+    +(notes>1?', and rows that differed only by date are now the same note':'')+'</span>';
+}
 function impLift(rows,key){
   const seen=[...new Set(rows.map(r=>r[key]).filter(v=>v&&v.trim()))];
   return { one: seen.length===1?seen[0]:'', many: seen.length>1?seen:[] };
@@ -2289,11 +2351,12 @@ function impOutPayload(grp){
         remarks:rem};
     })};
 }
-function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false,grid:null,book:null,sheetName:''}; drawImportOut(); }
+function openImportOut(){ IMPO={text:'',plan:null,rows:[],groups:[],busy:false,grid:null,book:null,sheetName:'',oneDate:''}; drawImportOut(); }
 function impoScan(){
   const rows=IMPO.grid||impParse(IMPO.text);
   IMPO.plan=impPlan(rows);
   IMPO.rows=IMPO.plan?impRows(IMPO.plan):[];
+  impOneDate(IMPO);
   impOutMatch(IMPO.rows,lines);
   IMPO.groups=impOutGroups(IMPO.rows);
   const m=$('#impoMsg'); if(!m) return;
@@ -2310,6 +2373,7 @@ function impoScan(){
     +(IMPO.plan.counts?'<br><span style="color:var(--dim)">skipped '+IMPO.plan.counts+' counts row'+(IMPO.plan.counts===1?'':'s')+' under the header</span>':'')
     +(noSite?'<br><span style="color:var(--warn)"><b>'+noSite+' group'+(noSite===1?' has':'s have')+' no '+(impIsParty()?'company':'site ID')+'</b> - an outbound note '+(impIsParty()?'to a 3rd party cannot be filed without one':'to a site cannot be filed without one')+', so '+(noSite===1?'it is':'those are')+' skipped and listed at the end. Everything else is filed.</span>':'')
     +(noDate?'<br><span style="color:var(--warn)">'+noDate+' group'+(noDate===1?' has':'s have')+' no usable date - those will be filed under today</span>':'')
+    +impOneDateNote(IMPO,IMPO.groups.length)
     +(()=>{ const inS=IMPO.rows.filter(r=>r.lineId).length, out=IMPO.rows.length-inS;
        return '<br><span style="color:var(--ok)">'+fmt(inS)+' row'+(inS===1?'':'s')+' matched to stock and will be taken off the shelf</span>'
          +(out?'<br><span style="color:var(--warn)">'+fmt(out)+' <b>not in stock</b> - '+(out===1?'it is':'they are')
@@ -2328,6 +2392,7 @@ function impoCount(){ const b=$('#esav'); if(!b) return;
 function drawImportOut(){
   const pty=impIsParty();
   const html=impHeaderHint(pty?'TP':'OBN')
+    +impDateBar(IMPO,'IMPO','impoScan')
     +'<div class="f"><label>Paste the Outbound sheet</label>'
     +'<textarea class="in" id="impoText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMPO,this.value);impoScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical"></textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impoRead(this)" style="margin-left:6px"></small></div>'
@@ -2540,7 +2605,7 @@ function impKind(t){ if(!nIn||nIn.edit||nIn.type===t) return;
   nIn.type=t; keepHead(); drawInbound(); drawImport(); }
 function openImport(){
   if(!nIn){ toast('Open an inbound note first.'); return; }
-  IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'', groups:[], busy:false };
+  IMP={ text:'', plan:null, rows:[], grid:null, book:null, sheetName:'', groups:[], busy:false, oneDate:'' };
   drawImport();
 }
 async function impRead(el){ return impFile(el,IMP,'#impMsg','#impText',impScan); }
@@ -2551,6 +2616,7 @@ function impScan(){
   const m=$('#impMsg'); if(!m) return;
   if(!IMP.rows.length){ m.textContent=IMP.text.trim()?'Nothing in that looks like a row.':''; impCount(); return; }
   const cols=IMP.plan.map.filter(Boolean);
+  impOneDate(IMP);
   const wh=impLift(IMP.rows,'_wh'), ven=impLift(IMP.rows,'_vendor');
   const dt=impLift(IMP.rows,'_date'), pj=impLift(IMP.rows,'_project'), rc=impLift(IMP.rows,'_receiver');
   IMP.lift={wh:wh.one,vendor:ven.one,date:impDate(dt.one),project:pj.one,receiver:rc.one};
@@ -2574,6 +2640,7 @@ function impScan(){
          +'<span style="min-width:92px">'+esc(g.date||(g.raw?g.raw+' ?':'no date'))+'</span>'
          +'<span style="flex:1">'+esc(g.wh||'no warehouse')+'</span>'
          +'<b>'+fmt(g.rows.length)+'</b></div>').join('')+'</div>':'')
+    +impOneDateNote(IMP,IMP.groups.length)
     +impOddDates()
     +(IMP.rows.filter(r=>r.namedFromCode).length?'<br><span style="color:var(--warn)">'
        +IMP.rows.filter(r=>r.namedFromCode).length+' row'+(IMP.rows.filter(r=>r.namedFromCode).length===1?' has':'s have')
@@ -2631,6 +2698,7 @@ function drawImport(){
         +'</div></div>'
       : '')
     +impHeaderHint(rt?'SRN':'GRN')
+    +impDateBar(IMP,'IMP','impScan')
     +'<div class="f"><label>Paste from Excel</label>'
     +'<textarea class="in" id="impText" rows="7" placeholder="Paste the cells here - or choose the .xlsx below." oninput="impTyped(IMP,this.value);impScan()" style="font-family:\'Space Mono\';font-size:12px;resize:vertical">'+esc((IMP&&IMP.text)||'')+'</textarea>'
     +'<small>or choose a file - .xlsx, .csv or .txt <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="impRead(this)" style="margin-left:6px"></small></div>'
