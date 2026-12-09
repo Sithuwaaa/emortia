@@ -58,6 +58,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const SQLDIR = path.join(ROOT, 'supabase');
 const W = path.join(ROOT, 'tools', 'warehouse', 'warehouse.js');
 const page = fs.readFileSync(W, 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'tools', 'warehouse', 'index.html'), 'utf8');
 
 let pass = 0, fail = 0;
 const is = (name, got, want) => {
@@ -310,6 +311,43 @@ console.log('\n--- the page, on both shapes ---');
   is('a new inbound has no colour of its own', tkCls('TW-IBN-26-12-0001'), '');
   is('and nothing throws on no id at all', tkCls(''), '');
   is('nor on an undefined one', tkCls(undefined), '');
+}
+
+console.log('\n--- and the outbound list can be narrowed the way the inbound one can ---');
+{
+  /* inbound has had All / New stock / Site returns since it was
+     built; outbound had nothing. dest already holds 'site' or
+     'party' on every outbound note, so the filter reads the column
+     and nothing new is stored. */
+  const bar = (HTML.match(/<div class="seg" id="if">[\s\S]*?<\/div>/) || [''])[0];
+  is('the bar exists', !!bar, true);
+  is('and offers the three, in the order inbound offers its three',
+     [...bar.matchAll(/data-f="([^"]*)"[^>]*>([^<]*)</g)].map(m => m[1] + ':' + m[2]),
+     [':All', 'site:To site', 'party:To 3rd party']);
+  is('All is the one that starts on', /data-f="" class="on"/.test(bar), true);
+  is('and it is wired the same way rf is',
+     /seg\('#if','f',v=>\{iFilter=v;renderIList\(\)\}\);/.test(page), true);
+
+  /* the filter itself, run over notes rather than read */
+  const keep = new Function('iFilter', 'list',
+    "return list.filter(t=>t.type==='DN'&&(!iFilter||(t.dest||'site')===iFilter)).map(t=>t.id);");
+  const notes = [
+    { id: 'TW-OBS-26-12-0003', type: 'DN', dest: 'site' },
+    { id: 'TW-OBT-26-12-0002', type: 'DN', dest: 'party' },
+    { id: 'TW-OBS-26-12-0002', type: 'DN', dest: '' },
+    { id: 'TW-IBN-26-12-0001', type: 'IN', dest: '' }
+  ];
+  is('All shows every outbound note and no inbound one',
+     keep('', notes), ['TW-OBS-26-12-0003', 'TW-OBT-26-12-0002', 'TW-OBS-26-12-0002']);
+  is('To site shows the site ones',
+     keep('site', notes), ['TW-OBS-26-12-0003', 'TW-OBS-26-12-0002']);
+  is('To 3rd party shows the company one', keep('party', notes), ['TW-OBT-26-12-0002']);
+  is('a note with no dest counts as a site one, as it does everywhere else',
+     keep('site', notes).includes('TW-OBS-26-12-0002'), true);
+  is('and it is not also counted as a company one',
+     keep('party', notes).includes('TW-OBS-26-12-0002'), false);
+
+  is('the list really applies it', /iFilter\|\|\(t\.dest\|\|'site'\)===iFilter/.test(page), true);
 }
 
 console.log('\n--- the chip says what the id says ---');

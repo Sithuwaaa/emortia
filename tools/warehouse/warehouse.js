@@ -635,7 +635,12 @@ async function setSN(id,v){ if(editSn!==id) return; editSn=null; v=v.trim(); con
 async function setMin(c,v){ const n=parseFloat(v); try{ await DB.whMin(c,n>0?n:null); if(n>0) mins[c]=n; else delete mins[c]; renderAll(); }catch(e){ toast(e.message); } }
 
 /* ================= TICKET LISTS ================= */
-let rSel=null, iSel=null, rFilter='';
+/* iFilter is the outbound twin of rFilter. dest already holds 'site'
+   or 'party' on every outbound note, so nothing new is stored and
+   nothing is derived - the filter reads the column. An older note
+   with no dest counts as a site one, which is what kindChip and the
+   payload builder already assume. */
+let rSel=null, iSel=null, rFilter='', iFilter='';
 /* NEWEST FIRST BY NUMBER, NOT BY DATE.
 
    Both lists sorted on t.date, and both read 0002, 0003, 0001 and
@@ -692,7 +697,7 @@ function renderRList(){
 function renderIList(){
   setTimeout(drawTkBar,0);
   const q=$('#iq').value.trim();
-  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
+  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!iFilter||(t.dest||'site')===iFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
   $('#nDn').textContent=tickets.filter(t=>t.type==='DN').length;
 }
 function openTicket(id){ syncSettle();
@@ -1668,6 +1673,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v));
 const seg=(sel,key,fn)=>document.querySelectorAll(sel+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll(sel+' button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset[key]);});
 seg('#invMode','m',v=>{invMode=v;renderInv()}); seg('#fSt','s',v=>{fSt=v;renderInv()}); seg('#fPin','p',v=>{fPin=v;renderInv()});
 seg('#rf','f',v=>{rFilter=v;renderRList()});
+seg('#if','f',v=>{iFilter=v;renderIList()});
 /* ONE RENDER PER PAUSE, NOT ONE PER LETTER. Typing "HUAWEI" into this
    box cost 224ms of blocking work across six keystrokes, 105ms of it
    on the first - the whole table is rebuilt for every character, and

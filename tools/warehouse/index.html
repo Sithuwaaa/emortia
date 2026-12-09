@@ -1266,7 +1266,10 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
     <div class="split">
       <div class="gl tl">
         <div class="h"><h3>Outbound notes</h3><div class="sp"></div><button class="btn sm" onclick="openImportOut()" title="Read an .xlsx or paste the cells - one note per site, date and project">⇪ Paste from Excel</button><button class="btn pri sm" onclick="newDispatch()">+ New outbound</button></div>
-        <div class="tb"><input class="in" id="iq" placeholder="OBS / OBT no, site, project, SN inside…"></div>
+        <div class="tb" style="flex-direction:column;align-items:stretch">
+          <input class="in" id="iq" placeholder="OBS / OBT no, site, project, SN inside…">
+          <div class="seg" id="if"><button data-f="" class="on">All</button><button data-f="site">To site</button><button data-f="party">To 3rd party</button></div>
+        </div>
         <div class="selbar tsel" id="iSel" hidden></div>
         <div class="tlist" id="iList"></div>
       </div>
@@ -1320,6 +1323,6 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=95"></script>
+<script src="warehouse.js?v=96"></script>
 </body>
 </html>
