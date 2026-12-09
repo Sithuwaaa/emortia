@@ -659,6 +659,26 @@ html:not([data-theme="light"]) .tab .n{background:rgba(255,255,255,.12) !importa
 html:not([data-theme="light"]) .find input{background:rgba(0,0,0,.22) !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:999px !important}
 html:not([data-theme="light"]) .find input::placeholder{color:rgba(235,240,255,.6)}
 html:not([data-theme="light"]) .tabs select,html:not([data-theme="light"]) .tabs .in{border-radius:999px !important;background:rgba(0,0,0,.22) !important;border-color:rgba(255,255,255,.14) !important}
+/* AND THE SAME BAR IN LIGHT. Every one of the rules above is gated on
+   html:not([data-theme="light"]), so light mode was getting none of
+   it - measured off .tabs: border-radius 0px, border none, background
+   transparent, box-shadow none, against 999px / 1px / rgba(255,255,
+   255,.10) / two shadows in dark. The tabs just sat loose on the
+   page. The geometry below is character-for-character the dark
+   values, so switching theme moves nothing; only the colours change,
+   and they are the ones .gl already uses in light. */
+html[data-theme="light"] .tabs{margin:2px 24px 16px;padding:7px !important;gap:4px;border-radius:999px;
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(22,32,63,.10);box-shadow:inset 0 1px 0 #fff,0 14px 40px rgba(30,50,110,.10);
+  /* --lq-blur is declared inside the html:not([data-theme="light"]) block,
+     so the var resolves to nothing here and the bar came out unblurred -
+     measured none against blur(30px) saturate(1.5). Spelled out. */
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5)}
+html[data-theme="light"] .tab{padding:10px 15px !important;white-space:nowrap}
+/* round controls in a round bar - square ones inside it were the
+   other half of what he saw changing between the two themes */
+html[data-theme="light"] .tabs select,html[data-theme="light"] .tabs .in,
+html[data-theme="light"] .tabs .find input{border-radius:999px !important}
 /* every panel and card: liquid glass */
 html:not([data-theme="light"]) .gl,html:not([data-theme="light"]) .pt,html:not([data-theme="light"]) .drum,html:not([data-theme="light"]) .box,html:not([data-theme="light"]) .tic{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 45%,rgba(255,255,255,.07)) !important;
   border:1px solid var(--lq-edge) !important;box-shadow:var(--lq-hi),0 24px 48px -24px rgba(0,0,0,.65) !important;
