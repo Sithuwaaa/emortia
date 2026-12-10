@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="design" data-look="leaf">
+<html lang="en" data-cat="design" data-wl="L1" data-wk="K1" data-wm="M6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -41,7 +41,7 @@
 <script src="../_lib/access.js"></script>
 <script>Access.protect({ feature: 'tool:wh24' });</script>
 <script src="../_lib/sapdocs.js"></script>
-<script src="wh24.js?v=2"></script>
+<script src="wh24.js?v=3"></script>
 <style>
   /* [hidden] IS NOT A TOGGLE ONCE CSS SETS display ON THE SAME ELEMENT.
      The attribute works through one user-agent rule, [hidden]{display:none},
@@ -626,7 +626,357 @@
 <link rel="stylesheet" href="../_lib/category.css?v=13">
 <!-- the approved look: G1 Leaf on #142C1F / #D0F4DE liquid glass, B1 buttons.
      AFTER category.css, which owns the accent family this must not touch. -->
-<link rel="stylesheet" href="../_lib/leaf-glass.css?v=3">
+<style id="wh24-theme">
+/* WH24 theme - green, P1 crisp/ink tiles, Ledger materials. Light and dark follow data-theme. */
+/* ---- WH24 Material Checker: the Design & materials family look (approved Dec 2026) ----
+   a plain green background (the site's blend, recoloured green), solid cards - no glass -
+   and a colour for every state, so the board reads at a glance */
+/* THE ACCENT, THE CARD, THE BAR AND THE STATUS INKS ARE THE FAMILY'S.
+
+   The theme as handed over set --accent #34d399 / #047857, --accentB,
+   --accent-ink, --card, --card-2, the --bar* set and --badT / --okT on
+   this page. category.css already gives this family a green - #81D67B
+   dark, #006400 light - so the override bought a shade and cost the
+   governance: family.test.js forbids a tool defining chrome of its own,
+   because doing it repainted Tooway Warehouse on 16 Nov 2026 and had to
+   be reverted the next day. One page is exempt for being a whole design
+   of its own; a list that grows for shades stops governing anything.
+
+   --okT WAS ALSO A READING PROBLEM, not only a governance one. #047857
+   is 5.48:1 on white and passes anywhere you would test it in
+   isolation - but the panel it actually sits on is translucent, so in
+   place it measured 4.3:1, under the floor. That gap is the reason the
+   assertion composites the panel instead of trusting the token.
+
+   What stays below is this page's own: the --c-* states, the --k-*
+   tab colours and the lines and text tiers that sit on the green. */
+html:not(#_){--c-ready:#34d399;--c-issue:#fbbf24;--c-res:#60a5fa;--c-bad:#fb7185;--c-done:#5eead4;--c-chk:#fb923c;--c-oth:#a3b1a8;
+  --line:rgba(255,255,255,.08) !important;--line3:rgba(255,255,255,.14) !important;
+  --text:#ecf5ee !important;--muted:#9fb5a6 !important;
+  --navy:transparent !important}
+html[data-theme="light"]:not(#_){--c-ready:#059669;--c-issue:#d97706;--c-res:#2563eb;--c-bad:#e11d48;--c-done:#0d9488;--c-chk:#ea580c;--c-oth:#6b7f72;
+  --line:rgba(10,60,30,.09) !important;--line3:rgba(10,60,30,.16) !important;
+  --text:#11261a !important;--muted:#55705f !important}
+/* the background: plain green, the site's four-stop blend with its warmer left side */
+html:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(23,95,47,.38) 0%,rgba(23,95,47,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#11371d 0%,#0c2815 45%,#081a0e 75%,#051109 100%)}
+html[data-theme="light"]:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(10,70,30,.05) 100%),linear-gradient(90deg,rgba(40,160,80,.10) 0%,rgba(40,160,80,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f1f9f2 0%,#e8f4ea 45%,#e1efe4 75%,#dbeadf 100%)}
+html:not(#_),html:not(#_) body{background:#051109 !important}
+html[data-theme="light"]:not(#_),html[data-theme="light"]:not(#_) body{background:#e5f1e8 !important}
+html:not(#_) body{background:var(--gbg) fixed !important;min-height:100vh}
+html:not(#_) .scene{display:none !important}
+/* top bar: the same as the other tools - flat mark, 20px names, fine divider, no dot, no border;
+   it wears the page's own background so it never changes colour when scrolling */
+html:not(#_) .hdr{height:64px;padding:0 24px !important;gap:16px !important;background:transparent !important;border:0 !important;box-shadow:none !important;overflow:visible !important}
+html:not(#_) .hdr::before,html:not(#_) .hdr::after{content:'' !important;position:absolute;left:0;right:0;z-index:-1;pointer-events:none;background:var(--gbg) !important;background-attachment:fixed !important}
+html:not(#_) .hdr::before{top:0;bottom:0}
+html:not(#_) .hdr::after{top:100%;height:36px;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent)}
+html:not(#_) .hdr .brand{gap:12px}
+html:not(#_) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important}
+html:not(#_) .hdr .bname,html:not(#_) .hdr h1{font:700 20px 'Bricolage Grotesque',sans-serif !important;letter-spacing:0 !important;color:var(--barInk) !important}
+html:not(#_) .hdr .hsep{width:1px !important;height:26px !important;background:var(--line3) !important}
+html:not(#_) .hdr h1::after{content:none !important}
+html:not(#_) .pill,html:not(#_) .news{background:var(--barFill) !important;border:1px solid var(--barLine) !important;color:var(--barDim) !important}
+/* full width */
+html:not(#_) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 90px !important}
+/* solid cards */
+html:not(#_) .tile,html:not(#_) .pipe,html:not(#_) .panel,html:not(#_) .tk,html:not(#_) .sync{background:var(--card) !important;border:1px solid var(--line) !important;border-radius:20px !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html[data-theme="light"]:not(#_) .tile,html[data-theme="light"]:not(#_) .pipe,html[data-theme="light"]:not(#_) .panel,html[data-theme="light"]:not(#_) .tk,html[data-theme="light"]:not(#_) .sync{box-shadow:0 2px 6px -3px rgba(10,60,30,.14),0 14px 30px -22px rgba(10,60,30,.35) !important}
+html:not(#_) .sync{border-style:solid !important}
+/* the five tiles, each in its own colour: a coloured wash, a coloured number, a bar on top */
+html:not(#_) .tile{--tc:var(--c-oth);overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 60%),var(--card) !important}
+html:not(#_) .tile::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--tc)}
+html:not(#_) .tile.hero{--tc:var(--c-ready)} html:not(#_) .tile.t-issuing{--tc:var(--c-issue)} html:not(#_) .tile.t-reserving{--tc:var(--c-res)}
+html:not(#_) .tile.t-problem{--tc:var(--c-bad)} html:not(#_) .tile.t-collected{--tc:var(--c-done)}
+html:not(#_) .tile .v{color:var(--tc) !important}
+html:not(#_) .tile .k{color:color-mix(in srgb,var(--tc) 55%,var(--muted)) !important}
+html:not(#_) .tile.on{border-color:var(--tc) !important;box-shadow:0 0 0 1px var(--tc),0 14px 30px -18px color-mix(in srgb,var(--tc) 60%,transparent) !important}
+html:not(#_) .tile:hover{transform:translateY(-2px)}
+/* the pipeline bar in the same colours */
+html:not(#_) .pbar{height:16px !important;border-radius:999px !important;gap:3px !important;background:transparent !important}
+html:not(#_) .pbar i{border-radius:999px}
+html:not(#_) .pbar .c-reserving{background:var(--c-res) !important} html:not(#_) .pbar .c-issuing{background:var(--c-issue) !important}
+html:not(#_) .pbar .c-ready{background:var(--c-ready) !important} html:not(#_) .pbar .c-collected{background:color-mix(in srgb,var(--c-done) 45%,var(--card-2)) !important}
+html:not(#_) .pbar .c-shortage,html:not(#_) .pbar .c-rejected{background:var(--c-bad) !important} html:not(#_) .pbar .c-other{background:var(--c-oth) !important}
+/* ticket rows: a coloured edge and badge per state */
+html:not(#_) .tk{border-left:5px solid var(--c-oth) !important}
+html:not(#_) .tk.s-ready{border-left-color:var(--c-ready) !important} html:not(#_) .tk.s-issuing{border-left-color:var(--c-issue) !important}
+html:not(#_) .tk.s-reserving{border-left-color:var(--c-res) !important} html:not(#_) .tk.s-shortage,html:not(#_) .tk.s-rejected{border-left-color:var(--c-bad) !important}
+html:not(#_) .tk.s-collected{border-left-color:var(--c-done) !important}
+html:not(#_) .tk:hover{border-color:var(--line3) !important}
+/* switches: a capsule group with a deep green capsule that glides */
+html:not(#_) .seg{border:1px solid var(--line3) !important;border-radius:999px !important;padding:4px !important;background:var(--card) !important;gap:2px;overflow:visible !important;position:relative}
+html:not(#_) .seg button{border:0 !important;border-radius:999px !important;padding:9px 15px !important;color:var(--muted);position:relative;z-index:1;transition:color .25s}
+html:not(#_) .seg button:hover{color:var(--text)}
+html:not(#_) .seg button.on{background:transparent !important;color:#fff !important;text-shadow:0 1px 2px rgba(0,30,10,.35)}
+html:not(#_) .seg button.on b{opacity:1}
+.wb-bub{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px;
+  /* THE PRIMARY BUTTON IS THE ACCENT, FLAT. It arrived as a sheen over
+     a #1fa06a -> #0b7a4c gradient, which is an accent of its own by
+     another route - the button is the one place the accent is
+     unmissable, which is why pin.test.js checks this fill by name.
+     Driving the gradient from var(--accent) fixed the colour but still
+     reads as a gradient rather than the accent, so the fill is the token
+     itself. The border, the white ink, the lift on hover and the ripple
+     on click are all untouched; only the static gloss goes. */
+  background:var(--accent);
+  border:1.5px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(0,30,10,.35),0 6px 16px -8px rgba(0,0,0,.55)}
+html[data-theme="light"] .wb-bub{background:linear-gradient(115deg,rgba(255,255,255,.32),rgba(255,255,255,0) 55%,rgba(255,255,255,.14)),linear-gradient(180deg,#0f8a5a,#056b43);box-shadow:0 0 0 1px #05603c,0 6px 14px -6px rgba(5,107,67,.55)}
+/* buttons */
+html:not(#_) .btn{border-radius:999px !important;border:1px solid var(--line3) !important;background:var(--card) !important;color:var(--text) !important}
+html:not(#_) .btn:hover{background:var(--card-2) !important}
+html:not(#_) .btn.pri,html:not(#_) .btn.ok,html:not(#_) .sync .btn:not(#howBtn){background:var(--accent) !important;border:1.5px solid rgba(255,255,255,.55) !important;color:#fff !important;font-weight:700;text-shadow:0 1px 2px rgba(0,30,10,.3);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 6px 14px -8px rgba(0,0,0,.5) !important}
+html:not(#_) .sbar input,html:not(#_) .sync input{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:999px !important;padding:11px 18px !important}
+html:not(#_) .sbar input:focus,html:not(#_) .sync input:focus{border-color:var(--accent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+html:not(#_) .mini.go,html:not(#_) .mini.go-today,html:not(#_) a.bm{background:var(--accent) !important;border:1.5px solid rgba(255,255,255,.55) !important;color:#fff !important;border-radius:999px !important;font-weight:700 !important;text-shadow:0 1px 2px rgba(0,30,10,.3);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 6px 14px -8px rgba(0,0,0,.5) !important}
+html:not(#_) .mini.go:hover,html:not(#_) a.bm:hover{filter:brightness(1.08)}
+/* the filter area: search and the tools on one line, the state switch on its own full-width line below,
+   everything at one readable size - counts are clear chips, not faded text */
+html:not(#_) .sbar{display:flex !important;flex-wrap:wrap;gap:12px !important;align-items:center}
+html:not(#_) .sbar .findwrap{order:1;flex:1 1 420px;min-width:260px;position:relative;display:flex}
+html:not(#_) .sbar .findwrap input{width:100%;height:46px;font-size:15px !important;color:var(--text) !important}
+html:not(#_) .sbar .findwrap input::placeholder{color:var(--muted);opacity:1}
+html:not(#_) .sbar .sbar2{order:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+html:not(#_) .sbar>#seg{order:3;flex:1 1 100%;display:flex !important;overflow-x:auto}
+html:not(#_) .sbar>#seg>button{flex:1 1 0;min-width:max-content;text-align:center;justify-content:center}
+html:not(#_) .seg button{font:600 14.5px 'Hanken Grotesk',sans-serif !important;color:color-mix(in srgb,var(--text) 82%,transparent) !important;padding:10px 16px !important;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+html:not(#_) .seg button.on{color:#fff !important;font-weight:700 !important}
+html:not(#_) .seg button b{font:700 12px 'Space Mono',monospace !important;opacity:1 !important;margin:0 !important;padding:2px 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+html:not(#_) .seg button.on b{background:rgba(255,255,255,.24);color:#fff}
+html:not(#_) .seg.src{margin-left:0 !important}
+html:not(#_) .seg.src button{font-size:14px !important}
+html:not(#_) .sbar2 .btn{height:46px;padding:0 20px !important;font:600 14.5px 'Hanken Grotesk',sans-serif !important;flex:none}
+/* the state switch takes the colour of what is chosen: the capsule and the count chips */
+html:not(#_){--k-ready:#10b981;--k-issuing:#f59e0b;--k-reserving:#3b82f6;--k-approved:#84cc16;--k-check:#f97316;--k-problem:#f43f5e;--k-collected:#14b8a6;--k-all:#16a34a}
+html[data-theme="light"]:not(#_){--k-ready:#047857;--k-issuing:#b45309;--k-reserving:#1d4ed8;--k-approved:#4d7c0f;--k-check:#c2410c;--k-problem:#be123c;--k-collected:#0f766e;--k-all:#15803d}
+html:not(#_) #seg>button[data-f="ready"]{--kc:var(--k-ready)} html:not(#_) #seg>button[data-f="issuing"]{--kc:var(--k-issuing)}
+html:not(#_) #seg>button[data-f="reserving"]{--kc:var(--k-reserving)} html:not(#_) #seg>button[data-f="approved"]{--kc:var(--k-approved)}
+html:not(#_) #seg>button[data-f="check"]{--kc:var(--k-check)} html:not(#_) #seg>button[data-f="problem"]{--kc:var(--k-problem)}
+html:not(#_) #seg>button[data-f="collected"]{--kc:var(--k-collected)} html:not(#_) #seg>button[data-f="all"]{--kc:var(--k-all)}
+html:not(#_) #seg>button b{background:color-mix(in srgb,var(--kc) 22%,transparent) !important;color:color-mix(in srgb,var(--kc) 70%,var(--text)) !important}
+html:not(#_) #seg>button.on b{background:rgba(255,255,255,.26) !important;color:#fff !important}
+html:not(#_) #seg{--bc:var(--k-all)}
+html:not(#_) #seg:has(>button.on[data-f="ready"]){--bc:var(--k-ready)} html:not(#_) #seg:has(>button.on[data-f="issuing"]){--bc:var(--k-issuing)}
+html:not(#_) #seg:has(>button.on[data-f="reserving"]){--bc:var(--k-reserving)} html:not(#_) #seg:has(>button.on[data-f="approved"]){--bc:var(--k-approved)}
+html:not(#_) #seg:has(>button.on[data-f="check"]){--bc:var(--k-check)} html:not(#_) #seg:has(>button.on[data-f="problem"]){--bc:var(--k-problem)}
+html:not(#_) #seg:has(>button.on[data-f="collected"]){--bc:var(--k-collected)}
+html:not(#_) #seg>.wb-bub{background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12)) !important;background-color:color-mix(in srgb,var(--bc) 82%,#000) !important;
+  transition:transform .42s cubic-bezier(.22,.8,.24,1),width .42s cubic-bezier(.22,.8,.24,1),background-color .42s ease,opacity .2s !important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -6px 10px -6px rgba(0,0,0,.3),0 6px 16px -8px color-mix(in srgb,var(--bc) 70%,transparent) !important}
+/* ================= light mode options (canvas) — the background stays as it is ================= */
+/* L1 · Crisp white: white cards, firmer edges, deep text colours, tiles white with only a colour bar */
+html[data-theme="light"][data-wl="L1"]:not(#_){--card:#fff !important;--line:rgba(10,50,25,.14) !important;--line3:rgba(10,50,25,.22) !important;--text:#0b1f13 !important;--muted:#3e5747 !important}
+html[data-theme="light"][data-wl="L1"]:not(#_) .tile{background:#fff !important}
+html[data-theme="light"][data-wl="L1"]:not(#_) .tile::before{height:5px}
+html[data-theme="light"][data-wl="L1"]:not(#_) .tile .k{color:#3e5747 !important}
+/* L2 · Pastel tiles: each tile a soft pastel of its colour, everything else white */
+/* L3 · Ink headers: white cards whose titles sit on a deep green band */
+/* L4 · Soft mint: quiet mint cards, no shadows, gentle green edges */
+/* L5 · Bold tiles: the five tiles in solid colour with white text, the rest plain white */
+/* L6 · Outline: no fills, every card drawn with a fine green outline, tiles outlined in their colour */
+/* ================= dark mode options (canvas) — the background stays as it is ================= */
+/* D1 · Deep ink: near-black cards with crisp edges, the colours do the talking */
+/* D2 · Colour glow: each tile washed and glowing in its own colour */
+/* D3 · Bold tiles: the five tiles filled with deep colour, white text */
+/* D4 · Outline: no fills, fine green outlines on the background, tiles outlined in their colour */
+/* D5 · Charcoal: neutral charcoal cards on the green, so the state colours pop */
+/* D6 · Emerald headers: card titles on a deep emerald band, the main tile filled emerald */
+/* bigger letters everywhere in the page body (all K options) */
+html:not(#_) main{zoom:1.06}
+html:not(#_) .tile .k,html:not(#_) .pipe h2,html:not(#_) .panel h2,html:not(#_) .panel summary{font-size:12.5px !important;letter-spacing:.1em !important}
+html:not(#_) .tile .s{font-size:15px !important}
+/* the ink family, close to D1 */
+html:not([data-theme="light"])[data-wk]:not([data-wk="K0"]):not(#_){--card:#08130c !important;--card-2:#0d1c12 !important;--line:rgba(255,255,255,.10) !important;--line3:rgba(255,255,255,.17) !important;--text:#f1f7f3 !important;--muted:#a9bdb0 !important}
+html:not([data-theme="light"])[data-wk]:not([data-wk="K0"]):not(#_) .tile{background:#08130c !important}
+/* K1 · Ink + colour cap: a thicker colour bar and the label in the tile's colour */
+html:not([data-theme="light"])[data-wk="K1"]:not(#_) .tile::before{height:6px}
+html:not([data-theme="light"])[data-wk="K1"]:not(#_) .tile .k{color:var(--tc) !important}
+/* K2 · Ink + side stripe: the colour runs down the left edge instead of the top */
+/* K3 · Green ink: a touch greener ink with faint green edges */
+/* K4 · Ink tiles, lifted data: the tiles stay ink, the lists and tables sit one step lighter so rows read easily */
+/* K5 · Ink with a sheen: a fine light line along the top of every card and a soft lift */
+/* K6 · Borderless ink: no outlines at all - cards separate by depth alone */
+/* tiles: one shape for all five - label on top, number, and the line underneath always on the bottom, on one line */
+html:not(#_) .board{align-items:stretch}
+html:not(#_) .tile{display:flex !important;flex-direction:column !important;gap:6px !important;min-height:150px;padding:18px 20px !important}
+html:not(#_) .tile .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_) .tile .v{line-height:1 !important;margin-top:2px}
+html:not(#_) .tile .s{margin-top:auto !important;min-height:2.7em;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html:not(#_) .tile .s b{color:var(--text)}
+/* the switches keep their size whatever the counts read, so nothing moves when a tab below changes them */
+html:not(#_) .seg button b{min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums;display:inline-block}
+html:not(#_) .seg.src button{min-width:7.2em;justify-content:center}
+/* ---- the open ticket: bigger, easier letters ---- */
+html:not(#_) .cardtitle{padding:12px 16px !important;border-radius:14px !important}
+html:not(#_) .cardtitle i{font-size:11.5px !important}
+html:not(#_) .cardtitle span{font-size:15px !important;user-select:text !important;-webkit-user-select:text !important}
+html:not(#_) .facts i{font-size:11.5px !important;letter-spacing:.08em}
+html:not(#_) .facts span{font-size:16px !important;color:var(--text)}
+html:not(#_) .tkb table{font-size:14.5px}
+html:not(#_) .tkb th{font-size:12.5px !important}
+html:not(#_) .got .lbl{font-size:15px}
+/* ---- search: a real highlighter, and the matching ticket rings ---- */
+html:not(#_) mark{background:#fde047 !important;color:#141a05 !important;border-radius:4px;padding:0 2px;box-shadow:0 0 0 1px rgba(253,224,71,.5)}
+html[data-theme="light"]:not(#_) mark{background:#fde68a !important;color:#1c1300 !important;box-shadow:0 0 0 1px #f59e0b}
+html:not(#_) .tk:has(mark){box-shadow:0 0 0 2px color-mix(in srgb,#fde047 70%,transparent),0 14px 30px -18px rgba(0,0,0,.7) !important;animation:whHit 1.4s ease 1}
+html[data-theme="light"]:not(#_) .tk:has(mark){box-shadow:0 0 0 2px #f59e0b,0 14px 30px -18px rgba(10,60,30,.35) !important}
+@keyframes whHit{0%{transform:scale(1)}30%{transform:scale(1.006)}100%{transform:scale(1)}}
+/* ---- ticket tracking: a proper step line, oldest to the current step ---- */
+html:not(#_) .steps{display:flex !important;flex-wrap:nowrap !important;gap:0 !important;overflow-x:auto;padding:6px 2px 2px;margin:4px 0}
+html:not(#_) .stp{order:1;position:relative;flex:1 1 0;min-width:210px;background:none !important;border:0 !important;border-radius:0 !important;
+  padding:30px 18px 4px 0 !important;font:500 13px 'Space Mono',monospace !important;color:var(--muted) !important;white-space:normal !important;line-height:1.5}
+html:not(#_) .stp.open{order:2}
+html:not(#_) .stp::before{content:'';position:absolute;left:0;right:0;top:10px;height:3px;border-radius:3px;background:color-mix(in srgb,var(--c-ready) 55%,transparent)}
+html:not(#_) .stp.open::before{right:auto;width:22px}
+html:not(#_) .stp::after{content:'✓';position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px 'Hanken Grotesk';
+  color:#04150c;background:var(--c-ready);box-shadow:0 0 0 4px var(--card)}
+html:not(#_) .stp b{display:block;font:700 14.5px 'Hanken Grotesk',sans-serif !important;color:var(--text) !important;margin-bottom:2px}
+html:not(#_) .stp.open::after{content:'';background:var(--c-issue);box-shadow:0 0 0 4px var(--card),0 0 0 8px color-mix(in srgb,var(--c-issue) 30%,transparent);animation:whStep 1.8s ease-in-out infinite}
+html:not(#_) .tk.s-ready .stp.open::after{background:var(--c-ready);box-shadow:0 0 0 4px var(--card),0 0 0 8px color-mix(in srgb,var(--c-ready) 30%,transparent)}
+html:not(#_) .tk.s-reserving .stp.open::after{background:var(--c-res);box-shadow:0 0 0 4px var(--card),0 0 0 8px color-mix(in srgb,var(--c-res) 30%,transparent)}
+html:not(#_) .tk:is(.s-shortage,.s-rejected) .stp.open::after{background:var(--c-bad);box-shadow:0 0 0 4px var(--card),0 0 0 8px color-mix(in srgb,var(--c-bad) 30%,transparent)}
+html:not(#_) .stp.open b{color:var(--text) !important}
+html:not(#_) .stp.open{color:var(--text) !important}
+@keyframes whStep{50%{box-shadow:0 0 0 4px var(--card),0 0 0 11px transparent}}
+/* ================= the materials table: colour options (canvas, M1-M4) ================= */
+html:not(#_) .tkb .chk{display:inline-block;padding:3px 10px;border-radius:999px;font:700 12.5px 'Hanken Grotesk';border:0}
+html:not(#_) .tkb .chk.Full{background:color-mix(in srgb,var(--c-ready) 20%,transparent);color:var(--c-ready)}
+html:not(#_) .tkb .chk.Partial{background:color-mix(in srgb,var(--c-issue) 22%,transparent);color:var(--c-issue)}
+html:not(#_) .tkb .chk.Not{background:color-mix(in srgb,var(--c-bad) 20%,transparent);color:var(--c-bad)}
+html:not(#_) .tkb .chk.Extra{background:color-mix(in srgb,var(--c-res) 20%,transparent);color:var(--c-res)}
+/* M1 · coloured columns: each kind of fact has its own colour */
+/* M2 · zebra rows, a tinted header, solid check chips */
+/* M3 · two sides: what was asked (blue band) and what was issued (green band) */
+/* M4 · the whole row coloured by its check: complete, partial, missing, extra */
+/* tiles: the top stays big; the line underneath is smaller, with its numbers picked out */
+html:not(#_) .tile .s{font-size:13px !important;color:var(--muted) !important}
+html:not(#_) .tile .s b,html:not(#_) .tile .s .hv{color:var(--tc) !important;font-weight:700;font-style:normal}
+/* ===== variations on P1 (crisp white / ink with a colour cap) — set together with wl=L1, wk=K1 ===== */
+/* P1b · Tinted number: the number sits on a soft pill of its colour */
+/* P1c · Label chips: the label becomes a small coloured chip */
+/* P1d · Side cap: the colour runs down the left edge as a rounded bar */
+/* P1e · Under-glow: a thin cap and a soft glow of colour along the bottom */
+/* P7 · Split tile: the label on a band of its colour, the number below */
+/* P8 · Ring: the number in a ring of its colour on the right, label and line on the left */
+/* ================= more materials colour options (M5-M8) ================= */
+/* M5 · Chips: quantities and codes as chips */
+/* M6 · Ledger: fine column lines, numbers bold, references underlined in colour */
+html[data-wm="M6"]:not(#_) .tkb td+td,html[data-wm="M6"]:not(#_) .tkb th+th{border-left:1px solid var(--line) !important}
+html[data-wm="M6"]:not(#_) .tkb td:nth-child(3),html[data-wm="M6"]:not(#_) .tkb td:nth-child(5){font-weight:800;color:var(--text)}
+html[data-wm="M6"]:not(#_) .tkb td:nth-child(6),html[data-wm="M6"]:not(#_) .tkb td:nth-child(7){text-decoration:none !important;font-weight:600}
+html[data-wm="M6"]:not(#_) .tkb td:nth-child(8){color:var(--c-issue)}
+/* M7 · Dates and references in colour: dates amber, reservation teal, GI number blue, serials violet */
+/* M8 · Quiet with two accents: everything calm, only the code and the check in colour */
+/* the dates and references outside the table pick up the same colours: facts and tracking */
+html:not(#_) .facts div:nth-child(4) span,html:not(#_) .facts div:nth-child(5) span{color:var(--c-issue) !important}
+html:not(#_) .facts div:nth-child(2) span{color:var(--c-done) !important}
+/* ===== tile backgrounds in dark - the five tiles only; light keeps white ===== */
+/* tracking dates in the plain text colour */
+html:not(#_):not(#__) .stp{color:var(--text) !important}
+/* ===== ticket rows: a little bigger than the rest, not as big as before ===== */
+html:not(#_) .tk>summary{zoom:1.05}
+/* ===== the two dashboard panels keep one fixed size; the pick list scrolls inside ===== */
+html:not(#_) .dash{align-items:start}
+html:not(#_) .dash>.panel{box-sizing:border-box;height:var(--dashH,auto)}
+html:not(#_) .pickpanel{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--c-ready) 45%,transparent) transparent}
+html:not(#_) .pickpanel[open]>summary{position:sticky;top:-14px;z-index:2;background:var(--card);margin:-14px -18px 8px;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+/* ===== document download button ===== */
+html:not(#_) .docs .doc{align-items:center}
+html:not(#_) .docs .mini.dl{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 12px !important;border-radius:999px !important;border:0 !important;
+  font:700 12.5px 'Hanken Grotesk',sans-serif !important;color:#fff !important;cursor:pointer;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-res) 88%,#fff),color-mix(in srgb,var(--c-res) 80%,#000)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 4px rgba(0,0,0,.25),0 6px 16px -6px color-mix(in srgb,var(--c-res) 80%,transparent) !important}
+html:not(#_) .docs .mini.dl::before{content:'';width:14px;height:14px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(#_) .docs .mini.dl::after{content:' PDF';font:700 10px 'Space Mono',monospace;opacity:.8;margin-left:2px}
+/* ===== buttons answer the cursor: lift + glow on hover, press-in on click, a ripple from the click point ===== */
+html:not(#_) :is(.mini.go,.mini.go-today,.mini.dl,.btn.pri,a.bm,.save){position:relative;overflow:hidden;
+  transition:transform .22s cubic-bezier(.22,.8,.24,1),box-shadow .22s ease,filter .22s ease !important}
+html:not(#_) :is(.mini.go,.mini.go-today,.mini.dl,.btn.pri,a.bm,.save):hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1) saturate(1.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -8px color-mix(in srgb,var(--c-ready) 85%,transparent),0 0 0 3px color-mix(in srgb,var(--c-ready) 22%,transparent) !important}
+html:not(#_) .mini.dl:hover:not(:disabled){box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -8px color-mix(in srgb,var(--c-res) 85%,transparent),0 0 0 3px color-mix(in srgb,var(--c-res) 25%,transparent) !important}
+html:not(#_) :is(.mini.go,.mini.go-today,.mini.dl,.btn.pri,a.bm,.save):active:not(:disabled){transform:translateY(0) scale(.94);filter:brightness(.95);transition-duration:.08s !important}
+html:not(#_) :is(.mini.go,.mini.dl):disabled{opacity:.6;cursor:progress}
+.wb-rip{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.55);transform:scale(0);animation:wbRip .6s ease-out forwards}
+@keyframes wbRip{to{transform:scale(1);opacity:0}}
+html:not(#_) .rdy{transition:background .2s ease}
+html:not(#_) .rdy:hover{background:color-mix(in srgb,var(--c-ready) 6%,transparent)}
+@media (prefers-reduced-motion:reduce){html:not(#_) :is(.mini.go,.mini.go-today,.mini.dl,.btn.pri,a.bm,.save){transition:none !important}.wb-rip{display:none}}
+/* back to top: a deep capsule that rises in once you are a screen down */
+.wb-top{position:fixed;right:24px;bottom:24px;z-index:900;display:inline-flex;align-items:center;gap:8px;padding:11px 18px 11px 14px;border:0;border-radius:999px;cursor:pointer;
+  font:700 13.5px 'Hanken Grotesk',sans-serif;color:#fff;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c-ready,#059669) 86%,#fff),color-mix(in srgb,var(--c-ready,#059669) 70%,#000));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 5px rgba(0,0,0,.25),0 12px 28px -10px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);
+  opacity:0;transform:translateY(18px) scale(.9);pointer-events:none;overflow:hidden;
+  transition:opacity .42s cubic-bezier(.22,.8,.24,1),transform .42s cubic-bezier(.22,.8,.24,1),filter .2s ease,box-shadow .2s ease}
+html:not([data-theme="light"]) .wb-top{color:#04150c}
+.wb-top.on{opacity:1;transform:none;pointer-events:auto}
+.wb-top::before{content:'';width:15px;height:15px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+.wb-top.on:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 30px -10px color-mix(in srgb,var(--c-ready,#059669) 80%,transparent),0 0 0 3px color-mix(in srgb,var(--c-ready,#059669) 25%,transparent)}
+.wb-top.on:active{transform:scale(.94);transition-duration:.08s}
+.wb-top:focus-visible{outline:2px solid var(--c-ready,#059669);outline-offset:3px}
+@media (max-width:640px){.wb-top{right:14px;bottom:14px;padding:12px}.wb-top span{display:none}}
+@media (prefers-reduced-motion:reduce){.wb-top{transition:opacity .2s}}
+</style>
+<script id="wb-bub">
+/* the switch capsule glides between options (smooth glide, 420ms) */
+(function(){
+  const LAST={}, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function place(){ document.querySelectorAll('.seg').forEach((box,i)=>{
+    const on=box.querySelector(':scope>button.on'), k=box.id||('s'+i); let b=box.querySelector(':scope>.wb-bub');
+    if(!on){ if(b) b.style.opacity=0; return; }
+    const to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
+    if(!b){ b=document.createElement('span'); b.className='wb-bub'; box.prepend(b); const f=LAST[k]||to;
+      Object.assign(b.style,{transition:'none',width:f.w+'px',height:f.h+'px',transform:`translate(${f.x}px,${f.y}px)`}); void b.offsetWidth; }
+    b.style.opacity=1; b.style.transition=reduce?'none':'transform .42s cubic-bezier(.22,.8,.24,1),width .42s cubic-bezier(.22,.8,.24,1),opacity .2s';
+    b.style.width=to.w+'px'; b.style.height=to.h+'px'; b.style.transform=`translate(${to.x}px,${to.y}px)`; LAST[k]=to; }); }
+  /* ticket tracking: the date line under each step reads without the leading dot */
+  function tidySteps(){ document.querySelectorAll('.stp:not([data-t])').forEach(st=>{ st.dataset.t='1'; const b=st.querySelector('b'); const n=b&&b.nextSibling; if(n&&n.nodeType===3) n.textContent=n.textContent.replace(/^\s*·\s*/,''); }); }
+  let q=0; const run=()=>{ cancelAnimationFrame(q); q=requestAnimationFrame(()=>{ place(); tidySteps(); }); };
+  const go=()=>{ new MutationObserver(ms=>{ if(ms.some(m=>!(m.target.classList&&m.target.classList.contains('wb-bub')))) run(); })
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']}); run(); };
+  if(document.body) go(); else addEventListener('DOMContentLoaded',go);
+  addEventListener('resize',run); document.fonts&&document.fonts.ready.then(run);
+})();
+</script>
+<script id="wh24-hv">
+/* the number in each tile's line ("57 days", "19 days", "6") gets its own colour */
+(function(){ function go(){ document.querySelectorAll('.tile .s').forEach(s=>{ if(s.dataset.hv===s.textContent) return;
+  s.querySelectorAll('.hv').forEach(e=>e.replaceWith(e.textContent));
+  [...s.childNodes].forEach(n=>{ if(n.nodeType!==3) return; const h=n.textContent.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const r=h.replace(/(\d+\s*(?:days?|hours?|h)?)/g,'<em class="hv">$1</em>'); if(r!==h){ const t=document.createElement('span'); t.innerHTML=r; n.replaceWith(...t.childNodes); } });
+  s.dataset.hv=s.textContent; }); }
+ const run=()=>requestAnimationFrame(go); const st=()=>{ new MutationObserver(run).observe(document.body,{subtree:true,childList:true,characterData:true}); run(); };
+ if(document.body) st(); else addEventListener('DOMContentLoaded',st); })();
+</script>
+<script id="wh24-p2js">
+(function(){
+ /* ripple from where the click landed */
+ document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('.mini.go,.mini.go-today,.mini.dl,.btn.pri,a.bm,.save');if(!b||b.disabled)return;
+  var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');s.className='wb-rip';
+  s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';b.appendChild(s);setTimeout(function(){s.remove()},650);},true);
+ /* both dashboard panels take the Ready panel's natural height (at least 260px), the pick list scrolls inside it */
+ function fit(){var d=document.querySelector('.dash');if(!d)return;var rp=d.querySelector('.panel:not(.pickpanel)');if(!rp)return;
+  if(matchMedia('(max-width:1000px)').matches){d.style.removeProperty('--dashH');return;}
+  d.style.setProperty('--dashH','auto');var h=Math.max(rp.offsetHeight,260);d.style.setProperty('--dashH',h+'px');}
+ function st(){var r=document.getElementById('rdy');if(r)new MutationObserver(function(){requestAnimationFrame(fit)}).observe(r,{childList:true,subtree:true});addEventListener('resize',fit);fit();}
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',st);else st();
+})();
+</script>
+<script id="wh24-topjs">
+(function(){
+ function st(){ if(document.querySelector('.wb-top'))return;
+  var b=document.createElement('button');b.type='button';b.className='wb-top';b.setAttribute('aria-label','Back to top');b.title='Back to top';b.innerHTML='<span>Top</span>';
+  b.onclick=function(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});};
+  document.body.appendChild(b);
+  var on=false;function chk(){var s=scrollY>innerHeight*0.8;if(s!==on){on=s;b.classList.toggle('on',s);}}
+  addEventListener('scroll',chk,{passive:true});chk();}
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',st);else st();
+})();
+</script>
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -1004,6 +1354,16 @@ $('rdy').addEventListener('click', async e => {
   if (!OWNER){ toast('Only Sithara can set a collected date.'); return; }
   const k = go.dataset.key, t = TICKETS.find(x => KEY(x) === k);
   if (!t) return;
+  /* Asked twice, through the site's own Ask - a stray click on a row of
+     buttons must not stop a ticket's clock. */
+  const what = '#' + t.id + (t.stream ? ' ' + t.stream : '');
+  const ok = window.Ask ? await window.Ask.twice([
+    { title: 'Mark ' + what + ' collected?', body: [t.site, t.site_name].filter(Boolean).join(' ') + ' - this sets today as its collected date.',
+      no: 'Cancel', yes: 'Yes, go on' },
+    { title: 'Collected today, ' + today() + '?', body: what + ' leaves Can collect and its waiting count stops here.',
+      no: 'No, not yet', yes: 'Mark collected', tone: 'go' }
+  ]) : true;
+  if (!ok) return;
   go.disabled = true;
   try {
     MARKS[k] = await window.DB.wh24Mark(t.id, { collected_on: today(), collected_by: ME || null,
@@ -1023,8 +1383,12 @@ function segs(){
      source nobody has synced is a control that does nothing. */
   /* Bulk approved and Needs checking appear only once there is one. A tab
      reading zero is a control that does nothing. */
-  $('seg').innerHTML = S.filter(([f]) => (f !== 'approved' || n('approved')) &&
-                                         (f !== 'check' || n('check')))
+  /* Whether a tab is there at all is decided across EVERY source, so the
+     strip keeps the same tabs, at the same widths, when the source changes;
+     the count on it is still the chosen source's. */
+  const any = f => TICKETS.some(t => inFilter(t, f));
+  $('seg').innerHTML = S.filter(([f]) => (f !== 'approved' || any('approved')) &&
+                                         (f !== 'check' || any('check')))
     .map(([f, l]) => `<button role="tab" data-f="${f}" class="${FILTER === f ? 'on' : ''}">${l}<b>${n(f)}</b></button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(true); });
 

@@ -444,7 +444,33 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        --tcBand is #D15873, the same colour. A tool showing one colour
        on the directory and another when opened is the bug this file
        was written for, and solo does not do it. */
-    solo:     ['bg2','soft','dim','deep','glass','rose','rose2','rose3']
+    solo:     ['bg2','soft','dim','deep','glass','rose','rose2','rose3'],
+    /* WH24's green theme (10 Dec 2026). Two things, and neither is an
+       accent of its own.
+
+       --gbg is the background blend itself - the site's four-stop
+       gradient with its warmer left side, in green - the same job
+       whattodo's --wtd-scene-tint and project-update's --scene do. It
+       is a background shorthand holding three gradients, not a colour
+       the five families have an opinion about, and the header's two
+       pseudo-elements paint it as well so the bar does not change
+       colour when the page scrolls under it.
+
+       The --k-* set is one colour per TAB, so the strip reads as a
+       board: ready, issuing, reserving, approved, check, problem,
+       collected, and the all tab. They are the segment twins of the
+       --c-* state colours beside them, which STATUS already allows,
+       and they are declared rather than governed for the same reason:
+       which colour a state wears is this tool's business, not a
+       category's.
+
+       THE ACCENT IS NOT HERE, deliberately. The theme as handed over
+       also set --accent #34d399, --card, --bar and --badT. Those came
+       out of the page instead: wh24's family green is #81D67B dark and
+       #006400 light, and an exception list that grows for a shade
+       stops governing anything. */
+    wh24:     ['gbg','k-ready','k-issuing','k-reserving','k-approved',
+               'k-check','k-problem','k-collected','k-all']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

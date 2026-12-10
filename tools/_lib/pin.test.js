@@ -36,6 +36,16 @@ const { ratio, parse } = require('./contrast.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const TOOLS = path.join(ROOT, 'tools');
+/* the <html> tag's own attributes, so a fixture cannot describe an
+   element the page has stopped being - cascade.test.js reads them the
+   same way, and for the same reason */
+function htmlAttrs(file){
+  const tag=(fs.readFileSync(file,'utf8').match(/<html[^>]*>/)||['<html>'])[0];
+  const out={};
+  for (const m of tag.matchAll(/([a-zA-Z-]+)\s*=\s*"([^"]*)"/g)) out[m[1]]=m[2];
+  delete out.lang;
+  return out;
+}
 
 let pass = 0, fail = 0;
 const is = (name, got, want) => {
@@ -166,14 +176,33 @@ console.log('\n--- the status ink on a leaf panel clears the floor ---');
      number has to be measured again - it is an observation, not a constant. */
   const GROUND_LIGHT = 'rgb(219,231,220)';
   const FLOOR = 4.5;
+  /* EACH TOOL IS MEASURED ON THE PANEL IT ACTUALLY HAS.
+     Both tools used to wear the leaf look, so one ground served both.
+     WH24's green theme (10 Dec 2026) drops leaf-glass.css: there is no
+     translucent panel over a photograph any more, its light card is an
+     opaque white, and the worst ground an --okT user sits on is the 10%
+     green tint .badge.ready lays over that card. Measuring it against a
+     surface the page no longer has reported 4.08 for a chip that renders
+     at 4.83, which is a wrong answer in the safe direction and still a
+     wrong answer. Both numbers below were composited off the rendered
+     page at localhost on 10 Dec 2026. */
+  const GROUND = {
+    materials: [['the leaf panel', GROUND_LIGHT]],
+    wh24: [['its white card', 'rgb(255,255,255)'],
+           ['the ready badge tint over it', 'rgb(235,250,243)']]
+  };
   for (const tool of ['materials', 'wh24']) {
     const sheets = C.sheetsFor(path.join(TOOLS, tool, 'index.html'));
-    const html = [{ tag: 'html', attrs: { 'data-cat': 'design', 'data-look': 'leaf', 'data-theme': 'light' }, classes: [] }];
+    const attrs = htmlAttrs(path.join(TOOLS, tool, 'index.html'));
+    attrs['data-theme'] = 'light';
+    const html = [{ tag: 'html', attrs, classes: [] }];
     const okT = C.resolve(sheets, html, '--okT');
     is(tool + ' light --okT is set', !!okT, true);
     if (!okT) continue;
-    const r = +ratio(parse(okT.value).rgb, parse(GROUND_LIGHT).rgb).toFixed(2);
-    is(tool + ' light --okT clears ' + FLOOR + ' on the leaf panel (' + r + ')', r >= FLOOR, true);
+    for (const [what, ground] of GROUND[tool]) {
+      const r = +ratio(parse(okT.value).rgb, parse(ground).rgb).toFixed(2);
+      is(tool + ' light --okT clears ' + FLOOR + ' on ' + what + ' (' + r + ')', r >= FLOOR, true);
+    }
   }
 }
 

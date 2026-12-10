@@ -41,6 +41,16 @@ const asRGB = v => {
   return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(', ') + ')';
 };
 
+/* the <html> tag's own attributes, so the fixture is the real element */
+const fs = require('fs');
+function htmlAttrs(file) {
+  const tag = (fs.readFileSync(file, 'utf8').match(/<html[^>]*>/) || ['<html>'])[0];
+  const out = {};
+  for (const m of tag.matchAll(/([a-zA-Z-]+)\s*=\s*"([^"]*)"/g)) out[m[1]] = m[2];
+  delete out.lang;
+  return out;
+}
+
 /* ---- getComputedStyle(document.documentElement), as read ------------- */
 const ROOTVALS = {
   'materials|dark': { '--accent': '#81D67B', '--accentB': '#A2E59C', '--accentT': '#A2E59C',
@@ -49,19 +59,34 @@ const ROOTVALS = {
   'materials|light': { '--accent': '#006400', '--accentB': '#006400', '--accentT': '#006400',
     '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--bad': '#c2405c', '--badInk': '#ffffff',
     '--badT': '#BE3C59', '--okT': '#006e44', '--bar': '#D0F4DE', '--card': 'rgba(208,244,222,.80)' },
+  /* WH24's --bar, --card and --okT were read on the leaf look. The green
+     theme of 10 Dec 2026 drops leaf-glass.css, so the translucent leaf
+     panel is gone and the page's own [data-wk] / [data-wl] tiles supply
+     the card instead. Re-read with getComputedStyle at localhost in both
+     themes on 10 Dec 2026, not adjusted to match the resolver. The accent
+     is untouched: it was the family's before and still is. */
   'wh24|dark': { '--accent': '#81D67B', '--accentB': '#A2E59C', '--accentT': '#A2E59C',
     '--accentD': '#569252', '--accent-ink': '#071307', '--badT': '#ff7d92', '--okT': '#34c98b',
-    '--bar': '#142C1F', '--card': 'rgba(20,44,31,.72)' },
+    '--bar': '#121E0A', '--card': '#08130c' },
   'wh24|light': { '--accent': '#006400', '--accentB': '#006400', '--accentT': '#006400',
-    '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--badT': '#BE3C59', '--okT': '#006e44',
-    '--bar': '#D0F4DE', '--card': 'rgba(208,244,222,.80)' },
+    '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--badT': '#BE3C59', '--okT': '#007D4D',
+    '--bar': '#FFFFFF', '--card': '#fff' },
 };
 
 console.log('--- custom properties on <html>, against getComputedStyle ---');
 for (const key of Object.keys(ROOTVALS)) {
   const [tool, theme] = key.split('|');
   const sheets = C.sheetsFor(page(tool));
-  const attrs = { 'data-cat': 'design', 'data-look': 'leaf' };
+  /* THE ATTRIBUTES COME OFF THE PAGE, NOT OUT OF THIS FILE.
+     They were written here as a literal { data-cat, data-look:'leaf' },
+     which was true of both tools until WH24 dropped the leaf look on
+     10 Dec 2026 for the green theme and took data-wl / data-wk / data-wm
+     instead. The resolver then answered correctly about an element that
+     no longer existed: --card came back #142006, the category value,
+     because the [data-wk] rule that overrides it could not match a
+     fixture with no data-wk. Chrome said #08130c. Reading the real tag
+     means this fixture cannot drift from the page again. */
+  const attrs = htmlAttrs(page(tool));
   if (theme === 'light') attrs['data-theme'] = 'light';
   const html = [{ tag: 'html', attrs, classes: [] }];
   for (const [prop, want] of Object.entries(ROOTVALS[key])) {
