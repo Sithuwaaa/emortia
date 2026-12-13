@@ -594,9 +594,6 @@
     color:var(--muted);margin-bottom:6px}
   .sitereq .h small{font-weight:400;text-transform:none;letter-spacing:0}
   /* the shape of a sync, said rather than inferred from a subtraction */
-  .tally{margin-top:10px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px;
-    background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-  .tally b{color:var(--text)}
   .chk{font:700 11px 'Space Mono',monospace;white-space:nowrap}
   /* struck off the card, not dropped from the page */
   tr.gone td{text-decoration:line-through;color:var(--muted);opacity:.72}
@@ -1264,6 +1261,84 @@ html[data-wh="H1"]:not(#_):not(#__) .pill:hover,html[data-wh="H1"]:not(#_):not(#
 @media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .news svg{animation:none !important}}
 </style>
 
+<style id="wh24-syncview">
+/* WH24 sync summary, 14 Dec 2026 (X1): the number in a green band, three tiles, a bar per landing state, one line per problem, the rest folded. */
+html:not(#_) #syncDlg{background:rgba(0,0,0,.6) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html:not(#_) #syncDlg .box{width:min(640px,100%);padding:0 !important;gap:0 !important;border:0 !important;border-radius:28px !important;overflow:hidden !important;
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.75),0 0 0 1px var(--line3) !important;max-height:88vh;animation:ibxIn .42s cubic-bezier(.22,.8,.24,1)}
+html:not(#_) #syncDlg h3{flex:none;margin:0;padding:22px 24px 6px;font:800 24px 'Bricolage Grotesque',sans-serif !important;letter-spacing:-.01em;color:var(--text)}
+html:not(#_) #syncDlg #syncMsg{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px 24px 16px;margin:0;font-size:14.5px;line-height:1.55;
+  color:color-mix(in srgb,var(--muted) 45%,var(--text)) !important}
+html:not(#_) #syncDlg .bar2{margin:0 24px 14px}
+html:not(#_) #syncDlg .bar{flex:none;margin:0;padding:14px 20px 18px;border-top:1px solid var(--line);background:var(--card);gap:10px}
+html:not(#_) #syncDlg .bar .btn{height:48px;padding:0 24px !important;font-size:15px !important;font-weight:700}
+html:not(#_) #syncDlg #syncGo{min-width:160px}
+html:not(#_) .sv{display:flex;flex-direction:column;gap:14px}
+html:not(#_) .sv-big{display:flex;align-items:baseline;gap:10px}
+html:not(#_) .sv-big b{font:800 46px/1 'Bricolage Grotesque',sans-serif;color:var(--text);letter-spacing:-.02em}
+html:not(#_) .sv-big span{font:700 18px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .sv-sub{margin:-6px 0 0;font:500 15px/1.5 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text))}
+html:not(#_) .sv-sub b{color:var(--text)}
+html:not(#_) .sv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+html:not(#_) .sv-stats div{padding:14px 16px;border-radius:18px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line)}
+html:not(#_) .sv-stats b{display:block;font:800 30px/1.1 'Bricolage Grotesque',sans-serif;color:var(--text)}
+html:not(#_) .sv-stats span{font:600 13px 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text))}
+html:not(#_) .sv-stats .k-ready{background:color-mix(in srgb,var(--c-ready) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ready) 35%,transparent)}
+html:not(#_) .sv-stats .k-ready b{color:var(--c-ready)}
+html:not(#_) .sv-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+html:not(#_) .sv-bars li{--k:var(--c-oth);display:grid;grid-template-columns:120px 1fr 52px;align-items:center;gap:12px;font:600 14px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .sv-bars i{display:block;height:10px;border-radius:999px;background:color-mix(in srgb,var(--k) 18%,transparent);position:relative;overflow:hidden}
+html:not(#_) .sv-bars i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:999px;background:var(--k)}
+html:not(#_) .sv-bars b{text-align:right;font:800 15px 'Hanken Grotesk';color:var(--k)}
+html:not(#_) .sv-rows{display:flex;flex-direction:column;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+html:not(#_) .sv-row+.sv-row{border-top:1px solid var(--line)}
+html:not(#_) .sv-row>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;transition:background .2s ease}
+html:not(#_) .sv-row>summary::-webkit-details-marker,html:not(#_) .sv-fold>summary::-webkit-details-marker{display:none}
+html:not(#_) .sv-row>summary:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+html:not(#_) .sv-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+html:not(#_) .sv-tx b{font:700 15px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .sv-tx span{font:400 13.5px/1.4 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text))}
+html:not(#_) .sv-chev{color:var(--muted);font-size:20px;transition:transform .25s ease}
+html:not(#_) details[open]>summary .sv-chev{transform:rotate(90deg)}
+html:not(#_) .sv-row>:not(summary){margin:0 16px 14px 68px}
+html:not(#_) .sv-ic{--k:var(--c-oth);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--k)}
+html:not(#_) .sv-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not(#_) .sv-ic.k-ok{--k:var(--c-ready)}
+html:not(#_) .sv-ic.k-warn{--k:var(--c-issue)}
+html:not(#_) .sv-ic.k-bad{--k:var(--c-bad)}
+html:not(#_) .sv-ic.k-info,html:not(#_) .sv-ic.k-list,html:not(#_) .sv-ic.k-grid{--k:var(--c-res)}
+html:not(#_) .sv-files{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;scrollbar-width:thin}
+html:not(#_) .sv-files span{padding:4px 10px;border-radius:999px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);font:500 12px 'Space Mono',monospace;color:var(--text)}
+html:not(#_) .sv-fold{border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+html:not(#_) .sv-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 16px}
+html:not(#_) .sv-fold>summary .sv-ic{width:34px;height:34px}
+html:not(#_) .sv-fold>summary b{flex:1;font:700 14.5px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .sv-fold>:not(summary){margin:0 16px 14px}
+html:not(#_) .sv-chg{font:12.5px 'Space Mono',monospace;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto;padding:10px 12px;border-radius:14px;background:var(--card-2);color:var(--text)}
+html:not(#_) .sv-chg .quiet{color:var(--muted)}
+html:not(#_) .sv-numw{overflow-x:auto;max-width:100%}
+html:not(#_) .sv-nums{width:100%;border-collapse:collapse;font:500 13px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .sv-nums th,html:not(#_) .sv-nums td{background:none !important;padding:7px 6px;text-align:right;border-bottom:1px solid var(--line)}
+html:not(#_) .sv-nums th:first-child{text-align:left}
+html:not(#_) .sv-nums thead th{font-weight:600;font-size:12px;color:var(--muted)}
+html:not(#_) .sv-nums .sv-tot :is(th,td){font-weight:800;border-bottom:0}
+html:not(#_) .sv .sv-band{margin:-6px -24px 0;padding:22px 24px 34px;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+html:not(#_) .sv .sv-band :is(.sv-big b,.sv-big span,.sv-sub b){color:#fff !important}
+html:not(#_) .sv .sv-band .sv-sub{color:rgba(255,255,255,.85) !important;margin:4px 0 0}
+html:not(#_) #syncDlg:has(.sv) h3{display:none}
+html:not(#_) #syncDlg:has(.sv) #syncMsg{padding-top:0}
+html:not(#_) .sv .sv-lift{margin-top:-30px;position:relative;z-index:1}
+html:not(#_) .sv .sv-rows.sv-lift{background:var(--card)}
+html:not(#_) .sv .sv-lift .sv-stats div{background:var(--card);box-shadow:0 10px 24px -14px rgba(0,0,0,.6),inset 0 0 0 1px var(--line)}
+html:not(#_) .sv .sv-lift .sv-stats .k-ready{background:color-mix(in srgb,var(--c-ready) 14%,var(--card))}
+html:not(#_) .sv-bars .sv-c-ready{--k:var(--c-ready)}
+html:not(#_) .sv-bars .sv-c-done{--k:var(--c-done)}
+html:not(#_) .sv-bars .sv-c-issue{--k:var(--c-issue)}
+html:not(#_) .sv-bars .sv-c-res{--k:var(--c-res)}
+html:not(#_) .sv-bars .sv-c-bad{--k:var(--c-bad)}
+html:not(#_) .sv-row:not(:has(.sv-files)) .sv-chev{visibility:hidden}
+</style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -2777,6 +2852,73 @@ function dlg(msg, opts){
   if (opts.changes) $('syncChg').innerHTML = opts.changes;
   $('syncGo').hidden = !opts.go;
 }
+/* ---- the sync summary, drawn from what receive() worked out ----------
+
+   It used to be one paragraph: the headline, then every unrecognised file
+   name inline, then the per-source arithmetic, then the change list - all
+   at once, so the two facts that decide whether to press Publish (how many
+   moved, and is anything wrong) were somewhere in a wall of text.
+
+   Now the headline and the counts come first, each kind of problem is ONE
+   line with its number, and everything behind that line - the file names,
+   the cards that made no row, the per-source arithmetic, the change list -
+   is still here, one tap away. Nothing that was said before is dropped:
+   a refusal or an unrecognised document is never silent, it is folded. */
+function syncView(v){
+  const n = (x, w, ws) => x + ' ' + (x === 1 ? w : (ws || w + 's'));
+  const LAND_C = { ready: 'ready', approved: 'ready', collected: 'done', collected_un: 'done', issuing: 'issue',
+                   reserving: 'res', shortage: 'bad', rejected: 'bad' };
+  const land = Object.keys(v.land || {}).map(k => ({ k, c: v.land[k] })).sort((a, b) => b.c - a.c);
+  const issues = [];
+  if (v.refused.length) issues.push({ kind: 'bad', n: v.refused.length, t: n(v.refused.length, 'file') + ' refused – not a PDF',
+    why: 'Neither read nor stored.', list: v.refused });
+  if (v.unreadable.length) issues.push({ kind: 'warn', n: v.unreadable.length,
+    t: n(v.unreadable.length, 'document') + ' not recognised',
+    why: 'Read, but the material table was not recognised – the form has probably changed, so they were NOT stored as empty.',
+    list: v.unreadable });
+  if (v.failed.length) issues.push({ kind: 'bad', n: v.failed.length, t: n(v.failed.length, 'GIN') + ' could not be read',
+    why: 'Left out of this sync.', list: v.failed });
+  if (v.none.length) issues.push({ kind: 'info', n: v.none.length, t: n(v.none.length, 'card') + ' made no row',
+    why: 'Usually a PH2 work order with no reservation on any stream yet – a real state, not an error.',
+    list: v.none.map(x => '#' + x.id + ' · ' + x.why) });
+  const good = [];
+  if (v.moves) good.push({ kind: 'ok', n: v.moves, t: n(v.moves, 'Activity Report') + ' read and used', why: 'ACE’s issuance document.' });
+  const phases = Object.keys(v.phases || {}).map(k => {
+    const p = v.phases[k];
+    return `<tr><th>${esc(k)}</th><td>${p.cards}</td><td>${p.rows}</td><td>${p.fresh || 0}</td><td>${p.changed || 0}</td>` +
+           `<td>${p.touched || 0}</td><td>${p.same || 0}</td><td>${p.none || 0}</td></tr>`;
+  }).join('');
+  const numbers = `<div class="sv-numw"><table class="sv-nums"><thead><tr><th></th><th>cards</th><th>rows</th><th>new</th><th>changed</th><th>re-synced</th><th>matched</th><th>no row</th></tr></thead>` +
+    `<tbody>${phases}<tr class="sv-tot"><th>All</th><td>${v.cards}</td><td>${v.rowsAll}</td><td>${v.fresh}</td><td>${v.changed}</td><td>${v.touched}</td><td>${v.same}</td><td>${v.none.length}</td></tr></tbody></table></div>`;
+  const chips = list => `<div class="sv-files">${list.map(f => `<span>${esc(f)}</span>`).join('')}</div>`;
+  const ICON = { ok: '<path d="M5 12.5l4.2 4.2L19 7"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/>',
+                 bad: '<path d="M7 7l10 10M17 7L7 17"/>', info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.3"/>',
+                 list: '<path d="M5 7h14M5 12h14M5 17h9"/>', grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>' };
+  const ic = k => `<span class="sv-ic k-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span>`;
+  const row = (x, body) => `<details class="sv-row k-${x.kind}"><summary>${ic(x.kind)}<span class="sv-tx"><b>${esc(x.t)}</b>` +
+    `<span>${esc(x.why)}</span></span><span class="sv-chev" aria-hidden="true">›</span></summary>${body || ''}</details>`;
+  const issueRows = issues.map(x => row(x, chips(x.list))).join('') + good.map(x => row(x, '')).join('');
+  const landBars = (() => { const max = Math.max(1, ...land.map(x => x.c));
+    return land.map(x => `<li class="sv-c-${LAND_C[x.k] || 'oth'}"><span>${esc(stLabel(x.k))}</span>` +
+      `<i style="--w:${Math.max(3, x.c / max * 100)}%"></i><b>${x.c}</b></li>`).join(''); })();
+  const changes = v.lines.length ? `<div class="sv-chg">${v.lines.join('')}</div>` : '';
+  const head = v.moved
+    ? `<div class="sv-big"><b>${v.moved}</b><span>${v.moved === 1 ? 'ticket' : 'tickets'} moved</span></div>`
+    : `<div class="sv-big sv-quiet"><b>0</b><span>tickets moved</span></div>`;
+  const sub = [v.ready ? `<b>${v.ready}</b> can be collected` : '', `<b>${v.rows}</b> ${v.rows === 1 ? 'row' : 'rows'} to write`,
+               v.touched ? `${v.touched} re-synced unchanged` : ''].filter(Boolean).join(' · ');
+  const stats = `<div class="sv-stats"><div><b>${v.moved}</b><span>moved</span></div><div class="k-ready"><b>${v.ready}</b><span>can collect</span></div>` +
+    `<div><b>${v.rows}</b><span>rows to write</span></div></div>`;
+  const fold = (t, k, body, open) => `<details class="sv-fold"${open ? ' open' : ''}><summary>${ic(k)}<b>${t}</b><span class="sv-chev" aria-hidden="true">›</span></summary>${body}</details>`;
+  const tail = (changes ? fold('Changes · ' + v.lines.length, 'list', changes) : '') + fold('The numbers, by source', 'grid', numbers);
+  /* The number in a green band, three tiles under it, a bar per state the
+     tickets landed in, then one line per kind of problem; the change list
+     and the per-source numbers folded at the end. */
+  return `<div class="sv">` +
+    `<div class="sv-band">${head}<p class="sv-sub">${sub}</p></div>` + `<div class="sv-lift">${stats}</div>` +
+    (land.length ? `<ul class="sv-bars">${landBars}</ul>` : '') +
+    (issueRows ? `<div class="sv-rows">${issueRows}</div>` : '') + tail + `</div>`;
+}
 $('syncClose').onclick = () => { $('syncDlg').classList.remove('on'); PENDING = null; PENDING_MOVED = 0; };
 
 async function receive(data){
@@ -2972,7 +3114,7 @@ async function receive(data){
      row with no `old` cannot satisfy it - so the changed-detection rule is
      not wrong for the new sources. It was the reporting that was wrong. */
   const acc = { cards: raws.length, rows: 0, fresh: 0, changed: 0, same: 0,
-                none: [], byPhase: {} };
+                none: [], byPhase: {}, land: {} };
   raws.forEach(raw => {
     const files = raw.files || [];
     const fresh = parsed[raw.id] || [];
@@ -3012,6 +3154,8 @@ async function receive(data){
       if (old && !moved){ acc.touched++; p.touched = (p.touched || 0) + 1; }
       else if (old){ acc.changed++; p.changed++; } else { acc.fresh++; p.fresh++; }
       const was = old ? W.state(old, mk(old)) : null, now = W.state(rec, mk(rec));
+      /* where the tickets that moved LANDED, for the summary's first lines */
+      if (moved) acc.land[now] = (acc.land[now] || 0) + 1;
       /* WHAT IT WAS, written onto the row as it goes out.
          synced_at says the row was written; it does not say what moved - a
          corrected title or a new document path writes a fresh stamp too - so
@@ -3033,27 +3177,15 @@ async function receive(data){
       lines.push(`<span${moved || !old ? '' : ' class="quiet"'}>${who} ${esc(rec.site || '')} · ${what}</span>`);
     });
   });
-  /* Printed whether or not anything changed: the reason this exists is that
-     the shape of a sync was being inferred from one subtraction. */
-  const tally = () => {
-    const per = Object.keys(acc.byPhase).map(k => {
-      const p = acc.byPhase[k];
-      return `${esc(k)} ${p.cards} card${p.cards === 1 ? '' : 's'} → ${p.rows} row${p.rows === 1 ? '' : 's'}` +
-             (p.touched ? ` · ${p.touched} re-synced` : '') +
-             (p.none ? ` (${p.none} produced none)` : '');
-    }).join(' · ');
-    return `<div class="tally"><b>${acc.cards} cards → ${acc.rows} rows</b> · ` +
-      `${acc.fresh} new · ${acc.changed} changed` +
-      /* kept separate from "changed", and said in words: these rows WERE
-         written, so the sync did work - they simply did not move. */
-      (acc.touched ? ` · ${acc.touched} re-synced (WorkHub’s timestamp only)` : '') +
-      ` · ${acc.same} already matched` +
-      (acc.none.length ? ` · ${acc.none.length} card${acc.none.length === 1 ? '' : 's'} produced no row` : '') +
-      `<span>${per}</span>` +
-      (acc.none.length ? `<span>No row: ${acc.none.slice(0, 12).map(n => '#' + n.id + ' ' + esc(n.why)).join(' · ')}` +
-        (acc.none.length > 12 ? ` · and ${acc.none.length - 12} more` : '') + `</span>` : '') +
-      `</div>`;
-  };
+  /* Everything the summary shows, gathered once. The per-source arithmetic is
+     still printed whether or not anything changed - the reason it exists is
+     that the shape of a sync was being inferred from one subtraction - it is
+     simply folded now rather than inline. */
+  const info = extra => Object.assign({
+    moved: acc.fresh + acc.changed, ready: 0, touched: acc.touched || 0, rows: out.length, rowsAll: acc.rows,
+    cards: acc.cards, fresh: acc.fresh, changed: acc.changed, same: acc.same, land: acc.land,
+    phases: acc.byPhase, none: acc.none, lines: lines,
+    unreadable: unreadable, refused: refused, failed: failed, moves: moves.length }, extra || {});
   /* Two different nothings, and they used to print the same sentence.
      Nothing CAME BACK is not nothing CHANGED: with "Tickets since" set to
      today, WorkHub lists only tickets raised today, so a sync can fetch zero
@@ -3071,7 +3203,7 @@ async function receive(data){
   }
   if (!out.length){
     await window.DB.wh24NoteCheck({ tickets: raws.length, changed: 0, by: ME || null }).catch(() => {});
-    dlg(`All ${acc.rows} rows from ${acc.cards} cards already match WorkHub24. Nothing to publish.` + pdfNote() + tally());
+    dlg(`All ${acc.rows} rows from ${acc.cards} cards already match WorkHub24. Nothing to publish.` + syncView(info()));
     await refreshChecked();
     return;
   }
@@ -3079,20 +3211,11 @@ async function receive(data){
   PENDING_MOVED = acc.fresh + acc.changed;
   PRODUCED = produced;
   const ready = out.filter(r => W.state(r, mk(r)) === 'ready').length;
-  /* LEADS WITH WHAT MOVED, not with how many rows get written. "689 rows to
-     publish" is a fact about the database; "2 tickets moved" is the fact
-     being asked for. The write count stays, as the smaller half of the
-     sentence, because it is still how you tell a sync that did work from
-     one that did not. */
-  const moved = acc.fresh + acc.changed;
-  const head = moved
-    ? `<b>${moved}</b> ticket${moved === 1 ? '' : 's'} moved${ready ? ` – <b>${ready}</b> can be collected` : ''}` +
-      (acc.touched ? `, and ${acc.touched} re-synced unchanged` : '') +
-      ` · ${out.length} row${out.length === 1 ? '' : 's'} to write.`
-    : `<b>Nothing moved.</b> ${out.length} row${out.length === 1 ? '' : 's'} will be rewritten ` +
-      `because WorkHub’s own timestamp advanced on them.`;
-  dlg(head + pdfNote() + tally(),
-      { changes: lines.join(''), go: true });
+  /* LEADS WITH WHAT MOVED, not with how many rows get written: "689 rows to
+     publish" is a fact about the database, "2 tickets moved" is the fact
+     being asked for. The write count stays beside it, because it is still
+     how you tell a sync that did work from one that did not. */
+  dlg(syncView(info({ ready: ready })), { go: true });
 }
 $('syncGo').onclick = async () => {
   if (!PENDING || BUSY) return;
