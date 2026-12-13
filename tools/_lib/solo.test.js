@@ -1,25 +1,27 @@
-/* solo.test.js - Solo plays a demo. It must say so, and it must keep
+/* solo.test.js - Solo plays the parts you bring. It must play THOSE,
+   it must not claim a download it cannot make, and it must keep
    saying no.
 
      node tools/_lib/solo.test.js
 
-   TWO THINGS ABOUT THIS TOOL ARE EASY TO BREAK BY ACCIDENT, and one of
-   them already was.
+   THREE THINGS ABOUT THIS TOOL ARE EASY TO BREAK BY ACCIDENT, and two
+   of them already were.
 
-   1. NOTHING IN THE PAGE READS THE SONG YOU BRING. There is no
-      decodeAudioData, no FileReader, no upload, no fetch of the file.
-      SONG carries a name and a size; the mixer plays a synthesised
-      loop built from oscillators. That is correct while the splitting
-      server is not live - but it means the audio under your title is
-      never yours, and the deck used to print YOUR song name above the
-      DEMO's 96 BPM, A minor and 0:40 with the only correction a dim
-      footnote below the fold. It was read, reasonably, as "my song
-      came back split". So the labelling is asserted here by running
-      the real code and reading what it sets, not by looking at it.
+   1. THE PART THAT PLAYS MUST BE THE FILE THAT WAS LOADED. This
+      section used to assert the exact opposite - that nothing in the
+      page could read a file at all - because for a long time nothing
+      could: SONG carried a name and a size, and the mixer played a
+      synthesised loop under whatever you dropped. It said that when
+      the real thing landed this section should fail loudly rather
+      than be quietly deleted. It did, on 13 Dec 2026, when Solo
+      stopped pretending to split and became a stem player. These are
+      its replacements, and they run the real playStems with stub
+      nodes so that what is checked is which buffer reaches which
+      lane, not what the source code looks like.
 
-      WHEN THE SERVER LANDS this file should fail, loudly, in the first
-      section - that is the point of it. Replace those assertions then;
-      do not delete them to make room.
+      THE HALF THAT HAS NOT CHANGED is that nothing is uploaded. A
+      file is decoded in the page and never sent anywhere, and the
+      assertions below still say so.
 
    2. THE YOUTUBE AND SPOTIFY REFUSALS STAY. They have been asked about
       and the answer is no: YouTube does not permit its audio to be
@@ -42,8 +44,15 @@ const page = fs.readFileSync(SOLO, 'utf8').replace(/\r/g, '');
    order to say that there are none, and the first section below looks
    for exactly those words. Run against the raw page it passed its own
    documentation and failed. */
-const code = page.replace(/\/\*[\s\S]*?\*\//g, ' ')
-                 .replace(/<!--[\s\S]*?-->/g, ' ');
+/* JS COMMENTS ARE STRIPPED ONLY INSIDE <script>, which is the second
+   half of the same lesson. Run over the whole file this opened a
+   comment inside accept="audio/*,video/*" - that attribute contains
+   the characters that start one - and closed it again at the first
+   comment-end further down, swallowing everything in between. The upload guards below were
+   reading a string with a hole in it and passing on the hole. */
+const code = page.replace(/<!--[\s\S]*?-->/g, ' ')
+                 .replace(/<script[\s\S]*?<\/script>/g,
+                          m => m.replace(/\/\*[\s\S]*?\*\//g, ' '));
 
 let pass = 0, fail = 0;
 const is = (name, got, want) => {
@@ -57,22 +66,112 @@ const grab = (re, what) => {
   return m[0];
 };
 
-console.log('--- the page still cannot read the song you bring ---');
+console.log('--- the page reads the parts you bring ---');
 {
-  /* each of these is how a real audio pipeline would have to start, so
-     any of them appearing means the demo substitution below is no
-     longer the truth and this file is out of date */
   for (const [what, re] of [
-    ['decode the audio', /decodeAudioData/],
-    ['read the file', /FileReader|\.arrayBuffer\(/],
-    ['make a URL for it', /createObjectURL/],
-    ['send it anywhere', /fetch\(|XMLHttpRequest|FormData/]
+    ['decodes the audio', /decodeAudioData/],
+    ['reads the file off disk', /\.arrayBuffer\(/],
+    ['takes more than one at a time', /id="file"[^>]*\bmultiple\b/],
+    ['is as long as its longest part', /LEN=Math\.max\(\.\.\.STEMS\.map\(x=>x\.buffer\.duration\)\)/]
+  ]) is('the page ' + what, re.test(code), true);
+
+  /* THE PART THAT DID NOT CHANGE. Reading a file in the page is not the
+     same as sending it, and the second is still never done. */
+  for (const [what, re] of [
+    ['send it anywhere', /fetch\(|XMLHttpRequest|FormData|sendBeacon|new WebSocket/],
+    ['make a URL for it', /createObjectURL/]
   ]) is('nothing in the page tries to ' + what, re.test(code), false);
 
-  is('SONG only ever carries a name, a size or a link',
+  is('SONG still only ever carries a name, a size or a link',
      [...code.matchAll(/SONG=\{([^}]*)\}/g)].every(m => !/data|buffer|url:|blob/i.test(m[1])), true);
-  is('and the mixer is driven by oscillators, not by a decoded buffer',
+  is('and the demo is still the oscillators, for a mix with no parts',
      /AC\.createOscillator\(\)/.test(code), true);
+}
+
+console.log('\n--- and the part that plays is the file that was loaded ---');
+{
+  /* the real playStems, run with stub nodes: what is asserted is which
+     decoded buffer reaches which lane's gain, which is the one thing
+     that would be wrong if the lanes were ever built from the wrong
+     list or paired by position against a different order */
+  const src = grab(/function playStems\(\)\{[\s\S]*?\n\}/, 'playStems');
+  const call = (pos, SPEED, KEY) => {
+    const AC = { currentTime: 10, createBufferSource() {
+      const o = { buffer: null, playbackRate: { value: 1 },
+                  connect(d) { o.dest = d; },
+                  start(w, off) { o.when = w; o.off = off; o.started = true; } };
+      return o; } };
+    const STEMS = [
+      { id: 'stem0', buffer: { duration: 30, tag: 'vocals.wav' } },
+      { id: 'stem1', buffer: { duration: 30, tag: 'drums.wav' } },
+      { id: 'stem2', buffer: { duration: 2,  tag: 'shaker.wav' } }
+    ];
+    const nodes = { stem0: { g: 'gain0' }, stem1: { g: 'gain1' }, stem2: { g: 'gain2' } };
+    const out = {};
+    new Function('AC', 'STEMS', 'nodes', 'SPEED', 'KEY', 'pos', 'out',
+      'let SRCN=[], t0=0, playing=false;' +
+      'const RATE=()=>SPEED*Math.pow(2,KEY/12);' +
+      'function stopSrc(){ SRCN=[]; }' +
+      src +
+      'playStems(); out.t0=t0; out.playing=playing; out.srcs=SRCN; out.stems=STEMS;'
+    )(AC, STEMS, nodes, SPEED, KEY, pos, out);
+    return out;
+  };
+
+  const r = call(1, 1, 0);
+  is('one source for each part', r.srcs.length, 3);
+  is('and each one carries that part\u2019s own decoded buffer',
+     r.srcs.map(x => x.buffer && x.buffer.tag), ['vocals.wav', 'drums.wav', 'shaker.wav']);
+  is('it is the same object that was decoded, not a copy of the name',
+     r.srcs.every((x, i) => x.buffer === r.stems[i].buffer), true);
+  is('each part is wired to its own lane, so none is heard on another',
+     r.srcs.map(x => x.dest), ['gain0', 'gain1', 'gain2']);
+  is('all three are actually started', r.srcs.every(x => x.started), true);
+  is('each starts at the position the transport is at',
+     r.srcs.map(x => x.off), [1, 1, 1]);
+  is('and the page is playing afterwards', r.playing, true);
+
+  /* a part shorter than the playhead has nothing left to play, and
+     start(when, offsetPastTheEnd) throws in Chrome rather than being
+     ignored, which would take the whole mix down with it */
+  const late = call(4, 1, 0);
+  is('a part that has already ended is not started past its end',
+     late.srcs.map(x => !!x.started), [true, true, false]);
+
+  /* speed and key are one rate on a buffer, and the page says so */
+  is('at normal speed in the written key the rate is 1',
+     call(0, 1, 0).srcs[0].playbackRate.value, 1);
+  is('half speed halves it', call(0, 0.5, 0).srcs[0].playbackRate.value, 0.5);
+  is('and twelve semitones doubles it',
+     +call(0, 1, 12).srcs[0].playbackRate.value.toFixed(6), 2);
+  is('the page admits the two move together rather than implying they do not',
+     /SPEED AND KEY MOVE TOGETHER ON REAL STEMS/.test(page), true);
+}
+
+console.log('\n--- a lane is named, and typed, from its own filename ---');
+{
+  const t = new Function('return ' + grab(/const titleOf=n=>\{[\s\S]*?\n  return t \? t\[0\]\.toUpperCase\(\)\+t\.slice\(1\) : 'Part'; \};/, 'titleOf')
+    .replace(/^const titleOf=/, '').replace(/;$/, ''))();
+  is('vocals.wav becomes Vocals', t('vocals.wav'), 'Vocals');
+  is('lead_vox_v3.wav loses the underscores and the take number',
+     t('lead_vox_v3.wav'), 'Lead vox');
+  is('a file with nothing left in its name still gets a label',
+     t('stems.wav'), 'Part');
+
+  const rolesSrc = grab(/const ROLES=\[[\s\S]*?\n\];/, 'the ROLES table');
+  /* the real rolesOf, not a copy of it written here - a copy passed
+     while the page itself still answered 'other' for gtr_DI_v3.wav */
+  const rofSrc = grab(/const rolesOf=n=>\{[\s\S]*?return \['other'\]; \};/, 'rolesOf');
+  const ro = new Function(rolesSrc + '\n' + rofSrc + '\nreturn rolesOf;')();
+  is('vocals.wav is a vocal', ro('vocals.wav'), ['lead', 'harm']);
+  is('backing_vocals.wav is read as harmony, not as a lead',
+     ro('backing_vocals.wav'), ['harm']);
+  is('drums.wav covers the whole kit, so No drums silences it',
+     ro('drums.wav'), ['kick', 'snare', 'hats', 'toms']);
+  is('gtr_DI_v3.wav is a guitar, so Practise guitar can remove it',
+     ro('gtr_DI_v3.wav'), ['guitar']);
+  is('a name nothing recognises is other, which no instrument mix touches',
+     ro('track_07.wav'), ['other']);
 }
 
 console.log('\n--- so the deck has to say whose audio it is ---');

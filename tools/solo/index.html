@@ -251,16 +251,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div class="glass hero">
       <span class="eyebrow">Music · Emortia studio</span>
       <h1>Solo</h1>
-      <p class="lead">Bring a song in and Solo pulls it apart - lead vocal, harmonies, kick, snare, hats, bass, piano, guitar, strings. Turn any part up, down or off, solo it to learn it, and download any of them.</p>
+      <p class="lead">Bring your parts in – one file each – and Solo becomes the desk for them. Turn any part up, down or off, solo it to learn it, loop a section, and save the mix or any single part. You wrote the song, so the stems already exist; Solo plays them, it does not guess at them.</p>
       <div class="stems" id="heroStems"></div>
-      <p class="foot">Audio or video files work - the sound is taken out of a video for you. Links work for files you can download: a direct link, Google Drive, Dropbox, OneDrive or a SoundCloud track with downloads on.</p>
+      <p class="foot">Everything happens in this page. Your files are read in the browser and never sent anywhere – there is no upload, and no server sees them.</p>
     </div>
     <div class="glass in">
       <label class="drop" id="drop">
-        <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.mp4,.mov,.mkv,.webm" hidden>
+        <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.mp4,.mov,.mkv,.webm" multiple hidden>
         <span class="big"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
-        <h3>Drop a song or a video here</h3>
-        <p>or click to choose a file · up to 15 minutes</p>
+        <h3>Drop your stems here – one file for each part</h3>
+        <p>or click to choose · several at once · one file on its own is read as a mix</p>
         <div class="fmts"><span>MP3</span><span>WAV</span><span>FLAC</span><span>M4A</span><span>OGG</span><span class="v">MP4</span><span class="v">MOV</span><span class="v">MKV</span><span class="v">WEBM</span></div>
       </label>
       <div class="or">OR PASTE A LINK</div>
@@ -365,13 +365,128 @@ $('#heroStems').innerHTML=LANES[10].flatMap(g=>g[2]).map(l=>`<span><i style="bac
 const drop=$('#drop'), file=$('#file');
 ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));
-drop.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) pickFile(f); });
-file.addEventListener('change',()=>{ if(file.files[0]) pickFile(file.files[0]); });
-function pickFile(f){
-  const vid=/^video\//.test(f.type)||/\.(mp4|mov|mkv|webm)$/i.test(f.name);
-  SONG={title:f.name.replace(/\.[^.]+$/,''),sub:(vid?'from a video · the sound is taken out first · ':'')+(f.size/1048576).toFixed(1)+' MB',kind:vid?'video':'audio'};
-  $('#picked').innerHTML=`<b style="color:#fff">${esc(f.name)}</b> · ${vid?'video - the sound is taken out first':'audio'} · ${(f.size/1048576).toFixed(1)} MB`;
+drop.addEventListener('drop',ev=>{ pickFiles(ev.dataTransfer.files); });
+file.addEventListener('change',()=>{ pickFiles(file.files); });
+/* ============ REAL STEMS ============
+
+   SOLO IS A STEM PLAYER, NOT A SPLITTER. He writes the music, so the
+   parts already exist in his DAW - separating a finished mix again
+   would be guessing at tracks he has exactly. So: several files in,
+   one lane each, named from the filename, decoded with
+   decodeAudioData and played through the mixer below.
+
+   decodeAudioData reads an ArrayBuffer that never leaves the page.
+   There is still no upload, no fetch of the file and no server.
+
+   ONE FILE ON ITS OWN IS A MIX, NOT A PART, so it keeps the older
+   path and the band that says the audio under it is the demo's. */
+let FILES=[], STEMS=null, SRCN=[];
+const PAL=['#ff6f91','#ff8a4c','#5ad1a4','#6fb6ff','#9d8bff','#c98bff','#ffd75e','#e0a96d','#ffa3c0','#7ee0c8'];
+
+/* A lane is named from its file, and the quick mixes have to know what
+   that lane IS: "Practise guitar - no guitar" cannot leave the guitar
+   playing because the file was called gtr_DI_v3.wav. Each name maps to
+   the same role words the demo uses, so one preset table serves both.
+   Harmonies are tested before vocals, or backing_vocals.wav reads as a
+   lead. A name that matches nothing is 'other', which every preset
+   that names an instrument leaves alone. */
+const ROLES=[
+  [/harmon|backing|\bbvs?\b|choir/i,['harm']],
+  [/vocal|\bvox\b|\bvoc\b|\bsing|\blead\b/i,['lead','harm']],
+  [/\bkick|\bbd\b/i,['kick']],
+  [/snare|\bsd\b|clap/i,['snare']],
+  [/hihat|\bhats?\b|\bhh\b|cymbal|ride|crash/i,['hats']],
+  [/\btoms?\b/i,['toms']],
+  [/drum|\bperc|\bkit\b/i,['kick','snare','hats','toms']],
+  [/bass|\bsub\b|\b808\b/i,['bass']],
+  [/piano|\bkeys?\b|rhodes|organ|wurli/i,['piano']],
+  [/guitar|\bgtr\b|acoustic|electric/i,['guitar']],
+  [/string|\bpads?\b|synth|orch/i,['strings']],
+  [/other|\bmisc\b|\brest\b/i,['other']]
+];
+/* MATCHED AGAINST A NAME WITH ITS PUNCTUATION OPENED OUT, because \b
+   does not fire against an underscore: gtr_DI_v3.wav never matched
+   \bgtr\b and came back as 'other', so Practise guitar would have left
+   the guitar playing - the exact thing the table is here to stop. */
+const rolesOf=n=>{ const t=' '+String(n).replace(/[_\-.]+/g,' ')+' ';
+  for(const [re,r] of ROLES) if(re.test(t)) return r; return ['other']; };
+const ICON={lead:'mic',harm:'mics',kick:'kick',snare:'snare',hats:'hat',toms:'tom',
+            bass:'bass',piano:'piano',guitar:'guitar',strings:'strings',other:'other'};
+const iconOf=r=>r.length>1&&r[0]==='kick'?'drums':(ICON[r[0]]||'other');
+const titleOf=n=>{ const t=n.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ')
+    .replace(/\b(stems?|tracks?|final|export|bounce|v\d+)\b/ig,'').replace(/\s+/g,' ').trim();
+  return t ? t[0].toUpperCase()+t.slice(1) : 'Part'; };
+
+function pickFiles(list){
+  const fsx=[...list].filter(f=>f.size>0);
+  if(!fsx.length) return;
+  FILES=fsx; STEMS=null;
+  const many=fsx.length>1;
+  $('#mode').style.display=many?'none':'';
+  $('#split').innerHTML='<svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>'
+    +(many?'Open the mixer':'Split the song');
   $('#split').disabled=false;
+  if(many){
+    const mb=(fsx.reduce((a,f)=>a+f.size,0)/1048576).toFixed(1);
+    SONG={title:'Your stems',sub:fsx.length+' parts',kind:'stems'};
+    $('#picked').innerHTML='<b style="color:#fff">'+fsx.length+' parts</b> · '
+      +fsx.map(f=>esc(titleOf(f.name))).join(' · ')+' · '+mb+' MB';
+  } else {
+    const f=fsx[0], vid=/^video\//.test(f.type)||/\.(mp4|mov|mkv|webm)$/i.test(f.name);
+    SONG={title:f.name.replace(/\.[^.]+$/,''),sub:(vid?'from a video · the sound is taken out first · ':'')+(f.size/1048576).toFixed(1)+' MB',kind:vid?'video':'audio'};
+    $('#picked').innerHTML='<b style="color:#fff">'+esc(f.name)+'</b> · '
+      +(vid?'video - the sound is taken out first':'one file, so this is a mix and not a part')
+      +' · '+(f.size/1048576).toFixed(1)+' MB';
+  }
+}
+
+/* One lane per file, read in order so the progress list is honest
+   about which file it is on. A file the browser cannot decode stops
+   the run and is named - it is not skipped, and it is never quietly
+   replaced by a demo lane. */
+async function loadStems(){
+  ensureAudio();
+  $('#s1').style.display='none'; const s2=$('#s2'); s2.style.display='block';
+  s2.classList.remove('fadein'); void s2.offsetWidth; s2.classList.add('fadein');
+  $('#s2t').textContent='Reading your '+FILES.length+' parts';
+  $('#psteps').innerHTML=FILES.map((f,i)=>'<span style="color:'+PAL[i%PAL.length]+'"><i></i><em style="font-style:normal;color:#fff">'+esc(titleOf(f.name))+'</em></span>').join('');
+  const sp=$$('#psteps span'), out=[];
+  for(let i=0;i<FILES.length;i++){
+    const f=FILES[i];
+    sp[i].classList.add('on');
+    $('#s2s').textContent='Reading '+f.name+'…';
+    $('#pbar').style.width=Math.round((i+1)/FILES.length*100)+'%';
+    try{
+      const buf=await AC.decodeAudioData(await f.arrayBuffer());
+      out.push({id:'stem'+i,name:titleOf(f.name),file:f.name,roles:rolesOf(f.name),
+                buffer:buf,c:PAL[i%PAL.length]});
+      sp[i].classList.replace('on','done');
+    }catch(err){
+      $('#s2t').textContent='That part could not be read';
+      $('#s2s').textContent=f.name+' is not audio this browser can decode. WAV, MP3, FLAC, M4A and OGG all work.';
+      $('#pbar').style.width='100%';
+      $('#psteps').insertAdjacentHTML('afterend',
+        '<button class="btn" id="stemBack" style="margin-top:18px">Back</button>');
+      $('#stemBack').onclick=()=>{ $('#s2').style.display='none'; $('#s1').style.display=''; };
+      return;
+    }
+  }
+  STEMS=out;
+  LEN=Math.max(...STEMS.map(x=>x.buffer.duration));
+  STEMS.forEach(S=>makeNodes(S.id));
+  openMixer();
+}
+
+/* peaks for the waveform, read off the buffer rather than guessed */
+function peaksOf(buf,n){
+  const ch=buf.getChannelData(0), step=Math.max(1,Math.floor(ch.length/n));
+  const out=new Float32Array(n), hop=Math.max(1,Math.floor(step/256));
+  let mx=0;
+  for(let i=0;i<n;i++){ let m=0; const a=i*step, b=Math.min(ch.length,a+step);
+    for(let j=a;j<b;j+=hop){ const v=Math.abs(ch[j]); if(v>m) m=v; }
+    out[i]=m; if(m>mx) mx=m; }
+  if(mx>0) for(let i=0;i<n;i++) out[i]/=mx;
+  return out;
 }
 const SITES=[
   /* THESE TWO REFUSALS ARE DELIBERATE AND THEY STAY. They are not a
@@ -401,7 +516,7 @@ $('#fetch').onclick=()=>{ const u=$('#url').value.trim(), i=urlInfo(u);
   SONG={title:name,sub:'from '+i[1].toLowerCase()+' · '+u.replace(/^https?:\/\//,'').slice(0,40),kind:'link'};
   $('#picked').innerHTML=`<b style="color:#fff">${esc(name)}</b> · from ${i[1].toLowerCase()}`; $('#split').disabled=false; toast('Link ready - press Split the song'); };
 $('#demo').onclick=()=>{ SONG={title:'Wassa Kaale',sub:'Emortia · demo song · 96 BPM · A minor',kind:'demo'}; startSplit(); };
-$('#split').onclick=startSplit;
+$('#split').onclick=()=>{ if(FILES.length>1) loadStems(); else startSplit(); };
 $$('#mode input').forEach(r=>r.onchange=()=>MODE=+r.value);
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -423,15 +538,23 @@ function startSplit(){
 
 /* ============ the demo song, played live ============ */
 let AC=null, master, nodes={}, SPEED=1, KEY=0, playing=false, t0=0, pos=0, LOOP=false;
-const BPM=96, BEAT=60/BPM, BAR=BEAT*4, BARS=16, LEN=BAR*BARS;
+const BPM=96, BEAT=60/BPM, BAR=BEAT*4, BARS=16, DEMOLEN=BAR*BARS;
+/* the demo is always 16 bars; a set of stems is as long as its
+   longest part, so this follows whatever is loaded */
+let LEN=DEMOLEN;
 const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
 const MEL=[[64,2],[67,1],[69,1],[67,2],[64,2],[65,2],[64,1],[62,1],[60,4],[60,2],[62,1],[64,1],[67,3],[64,1],[62,4]]; // a phrase in beats
 const SECTIONS=[[0,'INTRO'],[4,'VERSE'],[8,'CHORUS'],[12,'OUTRO']];
 function ensureAudio(){
   if(AC) return; AC=new (window.AudioContext||window.webkitAudioContext)();
   master=AC.createGain(); master.gain.value=1; master.connect(AC.destination);
-  SRC.forEach(s=>{ const g=AC.createGain(), p=AC.createStereoPanner(), a=AC.createAnalyser(); a.fftSize=256; g.connect(p); p.connect(a); a.connect(master); nodes[s]={g,p,a,v:1}; });
+  SRC.forEach(makeNodes);
   NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+}
+function makeNodes(id){
+  if(nodes[id]) return;
+  const g=AC.createGain(), p=AC.createStereoPanner(), a=AC.createAnalyser();
+  a.fftSize=256; g.connect(p); p.connect(a); a.connect(master); nodes[id]={g,p,a,v:1};
 }
 let NOISE, nextBeat=0, beatN=0, timer=null;
 const f=m=>440*Math.pow(2,(m-69+KEY)/12);
@@ -468,14 +591,56 @@ function schedBeat(n,t){
 }
 function scheduler(){ while(nextBeat<AC.currentTime+0.15){ schedBeat(beatN,nextBeat); beatN++; nextBeat+=BEAT/SPEED;
   if(LOOP&&beatN%(BARS*4)===48){ beatN=32; } if(beatN>=BARS*4) beatN=0; } }
-function play(){ ensureAudio(); AC.resume(); beatN=Math.floor(pos/BEAT); nextBeat=AC.currentTime+0.05; t0=AC.currentTime+0.05-pos/SPEED; playing=true; timer=setInterval(scheduler,25); scheduler(); $('#pi').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'; }
-function pause(){ playing=false; clearInterval(timer); pos=curPos(); master.gain.setTargetAtTime(0,AC.currentTime,0.02); setTimeout(()=>{ if(!playing&&master) master.gain.setTargetAtTime(+$('#mvol').value/100,AC.currentTime,0.01); },120); $('#pi').innerHTML='<path d="M8 5v14l11-7z"/>'; }
-function curPos(){ if(!playing) return pos; let p=(AC.currentTime-t0)*SPEED; if(LOOP){ if(p>=12*BAR) { const lp=8*BAR+((p-8*BAR)%(4*BAR)); return lp; } } return ((p%LEN)+LEN)%LEN; }
-function seek(p){ const was=playing; if(was) { clearInterval(timer); playing=false; } pos=Math.max(0,Math.min(LEN-0.01,p)); if(was) play(); }
+/* SPEED AND KEY MOVE TOGETHER ON REAL STEMS, and the page says so
+   rather than pretending otherwise. A buffer source has one rate:
+   slowing a recording lowers its pitch and raising its key speeds it
+   up, the way a tape does. Holding one still while the other moves
+   needs a pitch-shifter, which this page does not have. The demo is
+   synthesised note by note, so there the two stay independent. */
+const RATE=()=>SPEED*Math.pow(2,KEY/12);
+function stopSrc(){ SRCN.forEach(x=>{ try{ x.stop(); }catch(e){} }); SRCN=[]; }
+function playStems(){
+  stopSrc(); const r=RATE(), when=AC.currentTime+0.03; t0=when-pos/r;
+  STEMS.forEach(S=>{ const x=AC.createBufferSource(); x.buffer=S.buffer;
+    x.playbackRate.value=r; x.connect(nodes[S.id].g);
+    if(pos<S.buffer.duration) x.start(when,pos);
+    SRCN.push(x); });
+  playing=true;
+}
+function play(){ ensureAudio(); AC.resume();
+  if(STEMS){ playStems(); $('#pi').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'; return; }
+  beatN=Math.floor(pos/BEAT); nextBeat=AC.currentTime+0.05; t0=AC.currentTime+0.05-pos/SPEED; playing=true; timer=setInterval(scheduler,25); scheduler(); $('#pi').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'; }
+function pause(){
+  if(STEMS){ pos=curPos(); playing=false; stopSrc(); $('#pi').innerHTML='<path d="M8 5v14l11-7z"/>'; return; }
+  playing=false; clearInterval(timer); pos=curPos(); master.gain.setTargetAtTime(0,AC.currentTime,0.02); setTimeout(()=>{ if(!playing&&master) master.gain.setTargetAtTime(+$('#mvol').value/100,AC.currentTime,0.01); },120); $('#pi').innerHTML='<path d="M8 5v14l11-7z"/>'; }
+function curPos(){ if(!playing) return pos;
+  if(STEMS) return Math.max(0,Math.min(LEN,(AC.currentTime-t0)*RATE()));
+  let p=(AC.currentTime-t0)*SPEED; if(LOOP){ if(p>=12*BAR) { const lp=8*BAR+((p-8*BAR)%(4*BAR)); return lp; } } return ((p%LEN)+LEN)%LEN; }
+function seek(p){ const was=playing;
+  if(STEMS){ if(was){ stopSrc(); playing=false; } pos=Math.max(0,Math.min(LEN-0.01,p)); if(was) play(); return; }
+  if(was) { clearInterval(timer); playing=false; } pos=Math.max(0,Math.min(LEN-0.01,p)); if(was) play(); }
 
 /* ============ step 3: the mixer ============ */
+/* Nothing here is hedged, because every number is read off a buffer
+   that was actually decoded: the length, the channel count and the
+   sample rate are the files'. The demo band and the demo footnote
+   are both hidden - they describe audio that is not playing. */
+function deckStems(){
+  const b=STEMS[0].buffer, mm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  $('#mEye').textContent=STEMS.length+' parts \u2013 your files, played here';
+  $('#mTitle').textContent=SONG.title;
+  $('#mSub').textContent=STEMS.map(x=>x.name).join(' \u00b7 ');
+  $('#mTags').innerHTML=[mm(LEN),
+      b.numberOfChannels>1?'STEREO':'MONO',
+      (Math.round(b.sampleRate/100)/10)+' KHZ',
+      STEMS.length+' PARTS']
+    .map(t=>'<span>'+t+'</span>').join('');
+  $('#demoBar').style.display='none';
+  $('#demoNote').style.display='none';
+}
 function openMixer(){
   $('#s2').style.display='none'; $('#s3').style.display='block';
+  if(STEMS) deckStems(); else {
   const n=LANES[MODE].flatMap(g=>g[2]).length;
   /* WHAT YOU ARE HEARING IS THE DEMO, AND IT HAS TO SAY SO.
 
@@ -508,13 +673,23 @@ function openMixer(){
     + 'nothing was uploaded and this file was never read. Everything below is the demo song, played live in your browser, '
     + 'so you can see exactly what the parts will look like when it is.</span>';
   $('#demoNote').style.display='';
+  }
   buildMix(); buildPresets(); drawOverview(); seek(0); play();
 }
 function buildMix(){
   lanes=[]; let h='';
-  LANES[MODE].forEach(([gName,gSub,ls])=>{
-    if(LANES[MODE].length>1) h+=`<div class="grp"><b>${gName}</b><small>${gSub}</small><span class="sp"></span></div>`;
-    ls.forEach(([ids,name,sub,ic,c],i)=>{ const k=lanes.length; lanes.push({ids:ids.split('+'),vol:100,mute:false,solo:false,pan:0,c});
+  /* the demo's groups, or one group holding one lane per file. A lane
+     carries its roles as well as its ids, because the quick mixes ask
+     what a lane is and a file called gtr_DI_v3.wav cannot answer. */
+  const GROUPS = STEMS
+    ? [['Your parts','one lane for each file you brought',
+        STEMS.map(S=>[S.id,S.name,S.file,iconOf(S.roles),S.c,S.roles,S.buffer])]]
+    : LANES[MODE];
+  GROUPS.forEach(([gName,gSub,ls])=>{
+    if(GROUPS.length>1||STEMS) h+=`<div class="grp"><b>${gName}</b><small>${gSub}</small><span class="sp"></span></div>`;
+    ls.forEach(([ids,name,sub,ic,c,roles,buffer],i)=>{ const k=lanes.length;
+      lanes.push({ids:ids.split('+'),roles:roles||ids.split('+'),vol:100,mute:false,solo:false,pan:0,c,
+                  peaks:buffer?peaksOf(buffer,240):null});
       h+=`<div class="lane" data-k="${k}" style="--c:${c}"><div class="who"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg></span><span style="min-width:0"><b>${name}</b><small>${sub}</small></span></div>
         <div class="lw"><canvas></canvas><div class="ph"></div></div>
         <div class="ctl"><button class="ms m" title="Mute">M</button><button class="ms s" title="Solo - hear only this">S</button>
@@ -543,8 +718,13 @@ function apply(){
     const el=$$('.lane')[k]; el.classList.toggle('off',!on); el.classList.toggle('solo',L.solo); });
 }
 function buildPresets(){ $('#presets').innerHTML='<span class="lbl">QUICK MIXES</span>'+PRESETS.map(p=>`<button class="pre${p[0]==='full'?' on':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
+  /* a quick mix that would silence everything loaded is not offered,
+     because pressing it would look like a broken player */
+  $$('.pre').forEach(b=>{ const Pq=PRESETS.find(p=>p[0]===b.dataset.p);
+    if(!lanes.some(L=>L.roles.some(s=>Pq[2](s)))){
+      b.disabled=true; b.title='Nothing you loaded matches this mix'; } });
   $$('.pre').forEach(b=>b.onclick=()=>{ const P=PRESETS.find(p=>p[0]===b.dataset.p);
-    lanes.forEach((L,k)=>{ const keep=L.ids.some(s=>P[2](s)); L.mute=!keep; L.solo=false;
+    lanes.forEach((L,k)=>{ const keep=L.roles.some(s=>P[2](s)); L.mute=!keep; L.solo=false;
       const el=$$('.lane')[k]; el.querySelector('.m').classList.toggle('on',L.mute); el.querySelector('.s').classList.remove('on'); });
     $$('.pre').forEach(x=>x.classList.toggle('on',x===b)); apply(); toast(b.textContent); }); }
 function clearPreset(){ $$('.pre').forEach(x=>x.classList.remove('on')); }
@@ -567,12 +747,26 @@ function shape(s,x){ // 0..1 position -> loudness
   } return 0;
 }
 function rnd(i){ const x=Math.sin(i*12.9898)*43758.5453; return x-Math.floor(x); }
-function drawBars(cv,fn,color,dense){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; const c=cv.getContext('2d'); c.scale(d,d);
+function drawBars(cv,fn,color,dense,raw){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; const c=cv.getContext('2d'); c.scale(d,d);
   const w=r.width,h=r.height, n=Math.floor(w/(dense?3:4)); const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,color); g.addColorStop(1,color+'88'); c.fillStyle=g;
-  for(let i=0;i<n;i++){ const v=Math.min(1,fn(i/n)*(0.75+0.5*rnd(i))); const bh=Math.max(1.5,v*(h-8)); c.beginPath(); c.roundRect(i*(w/n),(h-bh)/2,Math.max(1.4,w/n-1.4),bh,1.2); c.fill(); } }
-function drawLane(cv,L){ drawBars(cv,x=>L.ids.reduce((a,s)=>Math.max(a,shape(s,x)),0),L.c,false); }
-function drawOverview(){ const cv=$('#wc'); drawBars(cv,x=>Math.min(1,SRC.reduce((a,s)=>a+shape(s,x)*0.38,0)),'#e87a94',true);
-  const W=$('#wave'); W.querySelectorAll('.sec').forEach(e=>e.remove()); SECTIONS.forEach(([b,n])=>{ const s=document.createElement('span'); s.className='sec'; s.style.left=(b/BARS*100)+'%'; s.textContent=n; W.appendChild(s); });
+  for(let i=0;i<n;i++){ const v=Math.min(1,fn(i/n)*(raw?1:(0.75+0.5*rnd(i)))); const bh=Math.max(1.5,v*(h-8)); c.beginPath(); c.roundRect(i*(w/n),(h-bh)/2,Math.max(1.4,w/n-1.4),bh,1.2); c.fill(); } }
+/* a real lane is drawn from its own peaks, with the demo's random
+   jitter switched off - that jitter is there to make a synthesised
+   pattern look recorded, and on a recording it would be a lie */
+function drawLane(cv,L){
+  if(L.peaks){ const p=L.peaks;
+    drawBars(cv,x=>p[Math.min(p.length-1,Math.max(0,Math.floor(x*p.length)))]||0,L.c,false,true);
+    return; }
+  drawBars(cv,x=>L.ids.reduce((a,s)=>Math.max(a,shape(s,x)),0),L.c,false); }
+function drawOverview(){ const cv=$('#wc');
+  if(STEMS){ const ps=lanes.map(L=>L.peaks).filter(Boolean);
+    drawBars(cv,x=>Math.min(1,ps.reduce((a,p)=>a+(p[Math.min(p.length-1,Math.max(0,Math.floor(x*p.length)))]||0)*0.6,0)),'#e87a94',true,true); }
+  else drawBars(cv,x=>Math.min(1,SRC.reduce((a,s)=>a+shape(s,x)*0.38,0)),'#e87a94',true);
+  const W=$('#wave'); W.querySelectorAll('.sec').forEach(e=>e.remove());
+  /* INTRO / VERSE / CHORUS / OUTRO are the demo's own arrangement.
+     Nothing here knows where a chorus is in a file somebody brought,
+     so on real stems the strip is left unlabelled. */
+  if(!STEMS) SECTIONS.forEach(([b,n])=>{ const s=document.createElement('span'); s.className='sec'; s.style.left=(b/BARS*100)+'%'; s.textContent=n; W.appendChild(s); });
   const lr=$('#loopR'); lr.style.left='50%'; lr.style.width='25%'; }
 addEventListener('resize',()=>{ if($('#s3').style.display==='block'){ drawOverview(); $$('.lane').forEach(el=>drawLane(el.querySelector('canvas'),lanes[+el.dataset.k])); } });
 
@@ -581,12 +775,21 @@ $('#play').onclick=()=>playing?pause():play();
 $('#back').onclick=()=>seek(curPos()-5); $('#fwd').onclick=()=>seek(curPos()+5);
 $('#wave').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*LEN); };
 document.addEventListener('click',e=>{ const w=e.target.closest('.lw'); if(!w) return; const r=w.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*LEN); });
-$('#loopB').onclick=e=>{ LOOP=!LOOP; e.currentTarget.classList.toggle('on',LOOP); $('#loopR').style.display=LOOP?'block':'none'; if(LOOP&&(curPos()<8*BAR||curPos()>=12*BAR)) seek(8*BAR); };
+$('#loopB').onclick=e=>{ LOOP=!LOOP; e.currentTarget.classList.toggle('on',LOOP); $('#loopR').style.display=LOOP?'block':'none'; const a=STEMS?LEN*0.5:8*BAR, b2=STEMS?LEN*0.75:12*BAR;
+  if(LOOP&&(curPos()<a||curPos()>=b2)) seek(a); };
 $$('[data-t]').forEach(b=>b.onclick=()=>{ const p=curPos(); SPEED=Math.max(0.5,Math.min(1.5,+(SPEED+(b.dataset.t==='+'?0.05:-0.05)).toFixed(2))); $('#spd').textContent=Math.round(SPEED*100)+'%'; seek(p); });
-$$('[data-k]').forEach(b=>b.onclick=()=>{ KEY=Math.max(-6,Math.min(6,KEY+(b.dataset.k==='+'?1:-1))); $('#key').textContent=(KEY>0?'+':KEY<0?'−':'±')+Math.abs(KEY); });
+$$('[data-k]').forEach(b=>b.onclick=()=>{ const p=curPos();
+  KEY=Math.max(-6,Math.min(6,KEY+(b.dataset.k==='+'?1:-1)));
+  $('#key').textContent=(KEY>0?'+':KEY<0?'−':'±')+Math.abs(KEY);
+  if(STEMS) seek(p); });
 $('#mvol').oninput=e=>{ const v=+e.target.value; e.target.style.setProperty('--p',(v/150*100)+'%'); if(master) master.gain.setTargetAtTime(v/100,AC.currentTime,0.03); };
 $('#mvol').style.setProperty('--p','66.7%');
-$('#newSong').onclick=()=>{ if(playing) pause(); $('#s3').style.display='none'; $('#s1').style.display=''; };
+$('#newSong').onclick=()=>{ if(playing) pause(); stopSrc();
+  STEMS=null; FILES=[]; LEN=DEMOLEN; SPEED=1; KEY=0;
+  $('#spd').textContent='100%'; $('#key').textContent='±0';
+  $('#mode').style.display=''; $('#split').disabled=true;
+  $('#picked').textContent='No song yet - drop your parts, paste a link, or try the demo.';
+  $('#s3').style.display='none'; $('#s1').style.display=''; };
 $('#dlMix').onclick=()=>toast('Downloading this mix as WAV - muted parts left out');
 $('#dlAll').onclick=()=>toast('Downloading all '+lanes.length+' parts as a .zip');
 document.addEventListener('keydown',e=>{ if(e.code==='Space'&&$('#s3').style.display==='block'&&e.target.tagName!=='INPUT'){ e.preventDefault(); playing?pause():play(); } });
@@ -594,6 +797,11 @@ document.addEventListener('keydown',e=>{ if(e.code==='Space'&&$('#s3').style.dis
 /* playhead + meters */
 const buf=new Uint8Array(128);
 (function frame(){ requestAnimationFrame(frame); if(!AC||$('#s3').style.display!=='block') return;
+  /* buffer sources run to their end on their own, so the loop and the
+     stop at the end are made here rather than by the beat scheduler */
+  if(STEMS&&playing){ const q=(AC.currentTime-t0)*RATE();
+    if(LOOP&&q>=LEN*0.75) seek(LEN*0.5);
+    else if(q>=LEN){ pause(); seek(0); } }
   const p=curPos(), x=(p/LEN*100)+'%'; $('#ph').style.left=x; $$('.lw .ph').forEach(e=>e.style.left=x);
   const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); $('#time').textContent=mm(p)+' / '+mm(LEN);
   $$('.lane').forEach((el,k)=>{ const L=lanes[k]; let m=0; L.ids.forEach(s=>{ nodes[s].a.getByteTimeDomainData(buf); for(const v of buf) m=Math.max(m,Math.abs(v-128)/128); }); el.querySelector('.meter i').style.height=Math.min(100,m*160)+'%'; });
