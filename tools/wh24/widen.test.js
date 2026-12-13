@@ -242,6 +242,59 @@ is('a date on one stream does not take the other off',
   is('and neither has a date to count a wait from',
      W.rowsFor(d).map(r => r.done_at), [null, null]);
 
+  /* ---- A CARD RAISED AGAINST SEVERAL RESERVATIONS ----
+
+     The one that was wrong in the live data. A stream's reservation
+     field holds every reservation on it, written out with slashes, and
+     the card has one note per reservation - all on the SAME stream.
+     The old test compared a note's single reservation to that whole
+     string with ===, which never matched, and let a stream hold one
+     note in any case. 66 of 93 PH2 rows are this shape and not one of
+     them held a note. */
+  const three = { ...bare, streams: [
+    { ...bare.streams[0], reservation: '1700011 / 1700012 / 1700013', grn: '' },
+    { ...bare.streams[1], reservation: '1700021', grn: '' }] };
+  const n = (f, r) => ({ file: f, gi: '', rep: '', res: r, date: '2026-03-01', items: [] });
+
+  const m = W.attachDocs(three,
+    [n('1700012.pdf', '1700012'), n('1700021.pdf', '1700021'),
+     n('1700011.pdf', '1700011'), n('1700013.pdf', '1700013')]);
+  is('a stream takes every note its reservations name, in any order',
+     m.streams[0].gins.map(g => g.file).sort(),
+     ['1700011.pdf', '1700012.pdf', '1700013.pdf']);
+  is('and the other stream still gets only its own',
+     m.streams[1].gins.map(g => g.file), ['1700021.pdf']);
+  is('so the stream with three reservations is no longer short of a note',
+     m.streams[0].gins.length > 0, true);
+
+  /* the field is typed by hand, so the other separators have to work */
+  for (const [what, sep] of [['commas', ','], ['semicolons', ';'], ['slashes', '/']]) {
+    const v = W.attachDocs({ ...bare, streams: [
+      { ...bare.streams[0], reservation: ['1700011', '1700012'].join(' ' + sep + ' '), grn: '' },
+      { ...bare.streams[1], reservation: '1700021', grn: '' }] },
+      [n('1700011.pdf', '1700011'), n('1700012.pdf', '1700012')]);
+    is('reservations separated by ' + what + ' are read apart',
+       v.streams[0].gins.length, 2);
+  }
+
+  /* a trailing separator must not leave an empty reservation that a note
+     carrying none would answer to */
+  const t2 = W.attachDocs({ ...bare, streams: [
+    { ...bare.streams[0], reservation: '1700011 / ', grn: '' },
+    { ...bare.streams[1], reservation: '1700021 / ', grn: '' }] },
+    [n('1700011.pdf', '1700011'), n('nameless.pdf', '')]);
+  is('a trailing slash does not invent a reservation that matches nothing',
+     t2.streams[0].gins.map(g => g.file), ['1700011.pdf']);
+
+  /* and one reservation on its own still behaves exactly as it did */
+  const one = W.attachDocs({ ...bare, streams: [
+    { ...bare.streams[0], reservation: '1700011', grn: '' },
+    { ...bare.streams[1], reservation: '1700021', grn: '' }] },
+    [n('1700021.pdf', '1700021'), n('1700011.pdf', '1700011')]);
+  is('a single reservation is unchanged by any of this',
+     one.streams.map(x => x.gins.map(g => g.file)),
+     [['1700011.pdf'], ['1700021.pdf']]);
+
   /* PH1 is untouched by any of this */
   const p = W.attachDocs(ph1, ph1.gins);
   is('a PH1 card just keeps its documents', p.gins.length, 1);

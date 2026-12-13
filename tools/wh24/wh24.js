@@ -565,7 +565,15 @@
      they arrived in:
 
        - a Goods Issue Note carries the reservation it was issued against, so
-         it goes to the stream with that reservation
+         it goes to the stream holding that reservation. A STREAM HOLDS MORE
+         THAN ONE: a card raised against three reservations stores them as
+         "1700011 / 1700012 / 1700013" in one field, and has one note per
+         reservation, all on the same stream. Comparing a note's single
+         reservation to that whole string with === never matched, and the
+         stream was allowed only one note in any case, so those cards came
+         back with none. 66 of 93 PH2 rows carry more than one reservation
+         and not one of them held a note - the rule that reads them was not
+         failing, it was unreachable
        - an Activity Report carries no reservation, so it goes to the stream
          whose Activity / GRN number it matches
        - with exactly one stream and one document left over, that pairing is
@@ -573,6 +581,17 @@
 
      Anything still unplaced is left off rather than put somewhere plausible.
      A stream with no note is not ready, which is the honest answer. */
+  /* A reservation field holds one number, or several written out with
+     slashes - "1700011 / 1700012 / 1700013". Commas and semicolons are
+     taken too, because the field is typed by hand in WorkHub and all
+     three separators appear in it. Blanks are dropped so a trailing
+     slash cannot produce an empty string that matches a note with no
+     reservation on it. */
+  function resList(v) {
+    return s(v).split(/[\/,;]/)
+      .map(function (x) { return s(x); })
+      .filter(function (x) { return !!x; });
+  }
   function attachDocs(raw, docs) {
     var list = (docs || []).slice();
     if (s(raw && raw.phase) !== 'PH2') {
@@ -585,12 +604,16 @@
       c.gins = []; return c;
     });
     var taken = {};
-    /* by reservation */
+    /* by reservation - every reservation the stream holds, and every note
+       that matches one of them, because three reservations means three
+       notes on the one stream */
     streams.forEach(function (st) {
-      if (st.gins.length) return;
+      var want = resList(st.reservation);
+      if (!want.length) return;
       for (var i = 0; i < list.length; i++) {
         if (taken[i]) continue;
-        if (s(list[i].res) && s(list[i].res) === s(st.reservation)) { st.gins.push(list[i]); taken[i] = 1; return; }
+        var r = s(list[i].res);
+        if (r && want.indexOf(r) >= 0) { st.gins.push(list[i]); taken[i] = 1; }
       }
     });
     /* by activity / GRN number */
@@ -599,7 +622,7 @@
       for (var i = 0; i < list.length; i++) {
         if (taken[i]) continue;
         var n = s(list[i].gi) || s(list[i].rep);
-        if (n && s(st.grn).indexOf(n) >= 0) { st.gins.push(list[i]); taken[i] = 1; return; }
+        if (n && s(st.grn).indexOf(n) >= 0) { st.gins.push(list[i]); taken[i] = 1; }
       }
     });
     /* one left, one place for it */
