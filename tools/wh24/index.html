@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="design" data-wl="L1" data-wk="K1" data-wm="M6">
+<html lang="en" data-cat="design" data-wl="L1" data-wk="K1" data-wm="M6" data-wg="G2" data-wx="X1" data-wr="R2" data-wn="N1" data-wh="H1" data-wi="I4" data-wj="J7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -977,6 +977,293 @@ html:not([data-theme="light"]) .wb-top{color:#04150c}
  if(document.readyState==='loading')addEventListener('DOMContentLoaded',st);else st();
 })();
 </script>
+<style id="wh24-legible">
+/* WH24 legibility pass, 13 Dec 2026: G2 deep-capsule buttons with --accent-ink text, X1 clearer small text, R3 ticket-line chips, round search clear, rounded Ready-row hover. */
+/* ===== BUTTONS (dark) - text on the accent fill reads in --accent-ink ===== */
+/* G1 · Accent + dark ink */
+html:not([data-theme="light"])[data-wg]:not(#_):not(#__) :is(.btn.pri,.btn.ok,.sync .btn:not(#howBtn),.mini.go,.mini.go-today,a.bm){color:var(--accent-ink) !important;text-shadow:none !important;
+  border-color:color-mix(in srgb,var(--accent-ink) 30%,transparent) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px -8px rgba(0,0,0,.6) !important}
+html:not([data-theme="light"])[data-wg]:not(#_):not(#__) .seg.src button.on,html:not([data-theme="light"])[data-wg]:not(#_):not(#__) #srcseg button.on{color:var(--accent-ink) !important;text-shadow:none !important}
+html:not([data-theme="light"])[data-wg]:not(#_):not(#__) #srcseg button.on b{background:color-mix(in srgb,var(--accent-ink) 16%,transparent) !important;color:var(--accent-ink) !important}
+html:not([data-theme="light"])[data-wg]:not(#_):not(#__) #srcseg>.wb-bub{border-color:color-mix(in srgb,var(--accent-ink) 30%,transparent) !important}
+/* G2 · Deep capsule: the same fill, cut deeper, with a soft glow */
+html:not([data-theme="light"])[data-wg="G2"]:not(#_):not(#__) :is(.btn.pri,.btn.ok,.sync .btn:not(#howBtn),.mini.go,.mini.go-today,a.bm),
+html:not([data-theme="light"])[data-wg="G2"]:not(#_):not(#__) #srcseg>.wb-bub{border-color:transparent !important;
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -4px 8px color-mix(in srgb,var(--accentD) 75%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent),0 8px 20px -8px var(--glow) !important}
+/* G3 · Soft: row buttons and the source switch go quiet - green ink on the deep green; Sync stays the full accent */
+/* ===== CARD SURFACES (dark) - tiles, panels, tickets, the sync strip and the switches; the page ground is untouched ===== */
+/* more card tones */
+/* ===== X1 · Clear - small text a step bigger, secondary text a step brighter ===== */
+html[data-wx]:not(#_):not(#__) body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+html[data-wx]:not(#_):not(#__){--wsoft:color-mix(in srgb,var(--muted) 55%,var(--text))}
+html[data-wx]:not(#_):not(#__) :is(.who .l2,.who .l3,.l2 b.res,.rdy .meta,.rdy .age,.days span,.cardtitle i,.got .src,.pkey button,.pick td.m,.pick .d div,.pick .q small,.sync .when,.docs .note,.got .hint,.tk .hint){color:var(--wsoft) !important}
+html[data-wx]:not(#_):not(#__) :is(.who .l2,.l2 b.res,.pick td.m,.pick .d div,.rdy .meta,.rdy .age,.days span,.got .src,.pkey button){font-size:13.5px !important}
+html[data-wx]:not(#_):not(#__) :is(.who .l3,.cardtitle i,.pick .q small){font-size:13px !important}
+html[data-wx]:not(#_):not(#__) :is(.panel>h2,.pipe>h2,.panel summary h2,.docs .h,.facts i,.own-only>label,.tile .k){font-size:13px !important;font-weight:700 !important;letter-spacing:.1em !important;color:color-mix(in srgb,var(--muted) 35%,var(--text)) !important}
+html[data-wx]:not(#_):not(#__) .tile .k{color:var(--tc) !important}
+html[data-wx]:not(#_):not(#__) :is(.panel>h2 span,.panel summary h2 span,.pipe>h2 span){font-size:12.5px !important;font-weight:400 !important;color:var(--wsoft) !important}
+html[data-wx]:not(#_):not(#__) :is(.tags .badge,.tags .pbadge){font-size:12px !important;font-weight:700 !important;padding:3px 10px !important}
+html[data-wx]:not(#_):not(#__) .tile .s{font-size:14px !important;color:var(--wsoft) !important}
+html[data-wx]:not(#_):not(#__) .seg button:not(.on){color:color-mix(in srgb,var(--text) 94%,transparent) !important}
+html[data-wx]:not(#_):not(#__) :is(.tkb th,.tkb td){font-size:13.5px !important}
+html[data-wx]:not(#_):not(#__) .tkb th{font-weight:700 !important}
+/* ===== X2 · Extra clear - on top of X1: bigger again, near-white secondary text, and the long reading lines in the sans face ===== */
+/* search clear: a round button inside the field, not a grey block beside it */
+html:not(#_):not(#__) .sbar .findwrap input{padding-right:54px !important}
+html:not(#_):not(#__) .findwrap .findx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border-radius:50%;
+  display:grid;place-items:center;font:400 20px/1 'Hanken Grotesk',sans-serif;cursor:pointer;
+  border:1px solid var(--line3);background:var(--card-2);color:var(--text);
+  transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .findwrap .findx[hidden]{display:none}
+html:not(#_):not(#__) .findwrap .findx:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);transform:translateY(-50%) rotate(90deg)}
+html:not(#_):not(#__) .findwrap .findx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Ready rows: the hover is a rounded band that sits inside the panel, not a square strip */
+html:not(#_):not(#__) .rdy{position:relative;isolation:isolate;background:none !important}
+html:not(#_):not(#__) .rdy::before{content:'';position:absolute;inset:3px -10px;border-radius:12px;z-index:-1;pointer-events:none;
+  background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent);
+  opacity:0;transform:scale(.985);transition:opacity .25s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .rdy:hover::before{opacity:1;transform:none}
+/* ===== ticket line colours: #ticket and reservation (data-wr) ===== */
+html:not(#_):not(#__) .who .l2 .tid{font-weight:700}
+/* R1 · Green reservation: ticket number quiet, reservation in the family green */
+/* R2 · Amber + teal: the same colours the ticket details use */
+html[data-wr="R2"]:not(#_):not(#__) .who .l2 .tid{color:var(--c-issue)}
+html[data-wr="R2"]:not(#_):not(#__) .who .l2 b.res{color:var(--c-done) !important}
+/* R3 · Chips: each number on its own soft chip */
+/* R4 · Blue + mint */
+/* R5 · By state: reservation in the ticket's own state colour, stage text brighter */
+/* R6 · Bold pair: both numbers bright and larger, the stage quieter */
+</style>
+
+<style id="wh24-inbox">
+/* WH24 inbox, 13 Dec 2026: the sync panel as a phone-style inbox (N1), J7 band - two even rows, glass status and to-collect chips. */
+/* ===== the sync panel as an inbox, laid out like a phone app's =====
+   A band with the title and the verdict, a rounded list that overlaps it,
+   day headings, one line per thing that happened, and a sheet that rises
+   from the bottom when a line is opened. */
+html:not(#_) .newspop{width:400px;padding:0 !important;border:0 !important;border-radius:26px !important;overflow:hidden !important;
+  background:var(--card) !important;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),0 0 0 1px var(--line3) !important;
+  display:flex;flex-direction:column;animation:ibxIn .42s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_) .newspop[hidden]{display:none !important}
+@keyframes ibxIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+/* the band */
+html:not(#_) .ibx-top{position:relative;flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:22px 22px 40px;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),
+             linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),
+             linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+html:not(#_) .ibx-ttl{display:flex;flex-direction:column;gap:4px;min-width:0}
+html:not(#_) .ibx-h{font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_) .ibx-st{display:flex;align-items:center;gap:7px;font:500 14.5px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.88)}
+html:not(#_) .ibx-st #newsHd{font:inherit;color:inherit}
+html:not(#_) .ibx-age{color:rgba(255,255,255,.7)}
+html:not(#_) .ibx-age:not(:empty)::before{content:'· '}
+html:not(#_) .ibx-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok);box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html:not(#_) .newspop.lv-warn .ibx-dot{background:var(--warn)}
+html:not(#_) .newspop.lv-bad .ibx-dot,html:not(#_) .newspop.lv-never .ibx-dot{background:var(--bad)}
+html:not(#_) .ibx-x{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  font:300 24px/1 'Hanken Grotesk',sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_) .ibx-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+/* the list, overlapping the band */
+html:not(#_) .ibx-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;
+  margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:8px 0 10px}
+html:not(#_) .ibx-body::-webkit-scrollbar{display:none}
+html:not(#_) .ibx-list{list-style:none;margin:0;padding:0}
+html:not(#_) .ibx-day{padding:16px 22px 6px;font:700 12.5px 'Hanken Grotesk',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+html:not(#_) .ibx-it{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr) auto;
+  column-gap:14px;align-items:center;padding:12px 22px;position:relative;transition:background .2s ease}
+html:not(#_) .ibx-it::after{content:'';position:absolute;left:82px;right:0;bottom:0;height:1px;background:var(--line)}
+html:not(#_) li:has(+ .ibx-day) .ibx-it::after,html:not(#_) li:last-child .ibx-it::after{display:none}
+html:not(#_) .ibx-it:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+html:not(#_) .ibx-it:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+html:not(#_) .ibx-ic{--ic:var(--c-oth);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--ic) 16%,transparent);color:var(--ic)}
+html:not(#_) .ibx-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not(#_) .k-ready .ibx-ic,html:not(#_) .k-approved .ibx-ic{--ic:var(--c-ready)}
+html:not(#_) :is(.k-collected,.k-collected_un,.k-mark) .ibx-ic{--ic:var(--c-done)}
+html:not(#_) .k-issuing .ibx-ic{--ic:var(--c-issue)}
+html:not(#_) .k-reserving .ibx-ic{--ic:var(--c-res)}
+html:not(#_) :is(.k-shortage,.k-rejected) .ibx-ic{--ic:var(--c-bad)}
+html:not(#_) .k-new .ibx-ic{--ic:var(--accent)}
+html:not(#_) .ibx-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+html:not(#_) .ibx-t{font:700 16px/1.25 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_) .ibx-s{font:400 14px/1.35 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 55%,var(--text));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_) .ibx-w{align-self:start;padding-top:2px;font:500 13px 'Hanken Grotesk',sans-serif;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:7px}
+html:not(#_) .ibx-it.fresh .ibx-w::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
+html:not(#_) .ibx-it.k-quiet .ibx-t{font-weight:600;color:color-mix(in srgb,var(--muted) 55%,var(--text))}
+html:not(#_) .ibx-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:30px 22px 22px;color:var(--muted)}
+html:not(#_) .ibx-empty .ibx-ic{--ic:var(--c-ready);margin-bottom:6px}
+html:not(#_) .ibx-empty b{font:700 17px 'Hanken Grotesk',sans-serif;color:var(--text)}
+/* the sync facts: one block, shown where the layout puts it */
+html:not(#_) .ibx-syncbox{padding:4px 0 6px}
+html:not(#_) .ibx-sync-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 8px}
+html:not(#_) .ibx-sync-h b{font:800 20px 'Bricolage Grotesque',sans-serif;color:var(--text)}
+html:not(#_) .ibx-sync-h span{font:400 12.5px 'Space Mono',monospace;color:var(--muted)}
+html:not(#_) .ibx-syncbox p{font:400 14.5px/1.5 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text));margin:0 0 12px}
+html:not(#_) .ibx-syncbox dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px;margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+html:not(#_) .ibx-syncbox dt{color:color-mix(in srgb,var(--muted) 55%,var(--text))} html:not(#_) .ibx-syncbox dd{margin:0;text-align:right;color:var(--text)}
+html:not(#_) .ibx-syncbox .nact .btn{width:100%;height:44px;font-weight:700}
+/* the status line in the band is a button (it opens the sync facts) */
+html:not(#_) .ibx-st{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font:500 14.5px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.9);border-radius:999px;padding:2px 0}
+html:not(#_) .ibx-st:focus-visible{outline:2px solid #fff;outline-offset:3px}
+html:not(#_) .ibx-car{display:none;transition:transform .25s ease}
+html:not(#_) .ibx-tb{display:flex;gap:8px;flex:none}
+html:not(#_) .ibx-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* everything optional starts hidden; each layout shows its own */
+html:not(#_) :is(.ibx-info,.ibx-chipr,.ibx-stats,.ibx-acc,.ibx-quick,.ibx-tabs,.ibx-ready,.ibx-pane,.ibx-foot,.ibx-readycta){display:none}
+/* the band wraps when a layout puts more in it */
+html:not(#_) .ibx-top{flex-wrap:wrap}
+html:not(#_) .newspop{height:min(820px,calc(100vh - 84px))}
+/* shared pieces */
+html:not(#_) .ibx-ready{all:unset;display:none;box-sizing:border-box;width:calc(100% - 32px);cursor:pointer;margin:10px 16px 4px;padding:14px 16px;border-radius:20px;
+  grid-template-columns:46px minmax(0,1fr) auto;column-gap:14px;align-items:center;
+  background:color-mix(in srgb,var(--c-ready) 12%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ready) 30%,transparent);
+  transition:transform .25s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html:not(#_) .ibx-ready .ibx-ic{--ic:var(--c-ready)}
+html:not(#_) .ibx-ready:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ready) 55%,transparent),0 10px 22px -12px rgba(0,0,0,.5)}
+html:not(#_) .ibx-arr{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:700 18px/1 'Hanken Grotesk'}
+html:not(#_) .newspop.ibx-none .ibx-ready{background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line)}
+html:not(#_) .ibx-foot{all:unset;display:none;box-sizing:border-box;cursor:pointer;flex:none;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid var(--line);
+  background:var(--card);font:500 14px 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text))}
+html:not(#_) .ibx-foot .ibx-dot{box-shadow:none}
+html:not(#_) .ibx-foot .ibx-more{margin-left:auto;font-weight:700;color:var(--accentB)}
+html:not(#_) .ibx-foot:hover{background:var(--card-2)}
+/* ===== where the count and the sync go (data-wi) ===== */
+/* I1 · Tabs: Changes | Sync under the band; the count is a card at the top of Changes */
+/* I2 · Two tiles in the band: the count and the last check, each a way in */
+/* I3 · Pinned card + footer: the count pinned at the top of the list, the sync as one line at the bottom */
+/* I4 · In the band: the count as a chip under the title, the sync behind an (i) button */
+html[data-wi="I4"]:not(#_) .ibx-info{display:grid}
+html[data-wi="I4"]:not(#_) .ibx-chipr{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:6px 16px 6px 6px;border-radius:999px;
+  background:#fff;color:#0b1f13;font:700 14.5px 'Hanken Grotesk',sans-serif;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);transition:transform .25s cubic-bezier(.22,.8,.24,1)}
+html[data-wi="I4"]:not(#_) .ibx-chipr b{min-width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:var(--accent);color:var(--accent-ink);font:800 15px 'Hanken Grotesk'}
+html[data-wi="I4"]:not(#_) .ibx-chipr:hover{transform:translateY(-2px)}
+html[data-wi="I4"]:not(#_) .ibx-st{pointer-events:none}
+html:not(#_) .ibx-co{display:none}
+html[data-wi="I4"]:not(#_) .ibx-ca{transition:transform .25s cubic-bezier(.22,.8,.24,1)}
+html[data-wi="I4"]:not(#_) .ibx-chipr:hover .ibx-ca{transform:translateX(3px)}
+/* ===== I4 variations (data-wj) ===== */
+/* J2 · Green chip: the chip filled with the family green, the (i) an outline */
+/* J3 · Chip with the wait: the oldest wait rides along in the chip */
+/* J4 · Glass chip, (i) in the status line: a see-through chip, and the status line itself opens the sync */
+/* J5 · Ready banner: a full-width row in the band - the big number, the wait, an arrow */
+/* J6 · Side by side: the chip on the right of the title row, the (i) beside it */
+/* I5 · Quick chips: a scrolling row of shortcuts under the band, like an app's filter chips */
+/* I6 · Open the status: the status line opens the sync facts right in the band; the count is a capsule at the bottom */
+/* the to-collect count is inside the inbox now, so the bar keeps only the bell */
+html:not(#_):not(#__) .hdr .pill{display:none !important}
+/* the sync facts inside the rising sheet */
+html:not(#_) .ibx-sheet .ibx-syncbox{padding-top:6px}
+/* the sheet: rises from the bottom of the panel over a dimmed list */
+html:not(#_) .newspop::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:3}
+html:not(#_) .newspop:has(.ibx-sheet.up)::after{opacity:1}
+html:not(#_) .ibx-sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:88%;overflow-y:auto;scrollbar-width:none;
+  background:var(--card);border-radius:28px 28px 0 0;padding:10px 24px 22px;box-shadow:0 -18px 40px -12px rgba(0,0,0,.5);
+  transform:translateY(105%);transition:transform .42s cubic-bezier(.22,.8,.24,1)}
+html:not(#_) .ibx-sheet[hidden]{display:none}
+html:not(#_) .ibx-sheet.up{transform:none}
+html:not(#_) .ibx-grab{width:44px;height:5px;border-radius:3px;background:var(--line3);margin:0 auto 14px}
+html:not(#_) .ibx-sh-top{display:flex;align-items:center;gap:12px}
+html:not(#_) .ibx-chip{--ic:var(--c-oth);display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;border-radius:999px;
+  background:color-mix(in srgb,var(--ic) 14%,transparent);color:var(--ic);font:700 14px 'Hanken Grotesk',sans-serif}
+html:not(#_) .ibx-chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+html:not(#_) .ibx-sheet.k-ready .ibx-chip,html:not(#_) .ibx-sheet.k-approved .ibx-chip{--ic:var(--c-ready)}
+html:not(#_) .ibx-sheet:is(.k-collected,.k-collected_un,.k-mark) .ibx-chip{--ic:var(--c-done)}
+html:not(#_) .ibx-sheet.k-issuing .ibx-chip{--ic:var(--c-issue)}
+html:not(#_) .ibx-sheet.k-reserving .ibx-chip{--ic:var(--c-res)}
+html:not(#_) .ibx-sheet:is(.k-shortage,.k-rejected) .ibx-chip{--ic:var(--c-bad)}
+html:not(#_) .ibx-sheet.k-new .ibx-chip{--ic:var(--accent)}
+html:not(#_) .ibx-sh-w{font:500 14px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html:not(#_) .ibx-sh-x{margin-left:auto;color:var(--text);background:var(--card);border:1px solid var(--line3);box-shadow:0 4px 14px -6px rgba(0,0,0,.4)}
+html:not(#_) .ibx-sh-x:hover{background:var(--card-2)}
+html:not(#_) .ibx-sheet h3{font:800 26px/1.15 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;margin:18px 0 8px;color:var(--text)}
+html:not(#_) .ibx-sheet p{font:400 16px/1.5 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text));margin:0 0 14px}
+html:not(#_) .ibx-ids{display:flex;flex-wrap:wrap;gap:7px;max-height:148px;overflow-y:auto;scrollbar-width:none;margin:0 0 18px}
+html:not(#_) .ibx-ids .ngo{border:1px solid var(--line3);background:var(--card-2);color:var(--text);border-radius:999px;padding:6px 12px;
+  font:700 12.5px 'Space Mono',monospace;cursor:pointer;transition:border-color .2s ease,color .2s ease}
+html:not(#_) .ibx-ids .ngo:hover{border-color:var(--accent);color:var(--accentB)}
+/* the one action: a dark capsule with the arrow in a coloured circle, inverted in dark mode */
+html:not(#_) .ibx-cta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;
+  border:0;border-radius:999px;padding:8px 8px 8px 26px;background:var(--text);color:var(--card);
+  font:700 18px 'Hanken Grotesk',sans-serif;transition:transform .25s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html:not(#_) .ibx-cta i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);
+  transition:transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_) .ibx-cta svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html:not(#_) .ibx-cta:hover{transform:translateY(-2px);box-shadow:0 14px 28px -12px rgba(0,0,0,.6)}
+html:not(#_) .ibx-cta:hover i{transform:translateX(3px)}
+html:not(#_) .ibx-cta:active{transform:scale(.97)}
+html:not(#_) .ibx-later{display:block;margin:12px auto 0;border:0;background:none;cursor:pointer;padding:8px 16px;
+  font:600 16px 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 45%,var(--text))}
+html:not(#_) .ibx-later:hover{color:var(--text)}
+/* ===== layout options (data-wn) ===== */
+/* N2 · Side drawer: the inbox slides in from the right, full height */
+@keyframes ibxSide{from{transform:translateX(100%)}to{transform:none}}
+/* N3 · Bottom sheet: the whole inbox rises from the bottom of the screen, like the phone app */
+@keyframes ibxUp{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+/* N4 · Quiet card: no band - the title on the card itself, a smaller panel */
+/* small screens: every option becomes the bottom sheet */
+@media (max-width:640px){
+  html:not(#_) .newspop{top:auto !important;bottom:0 !important;left:0 !important;right:0 !important;width:100vw !important;max-width:100vw !important;
+    max-height:88vh !important;border-radius:28px 28px 0 0 !important;transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45) !important;animation:ibxUpM .42s cubic-bezier(.22,.8,.24,1) both}
+  @keyframes ibxUpM{from{transform:translateY(100%)}to{transform:none}}
+}
+@media (prefers-reduced-motion:reduce){html:not(#_) :is(.newspop,.ibx-sheet,.ibx-cta,.ibx-cta i,.ibx-x){animation:none !important;transition:none !important}}
+/* J7 · two even rows: "Inbox" and the close on the first, the status and the to-collect chip on the second,
+   both chips the same height and sitting on one line */
+html[data-wj="J7"]:not(#_):not(#__) .ibx-top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st chip";
+  align-items:center;column-gap:12px;row-gap:14px;padding:20px 20px 40px}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-ttl{display:contents}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-h{grid-area:h;align-self:center}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-tb{grid-area:x;justify-self:end}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-st{grid-area:st;justify-self:start;pointer-events:auto;white-space:nowrap;box-sizing:border-box;height:38px;
+  padding:0 12px 0 11px;margin:0;border-radius:999px;font-size:14px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:background .2s ease}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-st:hover{background:rgba(255,255,255,.22)}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-st::after{content:'i';width:17px;height:17px;border-radius:50%;display:grid;place-items:center;margin-left:3px;
+  font:700 11px/1 'Hanken Grotesk',sans-serif;border:1.5px solid rgba(255,255,255,.85)}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-chipr{grid-area:chip;justify-self:end;margin:0;box-sizing:border-box;height:38px;padding:0 15px 0 5px;gap:9px;
+  background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-chipr b{background:#fff;color:#0b1f13;min-width:28px;height:28px;font-size:14px}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-chipr:hover{background:rgba(255,255,255,.22)}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-ca{display:none}
+html[data-wj="J7"]:not(#_):not(#__) .ibx-info{display:none}
+</style>
+
+<style id="wh24-bell">
+/* WH24 bar, 13 Dec 2026: the sync button is a round bell (H1) with an unread badge and a status dot. */
+/* ===== header: the to-collect count and the inbox bell ===== */
+/* the bell carries everything: the word is read out (aria-label) but not shown */
+html:not(#_):not(#__) .news .nlab{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html:not(#_):not(#__) .news{position:relative;width:44px;height:44px;padding:0 !important;justify-content:center;border-radius:50% !important;gap:0;
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease,background .25s ease,border-color .25s ease !important}
+html:not(#_):not(#__) .news svg{width:21px;height:21px;opacity:1}
+html:not(#_):not(#__) .news:hover svg,html:not(#_):not(#__) .news[aria-expanded="true"] svg{animation:bellRing .7s ease}
+@keyframes bellRing{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+/* unread count: a badge on the top right */
+html:not(#_):not(#__) .news .ncount{position:absolute;top:-4px;right:-5px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  display:grid;place-items:center;font:800 11px/1 'Hanken Grotesk',sans-serif;background:var(--accent);color:var(--accent-ink);
+  box-shadow:0 0 0 2.5px var(--bar);margin:0}
+/* sync verdict: a small dot on the bottom right */
+html:not(#_):not(#__) .news .ndot{position:absolute;right:1px;bottom:1px;width:11px;height:11px;box-shadow:0 0 0 2.5px var(--bar)}
+html:not(#_):not(#__) .pill{height:44px;box-sizing:border-box;padding:0 16px 0 6px !important;gap:10px;font:600 14px 'Hanken Grotesk',sans-serif !important;
+  border-radius:999px !important;cursor:pointer;transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease,background .25s ease,border-color .25s ease !important}
+html:not(#_):not(#__) .pill b{min-width:32px;height:32px;padding:0 8px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;
+  font:800 15px/1 'Hanken Grotesk',sans-serif;background:var(--accent);color:var(--accent-ink) !important}
+html:not(#_):not(#__) .pill:hover,html:not(#_):not(#__) .news:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .pill:active,html:not(#_):not(#__) .news:active{transform:scale(.95)}
+html:not(#_):not(#__) .pill:focus-visible,html:not(#_):not(#__) .news:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* H1 · White bell: both on solid round surfaces with a soft shadow, like the app's bell */
+html[data-wh="H1"]:not(#_):not(#__) .pill,html[data-wh="H1"]:not(#_):not(#__) .news{background:var(--card) !important;border:1px solid var(--line3) !important;color:var(--text) !important;
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.55) !important}
+html[data-theme="light"][data-wh="H1"]:not(#_):not(#__) .pill,html[data-theme="light"][data-wh="H1"]:not(#_):not(#__) .news{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06) !important}
+html[data-wh="H1"]:not(#_):not(#__) .pill:hover,html[data-wh="H1"]:not(#_):not(#__) .news:hover{box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent) !important}
+/* H2 · Green count: the to-collect capsule filled with the family green, the bell an outlined circle */
+/* H3 · One capsule: the bell sits on the end of the to-collect capsule, as one control group */
+/* H4 · Two round icons: a box with the count on it, and the bell */
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .news svg{animation:none !important}}
+</style>
+
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -989,9 +1276,9 @@ html:not([data-theme="light"]) .wb-top{color:#04150c}
        here and not only in the sync section, and why its colours are fixed. -->
   <button class="news" id="newsBtn" aria-haspopup="dialog" aria-expanded="false"
           aria-controls="newsPop" title="When this was last synced">
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2.3 2.7h11.4v8H6.8L3.8 13.1v-2.4H2.3z" fill="none" stroke="currentColor"
-            stroke-width="1.6" stroke-linejoin="round"/>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor"
+         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>
     </svg>
     <span class="nlab" id="newsLab">checking…</span>
     <span class="ncount" id="newsN" hidden></span>
@@ -1003,14 +1290,30 @@ html:not([data-theme="light"]) .wb-top{color:#04150c}
 <!-- On the body, outside the header: .hdr is overflow:hidden and sticky, and
      either one alone would swallow this. -->
 <div class="newspop" id="newsPop" role="dialog" aria-labelledby="newsHd" hidden>
-  <div class="nhd"><b id="newsHd">Checking…</b><span id="newsAge"></span></div>
-  <p id="newsWhy">Reading the sync log.</p>
-  <dl id="newsFacts"></dl>
-  <div class="nfeed">
-    <h4>What has changed <span id="newsSpan"></span></h4>
-    <ul id="newsList"></ul>
+  <div class="ibx-top">
+    <div class="ibx-ttl">
+      <b class="ibx-h">Inbox</b>
+      <button type="button" class="ibx-st" data-ibx="sync" title="Sync details" aria-label="Sync details">
+        <i class="ibx-dot" aria-hidden="true"></i><span id="newsHd">Checking…</span><span class="ibx-age" id="newsAge"></span>
+      </button>
+    </div>
+    <div class="ibx-tb">
+      <button type="button" class="ibx-x" id="newsX" aria-label="Close the inbox">&times;</button>
+    </div>
+    <button type="button" class="ibx-chipr" data-ibx="ready"><b class="ibx-rd-n">0</b><span class="ibx-cl">to collect</span></button>
   </div>
-  <div class="nact"><button class="btn" id="newsGo">Sync details</button></div>
+  <div class="ibx-body">
+    <ul class="ibx-list" id="newsList"></ul>
+  </div>
+  <div class="ibx-home" id="ibxHome" hidden>
+    <div class="ibx-syncbox" id="ibxSync">
+      <div class="ibx-sync-h"><b>Sync details</b><span id="newsSpan"></span></div>
+      <p id="newsWhy">Reading the sync log.</p>
+      <dl id="newsFacts"></dl>
+      <div class="nact"><button class="btn" id="newsGo">Go to the sync bar</button></div>
+    </div>
+  </div>
+  <div class="ibx-sheet" id="newsSheet" role="dialog" aria-labelledby="newsSheetT" hidden></div>
 </div>
 
 <main>
@@ -1277,6 +1580,7 @@ function board(){
     tile('collected', 't-collected', 'Collected', (by.collected || []).length, wk + ' in the last 7 days');
   $('board').querySelectorAll('.tile').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(true); });
   $('pill').innerHTML = ready.length ? `<b>${ready.length}</b> to collect` : `${TICKETS.length} tickets`;
+  drawInboxReady(ready.length, oldest);
 }
 
 /* ---- the dashboard under the tiles ---- */
@@ -1608,7 +1912,7 @@ function card(t, q){
         chk(t) ? `<span class="cbadge" title="${esc(chk(t).why)}">check</span>` : ''}${
         t.notes > 1 ? `<span class="nbadge" title="done_at is the first of them">${t.notes} issuances</span>` : ''}</span>
       <div class="who"><div class="l1"><span class="sid">${esc(t.site || '–')}</span><span class="snm">${esc(t.site_name || '')}</span></div>
-        <div class="l2">#${t.id}${t.reservation ? ' · <b class="res">' + esc(t.reservation) + '</b>' : ''} · ${esc(t.stage || '')}${t.team ? ' – ' + esc(t.team) : ''}</div>${
+        <div class="l2"><span class="tid">#${t.id}</span>${t.reservation ? ' · <b class="res">' + esc(t.reservation) + '</b>' : ''} · ${esc(t.stage || '')}${t.team ? ' – ' + esc(t.team) : ''}</div>${
         /* THE WHOLE CARD TITLE, on every row that has one - not only when the
            site code could not be parsed out of it. The parsed code goes in the
            chip above, but the title is what identifies the ticket when you go
@@ -2031,6 +2335,7 @@ function drawNews(f){
   row('On screen now', `<b>${TICKETS.length}</b> ticket${TICKETS.length === 1 ? '' : 's'}`);
   $('newsFacts').innerHTML = rows.join('');
   drawFeed();
+  drawInboxSync(f);
 }
 
 /* ---- the week's changes ----
@@ -2046,7 +2351,7 @@ function drawNews(f){
 const SEEN_KEY = 'wh24.newsSeen';
 const seenAt  = () => { try { return localStorage.getItem(SEEN_KEY); } catch(e){ return null; } };
 const markSeen = () => { try { localStorage.setItem(SEEN_KEY, new Date().toISOString()); } catch(e){} };
-let FEED = [], DIGEST = { syncs: [], byHand: [] }, OPENED = {};
+let FEED = [], DIGEST = { syncs: [], byHand: [] }, SEEN_BEFORE = null, SHEET = null;
 function drawFeed(){
   FEED = W.news(TICKETS, MARKS, {});
   DIGEST = W.newsDigest(FEED);
@@ -2062,107 +2367,213 @@ function drawFeed(){
       unseen + ' unread change' + (unseen === 1 ? '' : 's'));
   }
   $('newsSpan').textContent = 'last ' + W.NEWS_DAYS + ' days';
-  if (!FEED.length){
-    $('newsList').innerHTML =
-      `<li class="nempty">Nothing has changed in the last ${W.NEWS_DAYS} days.</li>`;
-    return;
-  }
-  $('newsList').innerHTML = digestHTML(DIGEST);
+  $('newsList').innerHTML = inboxHTML(DIGEST);
 }
 
-/* ---- the feed, read per sync rather than per row --------------------
+/* ---- the feed as an inbox ------------------------------------------
 
-   One line per event is the right model and the wrong thing to read. A
-   maintenance run is six hundred "re-synced" lines with the two tickets
-   that moved somewhere inside them, which is how a feed that was working
-   exactly as built became unreadable.
+   Laid out the way a phone inbox is, because that is the shape everybody
+   already reads without thinking: a day heading, then one line per thing
+   that happened, newest first - a round icon in the colour of where the
+   tickets landed, a bold title, the time on the right, one line of who.
+   Tapping a line opens it as a sheet with the tickets and one action.
 
-   So: a block per publish, newest first. Inside it, one line per PLACE
-   TICKETS LANDED - "3 can be collected" rather than three separate lines -
-   each naming its tickets and each clickable through to the row. The
-   maintenance count goes last, in muted type, as one line.
-
-   THE QUIET SYNC IS A SENTENCE, NOT A ROW OF ZEROES. "Nothing moved -
-   689 rows re-synced" says the sync ran and found nothing. The same fact
-   written as "0 moved, 0 collected, 0 rejected" reads as a failure, and
-   this panel is the glance that decides whether to open the tool at all. */
-const GICON = { ready: '✓', collected: '✓', rejected: '✕', shortage: '⚠',
-                reserving: '…', issuing: '…', approved: '✓', new: '+' };
-function groupSays(g){
-  const lab = esc(stLabel(g.state));
-  if (g.kind === 'new') return `<b>${g.n}</b> new ticket${g.n === 1 ? '' : 's'} · ${lab}`;
-  return `<b>${g.n}</b> ticket${g.n === 1 ? '' : 's'} → <b>${lab}</b>`;
+   The grouping is still W.newsDigest's, unchanged: one line per PLACE
+   TICKETS LANDED in a sync, never one line per row. A quiet sync is still a
+   sentence ("Nothing moved"), not a row of zeroes. Only the drawing moved. */
+const IBX_ICON = {
+  ok:    '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  box:   '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+  warn:  '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/>',
+  x:     '<path d="M7 7l10 10M17 7L7 17"/>',
+  plus:  '<path d="M12 5v14M5 12h14"/>',
+  pen:   '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+  calm:  '<path d="M5 12h14"/>'
+};
+const IBX_KIND = { ready: 'ok', collected: 'ok', collected_un: 'ok', approved: 'ok', reserving: 'clock',
+                   issuing: 'box', shortage: 'warn', rejected: 'x', new: 'plus', mark: 'pen', quiet: 'calm' };
+/* which tab a line's tickets live under, so "Show them" lands on them */
+const IBX_TAB = { ready: 'ready', collected: 'collected', collected_un: 'check', approved: 'approved',
+                  reserving: 'reserving', issuing: 'issuing', shortage: 'problem', rejected: 'problem' };
+const ibxIcon = k => `<span class="ibx-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IBX_ICON[IBX_KIND[k] || 'calm']}</svg></span>`;
+/* "Today" / "Yesterday" / "Earlier", by the local day - the headings a phone uses */
+function ibxDay(at){
+  const d = W.localDay(at), t = today();
+  const y = (() => { const x = new Date(t + 'T12:00:00'); x.setDate(x.getDate() - 1); return W.localDay(x.toISOString()); })();
+  return d === t ? 'Today' : d === y ? 'Yesterday' : 'Earlier';
 }
-function syncHTML(S){
-  const when = esc(niceT(S.at));
-  if (!S.moved){
-    /* the quiet case, said as a sentence */
-    return `<li class="ne nquiet">` +
-      `<span class="nwho">Nothing moved</span>` +
-      `<span class="nwhen">${when}</span>` +
-      `<span class="nwhat">${S.quiet} row${S.quiet === 1 ? '' : 's'} re-synced – WorkHub’s timestamp only.</span>` +
-      `</li>`;
-  }
-  const head = `<li class="nhead">` +
-    `<span class="nwho"><b>${S.moved}</b> ticket${S.moved === 1 ? '' : 's'} moved</span>` +
-    `<span class="nwhen">${when}</span></li>`;
-  const groups = S.groups.map(g => {
-    const open = !!OPENED[S.at + '|' + g.key];
-    return `<li class="ne k-${esc(g.key)} s-${esc(g.state)}">` +
-      `<span class="nicon">${GICON[g.key] || GICON[g.state] || '·'}</span>` +
-      `<span class="nwhat">${groupSays(g)}</span>` +
-      `<button class="nmore" data-g="${esc(S.at + '|' + g.key)}">${open ? 'hide' : 'show'}</button>` +
-      `</li>` +
-      (open ? `<li class="nkids"><span class="nwho"></span><span class="nwhat">` +
-        g.items.map(e => `<button class="ngo" data-go="${esc(String(e.id))}">${esc(feedWho(e))}</button>`).join('') +
-        `</span></li>` : '');
+/* the time on the right: a clock time today and yesterday, a day name before */
+function ibxWhen(at){
+  const d = new Date(at), day = ibxDay(at);
+  if (day !== 'Earlier') return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function ibxTitle(g){
+  const lab = stLabel(g.state);
+  if (g.kind === 'new') return plural(g.n, 'new ticket');
+  return plural(g.n, 'ticket') + ' → ' + lab;
+}
+function ibxWho(items){
+  const shown = items.slice(0, 3).map(feedWho).join(', ');
+  return items.length > 3 ? shown + ' +' + (items.length - 3) + ' more' : shown;
+}
+/* Every line is built here and remembered by its key, so a tap can open
+   exactly the line that was drawn, even after the list has redrawn. */
+let IBX = {};
+function inboxHTML(d){
+  IBX = {};
+  const lines = [];
+  d.syncs.forEach(S => {
+    if (!S.moved){
+      lines.push({ key: 'q|' + S.at, at: S.at, kind: 'quiet', state: 'quiet', title: 'Nothing moved',
+                   sub: plural(S.quiet, 'row') + ' re-synced – WorkHub’s timestamp only.', items: [] });
+      return;
+    }
+    S.groups.forEach(g => lines.push({ key: S.at + '|' + g.key, at: S.at, kind: g.kind === 'new' ? 'new' : g.state,
+      state: g.state, title: ibxTitle(g), sub: ibxWho(g.items), items: g.items, n: g.n, quietToo: S.quiet }));
+  });
+  d.byHand.forEach(e => lines.push({ key: 'm|' + e.id + '|' + e.at, at: e.at, kind: 'mark', state: 'collected',
+    title: 'Marked collected', sub: feedWho(e) + (e.by ? ' · by ' + e.by : ''), items: [e] }));
+  lines.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  if (!lines.length)
+    return `<li class="ibx-empty"><span class="ibx-ic">${'<svg viewBox="0 0 24 24" aria-hidden="true">' + IBX_ICON.ok + '</svg>'}</span>` +
+      `<b>You're all caught up</b><span>Nothing has changed in the last ${W.NEWS_DAYS} days.</span></li>`;
+  const seen = SEEN_BEFORE ? Date.parse(SEEN_BEFORE) : NaN;
+  let last = '';
+  return lines.map(L => {
+    IBX[L.key] = L;
+    const day = ibxDay(L.at);
+    const head = day !== last ? `<li class="ibx-day">${day}</li>` : '';
+    last = day;
+    const fresh = !isNaN(seen) && Date.parse(L.at) > seen;
+    return head + `<li><button type="button" class="ibx-it k-${esc(L.kind)}${fresh ? ' fresh' : ''}" data-k="${esc(L.key)}">` +
+      ibxIcon(L.kind) +
+      `<span class="ibx-tx"><b class="ibx-t">${esc(L.title)}</b><span class="ibx-s">${esc(L.sub)}</span></span>` +
+      `<span class="ibx-w">${esc(ibxWhen(L.at))}</span></button></li>`;
   }).join('');
-  /* kept, muted, last - and never competing with the lines above it */
-  const quiet = S.quiet
-    ? `<li class="ne nquiet"><span class="nwhat">and ${S.quiet} re-synced unchanged</span></li>`
-    : '';
-  return head + groups + quiet;
-}
-function digestHTML(d){
-  const syncs = d.syncs.map(syncHTML).join('');
-  const hand = d.byHand.length
-    ? `<li class="nhead"><span class="nwho">Marked by hand</span></li>` +
-      d.byHand.map(e => `<li class="ne k-mark"><span class="nicon">✎</span>` +
-        `<span class="nwho"><button class="ngo" data-go="${esc(String(e.id))}">${esc(feedWho(e))}</button></span>` +
-        `<span class="nwhen">${esc(niceT(e.at))}</span>` +
-        `<span class="nwhat">marked <b>collected</b>${e.by ? ' by ' + esc(e.by) : ''}</span></li>`).join('')
-    : '';
-  return syncs + hand;
 }
 /* "#25307 ACE · ZZ0001" - the stream only when there is one, because it is
    PH2's two vendor rows that need telling apart and nothing else does. */
 const feedWho = e => '#' + e.id + (e.stream ? ' ' + e.stream : '') + (e.site ? ' · ' + e.site : '');
-/* feedSays and feedRow were the per-row renderer the digest replaced.
-   Removed rather than left: they referenced only each other, so they read
-   as live code while nothing could reach them. */
+
+/* ---- the sheet: one line, opened ---- */
+function openSheet(L){
+  syncHome();
+  SHEET = L;
+  const sh = $('newsSheet');
+  const lab = L.kind === 'quiet' ? 'Sync' : L.kind === 'new' ? 'New' : L.kind === 'mark' ? 'By hand' : stLabel(L.state);
+  const body = L.kind === 'quiet'
+    ? 'WorkHub24 was read and nothing changed stage. ' + L.sub
+    : L.kind === 'mark' ? L.sub + '.'
+    : `${plural(L.n || L.items.length, 'ticket')} ${L.kind === 'new' ? 'arrived' : 'moved to ' + stLabel(L.state)} in the sync at ${niceT(L.at)}.` +
+      (L.quietToo ? ` ${L.quietToo} more re-synced unchanged.` : '');
+  const tab = IBX_TAB[L.state];
+  const cta = L.kind === 'quiet' ? { t: 'Done', a: 'done' }
+            : L.items.length === 1 ? { t: 'Open the ticket', a: 'one' }
+            : tab ? { t: 'Show them in ' + (STATES[L.state] ? STATES[L.state].seg : 'the list'), a: 'tab' }
+            : { t: 'Show them', a: 'all' };
+  sh.className = 'ibx-sheet k-' + L.kind;
+  sh.innerHTML =
+    `<div class="ibx-grab" aria-hidden="true"></div>` +
+    `<div class="ibx-sh-top"><span class="ibx-chip"><i></i>${esc(lab)}</span><span class="ibx-sh-w">${esc(niceT(L.at))}</span>` +
+    `<button type="button" class="ibx-x ibx-sh-x" aria-label="Close">&times;</button></div>` +
+    `<h3 id="newsSheetT">${esc(L.title)}</h3><p>${esc(body)}</p>` +
+    (L.items.length > 1 ? `<div class="ibx-ids">${L.items.map(e =>
+      `<button type="button" class="ngo" data-go="${esc(String(e.id))}">${esc(feedWho(e))}</button>`).join('')}</div>` : '') +
+    `<button type="button" class="ibx-cta" data-a="${cta.a}"><span>${esc(cta.t)}</span><i aria-hidden="true">` +
+    `<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></button>` +
+    (cta.a !== 'done' ? `<button type="button" class="ibx-later">Not now</button>` : '');
+  sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add('up'));
+  const f = sh.querySelector('.ibx-cta'); if (f) f.focus({ preventScroll: true });
+}
+function closeSheet(){
+  const sh = $('newsSheet');
+  syncHome();
+  SHEET = null;
+  sh.classList.remove('up');
+  sh.hidden = true;
+}
+/* CLICK THROUGH TO THE ROW, as before: the panel closes, the filter widens
+   so the row is not hidden by whatever tab was open, and the search box
+   carries the number - which also lights the row's own match chip. */
+function goTicket(id){
+  closeNews();
+  FILTER = 'all';
+  document.querySelectorAll('[data-filter]').forEach(t => t.classList.toggle('on', t.dataset.filter === 'all'));
+  const box = $('find');
+  if (box){ box.value = id; box.dispatchEvent(new Event('input', { bubbles: true })); }
+  else render();
+  const card = document.querySelector('.tk');
+  if (card) card.scrollIntoView({ block: 'center' });
+}
+function goTab(f){
+  closeNews();
+  FILTER = f;
+  const box = $('find'); if (box && box.value){ box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); }
+  render(true);
+  const l = $('list'); if (l) l.scrollIntoView({ block: 'start' });
+}
 /* Delegated, because the list is rewritten every minute and on every sync. */
-$('newsList').addEventListener('click', ev => {
-  const more = ev.target.closest('.nmore');
-  if (more){ OPENED[more.dataset.g] = !OPENED[more.dataset.g]; $('newsList').innerHTML = digestHTML(DIGEST); return; }
-  /* CLICK THROUGH TO THE ROW. The feed says three tickets became ready;
-     the next question is always which, and then where. Searching the
-     ticket number is what a person would do by hand, so the feed does it
-     for them: the panel closes, the filter widens so the row is not hidden
-     by whatever tab was open, and the search box carries the number -
-     which also lights the row's own match chip. */
+$('newsPop').addEventListener('click', ev => {
+  const it = ev.target.closest('.ibx-it');
+  if (it){ const L = IBX[it.dataset.k]; if (L) openSheet(L); return; }
+  if (ev.target.closest('.ibx-sh-x') || ev.target.closest('.ibx-later')){ closeSheet(); return; }
+  if (ev.target.closest('#newsX')){ closeNews(); return; }
+  const act = ev.target.closest('[data-ibx]');
+  if (act){
+    const a = act.dataset.ibx;
+    if (a === 'ready') goReady();
+    else if (a === 'sync') showSync();
+    return;
+  }
   const go = ev.target.closest('.ngo');
-  if (go){
-    const id = go.dataset.go;
-    $('newsPop').hidden = true;
-    FILTER = 'all';
-    document.querySelectorAll('[data-filter]').forEach(t => t.classList.toggle('on', t.dataset.filter === 'all'));
-    const box = $('find');
-    if (box){ box.value = id; box.dispatchEvent(new Event('input', { bubbles: true })); }
-    else render();
-    const card = document.querySelector('.tk');
-    if (card) card.scrollIntoView({ block: 'center' });
+  if (go){ goTicket(go.dataset.go); return; }
+  const cta = ev.target.closest('.ibx-cta');
+  if (cta && SHEET){
+    const L = SHEET, a = cta.dataset.a;
+    if (a === 'done') closeSheet();
+    else if (a === 'one') goTicket(String(L.items[0].id));
+    else if (a === 'tab') goTab(IBX_TAB[L.state]);
+    else goTab('all');
   }
 });
+
+/* The to-collect count lives inside the inbox now; it opens the Can collect tab. */
+function goReady(){ if (newsOpen()) closeNews(); goTab('ready'); }
+
+/* ---- what sits around the list: the to-collect count and the sync facts ----
+
+   The count is the same number the Can collect tile shows, written in by
+   the board's render so the two cannot disagree. */
+function drawInboxReady(n, oldest){
+  document.querySelectorAll('#newsPop .ibx-rd-n').forEach(e => { e.textContent = n; });
+  $('newsPop').classList.toggle('ibx-none', !n);
+}
+/* one line for the sync: "Checked 3 h ago · 57 changed" */
+function drawInboxSync(f){
+  const sum = f.checkedAt ? 'Checked ' + ago(f.checkedAt) + (f.changed > 0 ? ' · ' + f.changed + ' changed' : f.changed === 0 ? ' · no changes' : '')
+                          : 'Never synced';
+  $('newsPop').querySelector('.ibx-st').title = sum + ' – sync details';
+}
+/* The sync facts are ONE block, moved to where they are shown -
+   the sheet - and moved home again after. Moved, not
+   copied, so its ids stay unique and the button inside keeps its handler. */
+const syncHome = () => { const b = $('ibxSync'); if (b && b.parentNode !== $('ibxHome')) $('ibxHome').appendChild(b); };
+function showSync(){
+  /* the facts rise as a sheet, the same way an opened line does */
+  SHEET = { kind: 'sync' };
+  const sh = $('newsSheet');
+  sh.className = 'ibx-sheet k-sync';
+  sh.innerHTML = `<div class="ibx-grab" aria-hidden="true"></div>` +
+    `<div class="ibx-sh-top"><span class="ibx-chip"><i></i>Sync</span>` +
+    `<button type="button" class="ibx-x ibx-sh-x" aria-label="Close">&times;</button></div>`;
+  sh.appendChild($('ibxSync'));
+  sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add('up'));
+}
 
 /* Placed against the button and against the window, the way the account menu
    is - see access.js. Flipped above the bar when there is no room below,
@@ -2199,6 +2610,7 @@ function openNews(){
      list in front of them does not change; only the number on the button.
      drawWhen and not drawFeed, so the spoken name is rebuilt from scratch
      instead of having the count appended to it a second time. */
+  SEEN_BEFORE = seenAt();
   markSeen();
   drawWhen();
   placeNews();                                /* the badge went; the button moved */
@@ -2206,6 +2618,7 @@ function openNews(){
 function closeNews(){
   /* hidden, not transparent: out of the tab order and off the accessibility
      tree, rather than an invisible thing a screen reader still reads */
+  closeSheet();
   $('newsPop').hidden = true;
   $('newsBtn').setAttribute('aria-expanded', 'false');
 }
@@ -2229,7 +2642,8 @@ document.addEventListener('pointerdown', e => {
   if (e.target && e.target.closest && (e.target.closest('#newsBtn') || e.target.closest('#newsPop'))) return;
   closeNews();
 }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && newsOpen()) closeNews(); });
+/* Escape closes the sheet first, then the inbox - one layer at a time, the way a phone's back does. */
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !newsOpen()) return; if (SHEET) closeSheet(); else closeNews(); });
 addEventListener('resize', () => { if (newsOpen()) placeNews(); });
 
 /* ================================================================ syncing
