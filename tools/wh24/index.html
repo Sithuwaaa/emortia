@@ -3477,5 +3477,25 @@ window.addEventListener('message', e => {
 })();
 </script>
 <script src="../_lib/ask.js?v=1" defer></script>
+<style id="wh24-bar">
+/* WH24 bar, 14 Dec 2026: the same top bar as Material Codes - the account chip is hidden and the page's own theme button
+   (hidden site-wide by nav.css) comes back as a 44px round button with a centred moon or sun, beside the bell. */
+html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr #themeBtn{display:inline-flex !important;align-items:center;justify-content:center;line-height:0;flex:none;position:relative;cursor:pointer;align-self:center;margin:0 !important;
+  height:44px;width:44px;padding:0;border-radius:999px;font-size:0 !important;color:var(--text);
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease,background .3s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06)}
+html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* the two icons, drawn once and reused */
+html:not(#_){--sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+/* T1 · Round icon: the sun or the moon in a white/ink circle, turning as it changes */
+html:not(#_):not(#__) .hdr #themeBtn::before{content:'';display:block;flex:none;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);transform:rotate(90deg);color:#d97706}
+</style>
 </body>
 </html>
