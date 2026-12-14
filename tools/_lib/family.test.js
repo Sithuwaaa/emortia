@@ -390,7 +390,14 @@ console.log('\n--- no ungoverned chrome anywhere ---');
                 /* the row chips: one colour per kind, so what a chip IS can be
                    read before the word is. Declared, not governed, because they
                    are this tool's own and measured against --card. */
-                'chipType','chipVendor','chipAttr'],
+                'chipType','chipVendor','chipAttr',
+                /* 14 Dec 2026: the page took WH24's green theme. --gbg is the
+                   same four-stop background shorthand WH24 declares (three
+                   gradients, not a colour), painted by the page and by the
+                   header's pseudo-elements so the bar never changes colour as
+                   the list scrolls. The photograph tokens above stay listed:
+                   the base sheet still defines them, the theme hides .scene. */
+                'gbg'],
     whattodo: ['glass','glass-hero','glass-edge','glass-shadow',
                'lq-ink','lq-track','sel-bg','sel-ink','star','iv-ink','chip-bg','stop-ink',
                /* the weather, from the Promenade design: --wx-dim is the idle

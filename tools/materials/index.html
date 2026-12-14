@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="design" data-look="leaf">
+<html lang="en" data-cat="design" data-mv="B6" data-mk="K1" data-mt="T1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -542,7 +542,6 @@
 <link rel="stylesheet" href="../_lib/category.css?v=13">
 <!-- the approved look: G1 Leaf on #142C1F / #D0F4DE liquid glass, B1 buttons.
      AFTER category.css, which owns the accent family this must not touch. -->
-<link rel="stylesheet" href="../_lib/leaf-glass.css?v=3">
 <style>
   /* PAGE SCROLLBAR - a drawn liquid-glass bar sitting just right of the
      results list. The page's own bar is hidden by nav.css for the whole
@@ -708,7 +707,7 @@
   </a>
   <span class="hsep"></span>
   <h1>Material Codes</h1>
-  <span class="pill" id="pill">loading…</span>
+  <button class="pill" id="pill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mpop" title="Inbox">loading…</button>
   <button class="theme" id="themeBtn" title="Light / dark">☾</button>
 </header>
 
@@ -737,7 +736,7 @@
      scroll position; over a dialog the list keeps its place underneath. -->
 <div class="sbar" id="sbar" aria-hidden="true"><i></i></div>
 <div class="scrim" id="scrim" hidden></div>
-<button class="totop" id="totop" hidden><span>↑</span>Back to top</button>
+<button class="totop" id="totop" hidden aria-label="Back to top"><span aria-hidden="true">↑</span>Top</button>
 
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept=".xlsx,.xls,.csv" style="display:none" multiple>
@@ -834,6 +833,7 @@ function shell(head, body){
 /* ---------------------------------------------------------------- painting */
 function paint(){
   $('pill').innerHTML = '<b>'+ALL.length.toLocaleString()+'</b> materials';
+  $('pill').dataset.stamp = MSTAMP || '';   /* the materials panel's "last update" */
   renderFacets();
   route();
   renderFooter();
@@ -1540,6 +1540,402 @@ load();
     const r = th.getBoundingClientRect();
     scrollBy({ top: (e.clientY < r.top ? -1 : 1) * innerHeight * 0.9, behavior: 'smooth' }); });
   layout();
+})();
+</script>
+<div class="mpop" id="mpop" role="dialog" aria-labelledby="mpopH" hidden><div class="mpop-top"><h2 class="mpop-h" id="mpopH">Inbox</h2><button class="mpop-x" id="mpopX" type="button" aria-label="Close">×</button><span class="mpop-st" id="mpopSt"><i></i>Last update <em id="mpopA"></em></span><span class="mpop-n"><b id="mpopN">0</b><span id="mpopW">materials</span></span></div><div class="mpop-body" id="mpopBody"></div></div>
+<style id="mat-wh24">
+/* Material Codes in the WH24 look, 14 Dec 2026: plain green ground, WH24 ink cards (K1), one filter card and one data card (B6) with the search in a still green band and only the list scrolling, flat capsule buttons, a round sun/moon theme button (T1) in place of the account chip. */
+html:not(#_){--c-ready:#34d399;--c-issue:#fbbf24;--c-res:#60a5fa;--c-bad:#fb7185;--c-done:#5eead4;--c-oth:#a3b1a8;
+  --line:rgba(255,255,255,.08) !important;--line3:rgba(255,255,255,.14) !important;--text:#ecf5ee !important;--muted:#9fb5a6 !important;
+  --wsoft:color-mix(in srgb,var(--muted) 55%,var(--text))}
+html[data-theme="light"]:not(#_){--c-ready:#059669;--c-issue:#d97706;--c-res:#2563eb;--c-bad:#e11d48;--c-done:#0d9488;--c-oth:#6b7f72;
+  --line:rgba(10,60,30,.09) !important;--line3:rgba(10,60,30,.16) !important;--text:#11261a !important;--muted:#55705f !important}
+html:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(23,95,47,.38) 0%,rgba(23,95,47,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#11371d 0%,#0c2815 45%,#081a0e 75%,#051109 100%)}
+html[data-theme="light"]:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(10,70,30,.05) 100%),linear-gradient(90deg,rgba(40,160,80,.10) 0%,rgba(40,160,80,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f1f9f2 0%,#e8f4ea 45%,#e1efe4 75%,#dbeadf 100%)}
+html:not(#_),html:not(#_) body{background:#051109 !important}
+html[data-theme="light"]:not(#_),html[data-theme="light"]:not(#_) body{background:#e5f1e8 !important}
+html:not(#_) body{background:var(--gbg) fixed !important;min-height:100vh;-webkit-font-smoothing:antialiased}
+html:not(#_) .scene{display:none !important}
+html:not(#_) .hdr{height:64px;padding:0 24px !important;gap:16px !important;background:transparent !important;border:0 !important;box-shadow:none !important;overflow:visible !important}
+html:not(#_) .hdr::before,html:not(#_) .hdr::after{content:'' !important;position:absolute;left:0;right:0;z-index:-1;pointer-events:none;background:var(--gbg) !important;background-attachment:fixed !important}
+html:not(#_) .hdr::before{top:0;bottom:0}
+html:not(#_) .hdr::after{top:100%;height:36px;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent)}
+html:not(#_) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important}
+html:not(#_) .hdr .bname,html:not(#_) .hdr h1{font:700 20px 'Bricolage Grotesque',sans-serif !important;letter-spacing:0 !important;color:var(--barInk) !important}
+html:not(#_) .hdr .hsep{width:1px !important;height:26px !important;background:var(--line3) !important}
+html:not(#_) .hdr h1::after{content:none !important}
+html:not(#_) .pill{background:var(--barFill) !important;border:1px solid var(--barLine) !important;color:var(--barDim) !important;font:600 13px 'Hanken Grotesk',sans-serif !important;height:36px;padding:0 14px !important}
+html:not(#_) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 90px !important}
+html:not(#_):not(#__) .tile,html:not(#_):not(#__) .panel,html:not(#_):not(#__) .phead{background:var(--card) !important;border:1px solid var(--line) !important;border-radius:22px !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important}
+html[data-theme="light"]:not(#_):not(#__) .tile,html[data-theme="light"]:not(#_):not(#__) .panel,html[data-theme="light"]:not(#_):not(#__) .phead{box-shadow:0 2px 6px -3px rgba(10,60,30,.14),0 14px 30px -22px rgba(10,60,30,.35) !important}
+html:not(#_) .flabel{font:700 12.5px 'Space Mono',monospace !important;letter-spacing:.12em !important;color:color-mix(in srgb,var(--muted) 35%,var(--text)) !important}
+html:not(#_):not(#__) #q{height:52px;border-radius:999px !important;background:var(--card-2) !important;border:1.5px solid var(--line3) !important;
+  padding:0 54px 0 48px !important;font:500 16px 'Hanken Grotesk',sans-serif !important;color:var(--text) !important;transition:border-color .2s ease,box-shadow .2s ease}
+html:not(#_):not(#__) #q:focus{border-color:var(--accent) !important;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent) !important}
+html:not(#_) #q::placeholder{color:var(--muted)}
+html:not(#_) .searchwrap .ic{left:20px !important;font-size:18px !important;color:var(--muted) !important}
+html:not(#_):not(#__) .searchwrap .clr{width:34px;height:34px;border-radius:50%;right:9px !important;background:var(--card) !important;border:1px solid var(--line3) !important;color:var(--text) !important;font-size:20px;
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),background .2s ease}
+html:not(#_):not(#__) .searchwrap .clr:hover{background:var(--accent) !important;color:var(--accent-ink) !important;transform:rotate(90deg)}
+html:not(#_) .hint{font:600 13px 'Space Mono',monospace !important;color:var(--wsoft) !important}
+html:not(#_):not(#__) .tag-x{border-radius:999px !important;background:color-mix(in srgb,var(--accent) 16%,transparent) !important;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent) !important;color:var(--text) !important;font:600 13px 'Hanken Grotesk' !important;padding:5px 12px !important}
+html:not(#_):not(#__) .ddbtn{border-radius:18px !important;background:var(--card-2) !important;border:1.5px solid var(--line3) !important;padding:12px 16px !important}
+html:not(#_):not(#__) .ddbtn:hover,html:not(#_):not(#__) .dd.open .ddbtn{border-color:var(--accent) !important}
+html:not(#_) .ddbtn .t{font:700 16px 'Hanken Grotesk',sans-serif !important;color:var(--text) !important}
+html:not(#_) .ddbtn .s{font:500 12.5px 'Space Mono',monospace !important;color:var(--wsoft) !important}
+html:not(#_):not(#__) .ddpan{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:20px !important;box-shadow:0 24px 60px -20px rgba(0,0,0,.7) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:not(#_):not(#__) .ddi{border-radius:12px !important}
+html:not(#_):not(#__) .ddi.on{background:color-mix(in srgb,var(--accent) 16%,transparent) !important}
+html:not(#_):not(#__) .seg{border:1px solid var(--line3) !important;border-radius:999px !important;padding:4px !important;background:var(--card-2) !important;gap:2px;position:relative;display:flex}
+html:not(#_):not(#__) .fv{border-radius:12px !important;padding:7px 8px !important;font:500 14.5px 'Hanken Grotesk',sans-serif !important;color:var(--text) !important;transition:background .2s ease}
+html:not(#_):not(#__) .fv:hover{background:color-mix(in srgb,var(--text) 5%,transparent) !important}
+html:not(#_):not(#__) .fv .box{width:20px;height:20px;border-radius:7px !important;border:1.5px solid var(--line3) !important;background:transparent !important;color:var(--accent-ink) !important;font-size:12px}
+html:not(#_):not(#__) .fv.on .box{background:var(--accent) !important;border-color:var(--accent) !important}
+html:not(#_):not(#__) .fv .n{font:600 12.5px 'Space Mono',monospace !important;color:var(--wsoft) !important}
+html:not(#_):not(#__) .fv.on{background:color-mix(in srgb,var(--accent) 10%,transparent) !important}
+html:not(#_):not(#__) .fclear{border-radius:999px !important;padding:3px 10px !important;border:1px solid var(--line3) !important;color:var(--accentB) !important;background:transparent !important}
+html:not(#_):not(#__) .row{grid-template-columns:max-content minmax(0,1fr) auto !important;gap:18px !important}
+html:not(#_):not(#__) .row .c{white-space:nowrap;min-width:9.5ch}
+html:not(#_):not(#__) .side{max-width:340px}
+html:not(#_):not(#__) .rows .row{transition:background .2s ease}
+html:not(#_):not(#__) .rows .row:nth-child(even){background:transparent}
+html:not(#_):not(#__) .rows .row:hover{background:color-mix(in srgb,var(--accent) 6%,transparent) !important}
+html:not(#_):not(#__) .row .c{font:700 15.5px 'Space Mono',monospace !important;color:var(--accentB) !important}
+html[data-theme="light"]:not(#_):not(#__) .row .c{color:var(--accent) !important}
+html:not(#_):not(#__) .row.disp .c{color:var(--c-bad) !important}
+html:not(#_):not(#__) .row .d{font:600 16px 'Hanken Grotesk',sans-serif !important;color:var(--text) !important}
+html:not(#_):not(#__) .row .tag{border-radius:999px !important;padding:3px 10px !important;font:600 12.5px 'Hanken Grotesk',sans-serif !important;border:0 !important;
+  background:color-mix(in srgb,var(--text) 8%,transparent) !important;color:var(--wsoft) !important}
+html:not(#_):not(#__) .row .tag.ty{background:color-mix(in srgb,var(--c-res) 16%,transparent) !important;color:color-mix(in srgb,var(--c-res) 70%,var(--text)) !important}
+html:not(#_):not(#__) .row .tag.vn{background:color-mix(in srgb,var(--c-issue) 16%,transparent) !important;color:color-mix(in srgb,var(--c-issue) 70%,var(--text)) !important}
+html:not(#_):not(#__) .row .tag.st.ok{background:color-mix(in srgb,var(--c-ready) 16%,transparent) !important;color:var(--c-ready) !important}
+html:not(#_):not(#__) .row .tag.st.bad{background:color-mix(in srgb,var(--c-bad) 16%,transparent) !important;color:var(--c-bad) !important}
+html:not(#_):not(#__) .cpb{border-radius:999px !important;height:40px;padding:0 16px !important;font:700 14px 'Hanken Grotesk',sans-serif !important;cursor:pointer;
+  border:1.5px solid var(--line3) !important;background:var(--card) !important;color:var(--text) !important;transition:transform .22s cubic-bezier(.22,.8,.24,1),box-shadow .22s ease,background .2s ease}
+html:not(#_):not(#__) .cpb.primary{background:var(--accent) !important;border-color:transparent !important;color:var(--accent-ink) !important;
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.45),inset 0 -4px 8px color-mix(in srgb,var(--accentD) 70%,transparent),0 6px 16px -8px var(--glow) !important}
+html:not(#_):not(#__) .cpb:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .cpb:not(.primary):hover{border-color:var(--accent) !important}
+html:not(#_):not(#__) .cpb:active{transform:scale(.95)}
+html:not(#_):not(#__) .more{border-radius:999px !important;height:48px;padding:0 24px !important;font:700 15px 'Hanken Grotesk' !important;background:var(--card-2) !important;border:1.5px solid var(--line3) !important;color:var(--text) !important}
+html:not(#_):not(#__) .scrim{background:rgba(0,0,0,.6) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html:not(#_):not(#__) .modal{background:var(--card) !important;border:0 !important;border-radius:28px !important;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.75),0 0 0 1px var(--line3) !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:not(#_):not(#__) .mhead{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black)) !important;border:0 !important;padding:22px 24px !important;color:#fff}
+html:not(#_):not(#__) .modal .dcode{color:#fff !important;font:800 26px 'Space Mono',monospace !important}
+html:not(#_):not(#__) .modal .ddesc{color:rgba(255,255,255,.92) !important;font:500 16px 'Hanken Grotesk' !important}
+html:not(#_):not(#__) .modal .dtags .tag{border:0 !important;background:rgba(255,255,255,.16) !important;color:#fff !important;border-radius:999px !important}
+html:not(#_):not(#__) .modal .mclose{border-radius:50% !important;width:40px;height:40px;background:rgba(255,255,255,.14) !important;border:1px solid rgba(255,255,255,.25) !important;color:#fff !important}
+html:not(#_):not(#__) .modal .acts .cpb:not(.primary){background:rgba(255,255,255,.12) !important;border-color:rgba(255,255,255,.28) !important;color:#fff !important}
+html:not(#_):not(#__) .modal .acts .cpb.primary{background:#fff !important;color:#0b1f13 !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.6) !important}
+html:not(#_):not(#__) .modal .f{border-bottom:1px solid var(--line) !important;background:transparent !important}
+html:not(#_):not(#__) .modal .f .k{color:var(--wsoft) !important;font:600 13px 'Hanken Grotesk' !important}
+html:not(#_):not(#__) .modal .f .v{color:var(--text) !important;font:600 15px 'Hanken Grotesk' !important}
+html:not(#_):not(#__) .modal .fcopy{border-radius:50% !important;border:1px solid var(--line3) !important;background:transparent !important;color:var(--text) !important}
+html:not(#_):not(#__) .modal .fcopy:hover{background:var(--accent) !important;color:var(--accent-ink) !important;border-color:var(--accent) !important}
+html:not(#_):not(#__) .totop{border-radius:999px !important;background:var(--accent) !important;color:var(--accent-ink) !important;border:0 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;font-weight:700 !important}
+html:not(#_):not(#__) .totop span{background:transparent !important;color:inherit !important}
+html[data-mv^="B"]:not(#_):not(#__) .side{gap:0 !important;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html[data-theme="light"][data-mv^="B"]:not(#_):not(#__) .side{box-shadow:0 2px 6px -3px rgba(10,60,30,.14),0 14px 30px -22px rgba(10,60,30,.35)}
+html[data-mv^="B"]:not(#_):not(#__) .side .tile{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+html[data-mv^="B"]:not(#_):not(#__) .side .tile+.tile{border-top:1px solid var(--line) !important}
+html[data-mv^="B"]:not(#_):not(#__) .rcol{gap:0 !important;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html[data-theme="light"][data-mv^="B"]:not(#_):not(#__) .rcol{box-shadow:0 2px 6px -3px rgba(10,60,30,.14),0 14px 30px -22px rgba(10,60,30,.35)}
+html[data-mv^="B"]:not(#_):not(#__) .phead{position:sticky;top:64px;z-index:6;border:0 !important;border-bottom:1px solid var(--line) !important;border-radius:22px 22px 0 0 !important;box-shadow:none !important;background:var(--card) !important}
+html[data-mv^="B"]:not(#_):not(#__) .panel{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 0 22px 22px !important;padding:0 !important}
+html[data-mv^="B"]:not(#_):not(#__) .rows{border-radius:0 0 22px 22px}
+html[data-mv^="B"]:not(#_):not(#__) .rows .row{border-top:1px solid var(--line) !important;border-radius:0 !important;padding:12px 20px !important}
+html[data-mv^="B"]:not(#_):not(#__) .rows .row:first-child{border-top:0 !important}
+html[data-mv^="B"]:not(#_):not(#__) .more{margin:14px auto 18px !important;display:block}
+html[data-mv="B6"]:not(#_):not(#__) .phead{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black)) !important;border-bottom:0 !important}
+html[data-mv="B6"]:not(#_):not(#__) .phead #q{background:rgba(255,255,255,.14) !important;border-color:rgba(255,255,255,.3) !important;color:#fff !important}
+html[data-mv="B6"]:not(#_):not(#__) .phead #q::placeholder{color:rgba(255,255,255,.75)}
+html[data-mv="B6"]:not(#_):not(#__) .phead .searchwrap .ic{color:rgba(255,255,255,.8) !important}
+html[data-mv="B6"]:not(#_):not(#__) .phead .hint{color:rgba(255,255,255,.85) !important}
+html[data-mv="B6"]:not(#_):not(#__) .phead .tag-x{background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.3) !important;color:#fff !important}
+@media (prefers-reduced-motion:reduce){html:not(#_) .cpb,html:not(#_) .rows .row,html:not(#_) .searchwrap .clr{transition:none !important}}
+html[data-mk="K1"]:not([data-theme="light"]):not(#_){--card:#08130c !important;--card-2:#0d1c12 !important}
+html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr{align-items:center}
+html:not(#_):not(#__) .hdr .pill{margin-left:auto;align-self:center;height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;border-radius:999px !important}
+html:not(#_):not(#__) .hdr #themeBtn{display:inline-flex !important;align-items:center;justify-content:center;line-height:0;flex:none;position:relative;cursor:pointer;align-self:center;margin:0 !important;
+  height:44px;width:44px;padding:0;border-radius:999px;font-size:0 !important;color:var(--text);
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease,background .3s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06)}
+html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_){--sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+html[data-mt="T1"]:not(#_):not(#__) .hdr #themeBtn::before{content:'';display:block;flex:none;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+html[data-mt="T1"][data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);transform:rotate(90deg);color:#d97706}
+@media (prefers-reduced-motion:reduce){html:not(#_) .hdr #themeBtn,html:not(#_) .hdr #themeBtn::before,html:not(#_) .hdr #themeBtn::after{transition:none !important}}
+html:not(#_):not(#__) main{gap:18px !important;padding-top:22px !important}
+html:not(#_):not(#__) .side{top:86px !important;max-height:calc(100vh - 104px) !important;gap:14px !important;margin:0 !important}
+html:not(#_):not(#__) .rcol{gap:14px !important;margin:0 !important}
+html:not(#_):not(#__) .side .tile{margin:0 !important}
+html:not(#_):not(#__) .hdr::after{display:none !important}
+/* ===== the finished layout: two cards side by side that fill the window and line up top and bottom;
+   the green search band stays still and only the data list scrolls ===== */
+@media (min-width:901px){
+  html:not(#_):not(#__) body{height:100vh;overflow:hidden}
+  html:not(#_):not(#__) main{height:calc(100vh - 64px);box-sizing:border-box;padding:22px clamp(16px,2.4vw,40px) 24px !important;
+    display:flex !important;flex-wrap:nowrap !important;align-items:stretch !important;gap:18px !important;overflow:hidden}
+  html:not(#_):not(#__) .side{position:static !important;top:auto !important;height:100%;max-height:none !important;box-sizing:border-box;
+    flex:0 0 300px !important;max-width:300px !important;overflow-y:auto}
+  html:not(#_):not(#__) .rcol{height:100%;min-height:0;display:flex !important;flex-direction:column;overflow:hidden;flex:1 1 auto !important}
+  html:not(#_):not(#__) .phead{position:static !important;flex:none}
+  html:not(#_):not(#__) .panel{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 34px),transparent 100%)}
+  html:not(#_):not(#__) .panel::after{content:'';display:block;height:30px}
+  html:not(#_):not(#__) #pgbar,html:not(#_):not(#__) .sbar{display:none !important}
+  /* back to top lives in the data card's lower right corner and scrolls the list, not the page */
+  html:not(#_):not(#__) .totop{display:flex !important;right:calc(clamp(16px,2.4vw,40px) + 22px) !important;bottom:46px !important;
+    opacity:0;visibility:hidden;transform:translateY(12px) scale(.94);
+    transition:opacity .25s ease,transform .32s cubic-bezier(.3,1.25,.5,1),visibility 0s linear .32s,filter .2s}
+  html:not(#_):not(#__) .totop.show{opacity:1;visibility:visible;transform:none;transition:opacity .25s ease,transform .32s cubic-bezier(.3,1.25,.5,1),visibility 0s,filter .2s}
+}
+/* the list's last row and the space under it keep the card's rounded corners */
+html:not(#_):not(#__) .panel{border-radius:0 0 22px 22px !important}
+html:not(#_):not(#__) .rows{border-radius:0 0 22px 22px}
+html:not(#_):not(#__) .panel .more{margin:16px auto 20px !important}
+/* every inner edge on the same 18px line in both cards */
+html:not(#_):not(#__) .side .tile{padding:18px !important}
+html:not(#_):not(#__) .phead{padding:18px !important}
+html:not(#_):not(#__) .rows .row{padding-left:18px !important;padding-right:18px !important}
+/* buttons in one flat colour each: no inner shading, no glow */
+html:not(#_):not(#__) .cpb.primary{box-shadow:none !important;background:var(--accent) !important}
+html:not(#_):not(#__) .cpb.primary:hover{filter:brightness(1.06)}
+/* the status switch: the same capsule, the chosen one filled flat (green, or red for Disposed) */
+html:not(#_):not(#__) .seg{display:grid !important;grid-template-columns:repeat(3,1fr) !important;border-radius:999px !important;padding:4px !important;gap:2px !important;background:var(--card-2) !important;border:1px solid var(--line3) !important}
+html:not(#_):not(#__) .seg button{border-radius:999px !important;padding:9px 6px !important;font:600 14px 'Hanken Grotesk',sans-serif !important;transition:background-color .25s ease,color .25s ease}
+html:not(#_):not(#__) .seg button.on{font-weight:800 !important}
+/* Disposed keeps its own ink token in both themes (the leaf sheet used to supply it in light) */
+html:not(#_):not(#__) .seg button.on.bad{color:var(--badInk)}
+/* slim scrollbars inside both cards and the category list: a soft rounded thumb, no arrow buttons, kept clear of the rounded corners.
+   No scrollbar-width/color outside @supports - Chrome ignores the ::-webkit-scrollbar rules when either is set. */
+html:not(#_):not(#__) .side::-webkit-scrollbar,html:not(#_):not(#__) .panel::-webkit-scrollbar,html:not(#_):not(#__) .ddpan::-webkit-scrollbar{width:12px !important;height:0 !important;display:block !important}
+html:not(#_):not(#__) .side::-webkit-scrollbar-button,html:not(#_):not(#__) .panel::-webkit-scrollbar-button,html:not(#_):not(#__) .ddpan::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important}
+html:not(#_):not(#__) .side::-webkit-scrollbar-track,html:not(#_):not(#__) .panel::-webkit-scrollbar-track,html:not(#_):not(#__) .ddpan::-webkit-scrollbar-track{background:transparent !important;border:0 !important;margin:22px 0 !important}
+html:not(#_):not(#__) .panel::-webkit-scrollbar-track{margin:10px 0 30px !important}
+html:not(#_):not(#__) .ddpan::-webkit-scrollbar-track{margin:16px 0 !important}
+html:not(#_):not(#__) .side::-webkit-scrollbar-thumb,html:not(#_):not(#__) .panel::-webkit-scrollbar-thumb,html:not(#_):not(#__) .ddpan::-webkit-scrollbar-thumb{border-radius:99px !important;border:4px solid transparent !important;background-clip:padding-box !important;background-image:none !important;background-color:rgba(162,229,156,.16) !important;min-height:40px}
+html:not(#_):not(#__) .side:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) .panel:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) .ddpan:hover::-webkit-scrollbar-thumb{background-color:rgba(162,229,156,.32) !important}
+html:not(#_):not(#__) .side::-webkit-scrollbar-thumb:hover,html:not(#_):not(#__) .panel::-webkit-scrollbar-thumb:hover,html:not(#_):not(#__) .ddpan::-webkit-scrollbar-thumb:hover{background-color:rgba(162,229,156,.5) !important}
+html[data-theme="light"]:not(#_):not(#__) .side::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) .panel::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) .ddpan::-webkit-scrollbar-thumb{background-color:rgba(10,70,35,.14) !important}
+html[data-theme="light"]:not(#_):not(#__) .side:hover::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) .panel:hover::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) .ddpan:hover::-webkit-scrollbar-thumb{background-color:rgba(10,70,35,.28) !important}
+html[data-theme="light"]:not(#_):not(#__) .side::-webkit-scrollbar-thumb:hover,html[data-theme="light"]:not(#_):not(#__) .panel::-webkit-scrollbar-thumb:hover,html[data-theme="light"]:not(#_):not(#__) .ddpan::-webkit-scrollbar-thumb:hover{background-color:rgba(10,70,35,.42) !important}
+@supports not selector(::-webkit-scrollbar){
+  html:not(#_):not(#__) .side,html:not(#_):not(#__) .panel,html:not(#_):not(#__) .ddpan{scrollbar-width:thin;scrollbar-color:rgba(162,229,156,.3) transparent}
+  html[data-theme="light"]:not(#_):not(#__) .side,html[data-theme="light"]:not(#_):not(#__) .panel,html[data-theme="light"]:not(#_):not(#__) .ddpan{scrollbar-color:rgba(10,70,35,.3) transparent}
+}
+/* moving between All, Active and Disposed: the filled capsule glides from the old choice to the new one
+   (green, turning red as it lands on Disposed), and the list rises in. At rest the chosen button keeps its own fill. */
+html:not(#_):not(#__) .seg{position:relative}
+html:not(#_):not(#__) .seg button{position:relative;z-index:1}
+html:not(#_):not(#__) .seg.sliding button.on{background:transparent !important;color:var(--text) !important}
+html:not(#_):not(#__) .seg.sliding button{transition:none !important}
+.seg-glide{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px;background:var(--accent);
+  transition:transform .44s cubic-bezier(.3,1.22,.45,1),width .44s cubic-bezier(.3,1.22,.45,1),background-color .36s ease}
+.seg-glide.bad{background:var(--bad)}
+@keyframes matRowsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .rows.mat-in{animation:matRowsIn .36s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){
+  .seg-glide{transition:none !important}
+  html:not(#_):not(#__) .rows.mat-in{animation:none !important}
+}
+/* the filter card's lower edge: what scrolls on fades into the card instead of being sliced by its border */
+@media (min-width:901px){
+  html:not(#_):not(#__) .side::after{content:'';display:block;flex:none;position:sticky;bottom:-1px;height:30px;margin-top:-30px;pointer-events:none;
+    background:linear-gradient(180deg,transparent,var(--card) 85%);border-radius:0 0 21px 21px}
+}
+/* back to top: a flat accent capsule, arrow and word */
+html:not(#_):not(#__) .totop{gap:8px !important;padding:11px 22px 11px 18px !important;font:700 15px 'Hanken Grotesk',sans-serif !important;box-shadow:0 10px 24px -10px rgba(0,0,0,.55) !important}
+html:not(#_):not(#__) .totop span{width:auto !important;height:auto !important;font-size:16px !important;border-radius:0 !important}
+html:not(#_):not(#__) .totop:hover{filter:brightness(1.06)}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .totop{transition:none !important}}
+/* the materials count: a round button like the WH24 bell (cube and green dot); it opens a small panel
+   in the WH24 inbox look - a green band with the last update and the number of materials */
+html:not(#_):not(#__){--cube:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.2 12 3 3 8.2v7.6L12 21l9-5.2z'/%3E%3Cpath d='M3.3 8 12 13l8.7-5M12 13v8'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .hdr .pill{position:relative;width:44px;height:44px;min-width:44px;padding:0 !important;justify-content:center;gap:0;cursor:pointer;
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);color:var(--text) !important;font-size:0 !important;
+  transition:transform .3s cubic-bezier(.22,.8,.24,1)}
+html[data-theme="light"]:not(#_):not(#__) .hdr .pill{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06)}
+html:not(#_):not(#__) .hdr .pill:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .hdr .pill:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr .pill:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_):not(#__) .hdr .pill::before{content:'';display:block;flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--cube) center/contain no-repeat;mask:var(--cube) center/contain no-repeat}
+html:not(#_):not(#__) .hdr .pill::after{content:'';position:absolute;right:-2px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#3fd47f;border:2.5px solid var(--bar)}
+html[data-theme="light"]:not(#_):not(#__) .hdr .pill::after{border-color:#eef6ef}
+html:not(#_):not(#__) .hdr .pill b{display:none}
+html:not(#_):not(#__) .mpop{position:fixed;z-index:60;width:380px;max-width:calc(100vw - 24px);border-radius:26px;overflow:hidden;color:var(--text);background:var(--card);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.7),0 0 0 1px var(--line3);animation:mpopIn .42s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_):not(#__) .mpop-top{position:relative;color:#fff;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 22px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),
+             linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),
+             linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+html:not(#_):not(#__) .mpop[hidden]{display:none}
+@keyframes mpopIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .mpop-h{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_):not(#__) .mpop-x{grid-area:x;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;
+  font:300 24px/1 'Hanken Grotesk',sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .mpop-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html:not(#_):not(#__) .mpop-st,html:not(#_):not(#__) .mpop-n{display:inline-flex;align-items:center;box-sizing:border-box;height:38px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:500 14px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.92)}
+html:not(#_):not(#__) .mpop-st{grid-area:st;justify-self:start;gap:7px;padding:0 14px 0 12px;min-width:0;overflow:hidden}
+html:not(#_):not(#__) .mpop-st i{width:8px;height:8px;border-radius:50%;flex:none;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html:not(#_):not(#__) .mpop-st em{font-style:normal;color:rgba(255,255,255,.72)}
+html:not(#_):not(#__) .mpop-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
+html:not(#_):not(#__) .mpop-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#0b1f13;font:800 14px 'Hanken Grotesk',sans-serif}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .mpop{animation:none}}
+html:not(#_):not(#__) .mpop-st em:not(:empty)::before{content:'· '}
+html:not(#_):not(#__) .hdr .pill{overflow:visible !important}
+html:not(#_):not(#__) .mpop-st em{margin-left:-3px}
+html:not(#_):not(#__) .mpop-x{justify-self:end}
+html:not(#_):not(#__) .mpop{box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14)}
+/* the materials button drawn exactly as the WH24 bell: a bell, the status dot inside the bottom-right edge, the accent ring on hover */
+html:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .hdr .pill::before{width:21px;height:21px;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html:not(#_):not(#__) .hdr .pill::after{right:1px;bottom:1px;width:11px;height:11px;border:0;background:#3fd47f;box-shadow:0 0 0 2.5px var(--bar)}
+html[data-theme="light"]:not(#_):not(#__) .hdr .pill::after{box-shadow:0 0 0 2.5px #fff}
+html:not(#_):not(#__) .hdr .pill:hover{box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+html:not(#_):not(#__) .hdr .pill:hover::before,html:not(#_):not(#__) .hdr .pill[aria-expanded="true"]::before{animation:matBell .7s ease}
+@keyframes matBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .hdr .pill::before{animation:none !important}}
+/* the search keeps its own round clear button only: the browser's built-in (blue) clear cross is removed */
+html:not(#_):not(#__) #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+/* light: the page ground is the same soft green gradient as the top bar, so no seam shows under the bar */
+html[data-theme="light"]:not(#_):not(#__) body{background:var(--gbg) fixed !important}
+/* every close cross is drawn, not typed: a "×" glyph sits off its font's centre and wobbles as the button turns on hover */
+html:not(#_):not(#__) .searchwrap .clr,html:not(#_):not(#__) .mclose,html:not(#_):not(#__) .mpop-x{font-size:0 !important;line-height:0 !important;transform-origin:50% 50%}
+html:not(#_):not(#__) .mpop-x{position:relative}
+html:not(#_):not(#__) .searchwrap .clr::before,html:not(#_):not(#__) .searchwrap .clr::after,
+html:not(#_):not(#__) .mclose::before,html:not(#_):not(#__) .mclose::after,
+html:not(#_):not(#__) .mpop-x::before,html:not(#_):not(#__) .mpop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .searchwrap .clr::after,html:not(#_):not(#__) .mclose::after,html:not(#_):not(#__) .mpop-x::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .searchwrap .clr::before,html:not(#_):not(#__) .searchwrap .clr::after{width:13px;margin-left:-6.5px}
+html:not(#_):not(#__) .mclose{position:relative}
+/* opening the category list: the panel pops out from its corner with a small spring, and the chosen row gives one soft pulse */
+html:not(#_):not(#__) .ddpan.show{transform-origin:24px 0;animation:ddPop .42s cubic-bezier(.3,1.35,.5,1) both}
+@keyframes ddPop{from{opacity:0;transform:scale(.86) translateY(-6px)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .ddpan.show>.ddi.on{animation:ddGlow .9s ease .25s both}
+@keyframes ddGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .ddpan.show,html:not(#_):not(#__) .ddpan.show>.ddi.on{animation:none !important}}
+/* the inbox body: the owner's Material master controls, on a dark sheet that overlaps the band (only the owner gets them) */
+html:not(#_):not(#__) .mpop.own .mpop-top{padding-bottom:44px}
+html:not(#_):not(#__) .mpop-body{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:18px 22px 22px;color:var(--text)}
+html:not(#_):not(#__) .mpop-body:empty{display:none}
+html:not(#_):not(#__) .mpop-body .upblk{border:0 !important;padding:0 !important;margin:0 !important;display:flex;flex-direction:column;gap:10px}
+html:not(#_):not(#__) .mpop-body .flabel{font:700 12.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:.14em !important;text-transform:uppercase;color:var(--muted) !important;margin:0 0 4px !important}
+html:not(#_):not(#__) .mpop-body .upbtn,html:not(#_):not(#__) .mpop-body .emptybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:0 !important;padding:0 16px !important;box-sizing:border-box;
+  border-radius:999px !important;border:0 !important;box-shadow:none !important;font:700 15px 'Hanken Grotesk',sans-serif !important;cursor:pointer;transition:transform .25s cubic-bezier(.22,.8,.24,1),filter .2s}
+html:not(#_):not(#__) .mpop-body .upbtn{background:var(--accent) !important;color:var(--accent-ink) !important}
+html:not(#_):not(#__) .mpop-body .emptybtn{background:var(--bad) !important;color:var(--badInk) !important}
+html:not(#_):not(#__) .mpop-body .emptybtn svg{margin-right:0 !important}
+html:not(#_):not(#__) .mpop-body .upbtn:hover,html:not(#_):not(#__) .mpop-body .emptybtn:not([disabled]):hover{transform:translateY(-2px);filter:brightness(1.06)}
+html:not(#_):not(#__) .mpop-body .fnone{margin:4px 2px 0 !important;font:400 14px/1.45 'Hanken Grotesk',sans-serif !important;color:color-mix(in srgb,var(--muted) 55%,var(--text)) !important}
+</style>
+<script id="mat-glide">
+/* All / Active / Disposed: the side panel is rebuilt on every click, so remember where the
+   chosen capsule sat and glide a copy of it to the new choice; the list rises in behind it. */
+(function(){
+  const F = document.getElementById('facets'); if (!F) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  F.addEventListener('click', e => {
+    const b = e.target.closest('.seg [data-st]'); if (!b || calm.matches) return;
+    const old = b.parentNode.querySelector('button.on'); if (!old || old === b) return;
+    const from = { x: old.offsetLeft, w: old.offsetWidth, bad: old.classList.contains('bad') };
+    requestAnimationFrame(() => {
+      const rows = document.querySelector('#view .rows'); if (rows) rows.classList.add('mat-in');
+      const seg = F.querySelector('.seg'), on = seg && seg.querySelector('button.on'); if (!on) return;
+      const g = document.createElement('span');
+      g.className = 'seg-glide' + (from.bad ? ' bad' : '');
+      Object.assign(g.style, { transition: 'none', width: from.w + 'px', height: on.offsetHeight + 'px',
+        transform: 'translate(' + from.x + 'px,' + on.offsetTop + 'px)' });
+      seg.classList.add('sliding'); seg.prepend(g); void g.offsetWidth;
+      g.style.transition = '';
+      g.classList.toggle('bad', on.classList.contains('bad'));
+      Object.assign(g.style, { width: on.offsetWidth + 'px', transform: 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)' });
+      let done = false;
+      const end = () => { if (done) return; done = true; seg.classList.remove('sliding'); setTimeout(() => g.remove(), 280); };
+      g.addEventListener('transitionend', ev => { if (ev.propertyName === 'transform') end(); });
+      setTimeout(end, 700);
+    });
+  }, true);
+})();
+/* Back to top on a desktop: the window no longer scrolls, the list does, so the button
+   follows the list's scroll and brings the list back to its first row. */
+(function(){
+  const T = document.getElementById('totop'), P = document.querySelector('.panel');
+  if (!T || !P) return;
+  const wide = matchMedia('(min-width:901px)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sync = () => T.classList.toggle('show', wide.matches && P.scrollTop > 400);
+  P.addEventListener('scroll', sync, { passive: true });
+  wide.addEventListener('change', sync);
+  const pageTop = T.onclick;
+  T.onclick = e => wide.matches ? P.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) : pageTop && pageTop.call(T, e);
+  sync();
+})();
+/* The materials button: a small panel with when the list last changed and how many materials it holds.
+   Both are read when it opens, and again whenever the page repaints its count. */
+(function(){
+  const B = document.getElementById('pill'), P = document.getElementById('mpop');
+  if (!B || !P) return;
+  const ago = iso => {
+    const t = Date.parse(iso); if (!t) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    if (m < 60 * 24) return Math.round(m / 60) + ' h ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  };
+  const fill = () => {
+    const b = B.querySelector('b'), txt = b ? b.textContent : '0';
+    const n = +txt.replace(/[^0-9]/g, '') || 0;
+    const st = B.dataset.stamp || null;
+    document.getElementById('mpopN').textContent = txt;
+    document.getElementById('mpopW').textContent = n === 1 ? 'material' : 'materials';
+    const a = document.getElementById('mpopA'); a.textContent = st ? ago(st) : '';
+    document.getElementById('mpopSt').title = st ? 'Last change to the list: ' + new Date(st).toLocaleString() : '';
+    B.setAttribute('aria-label', n.toLocaleString() + ' materials');
+  };
+  const place = () => {
+    /* under the button, lined up with the right edge of the header's last button */
+    const r = B.getBoundingClientRect(), t = document.getElementById('themeBtn');
+    const edge = t && t.offsetParent ? t.getBoundingClientRect().right : r.right;
+    P.style.top = (r.bottom + 12) + 'px';
+    P.style.right = Math.max(12, innerWidth - edge) + 'px';
+  };
+  const open = on => {
+    P.hidden = !on; B.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on){ fill(); place(); }
+  };
+  B.addEventListener('click', e => { e.stopPropagation(); open(P.hidden); });
+  document.getElementById('mpopX').onclick = () => { open(false); B.focus(); };
+  /* only a real click outside closes it: Update from Excel opens the file picker with a scripted click */
+  document.addEventListener('click', e => { if (e.isTrusted && !P.hidden && !P.contains(e.target)) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden){ open(false); B.focus(); } });
+  addEventListener('resize', () => { if (!P.hidden) place(); });
+  new MutationObserver(() => { fill(); }).observe(B, { childList: true, characterData: true, subtree: true });
+  fill();
+  /* The owner's Material master block is still built by renderFacets (and only for the owner);
+     after each build it is lifted into the inbox, the same way the category list is lifted to <body>. */
+  const F = document.getElementById('facets'), body = document.getElementById('mpopBody');
+  const lift = () => {
+    const blk = F && F.querySelector('.upblk'); if (!blk || !body) return;
+    const tile = blk.parentElement;
+    body.replaceChildren(blk); P.classList.add('own');
+    if (tile && tile.classList.contains('tile') && !tile.children.length) tile.remove();
+    if (!P.hidden) place();
+  };
+  if (F) new MutationObserver(lift).observe(F, { childList: true });
+  lift();
 })();
 </script>
 </body>

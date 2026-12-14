@@ -55,10 +55,17 @@ function htmlAttrs(file) {
 const ROOTVALS = {
   'materials|dark': { '--accent': '#81D67B', '--accentB': '#A2E59C', '--accentT': '#A2E59C',
     '--accentD': '#569252', '--accent-ink': '#071307', '--bad': '#e2607a', '--badInk': '#2b0f16',
-    '--badT': '#e2607a', '--okT': '#34c98b', '--bar': '#142C1F', '--card': 'rgba(20,44,31,.72)' },
+    '--badT': '#e2607a', '--okT': '#34c98b', '--bar': '#121E0A', '--card': '#08130c' },
   'materials|light': { '--accent': '#006400', '--accentB': '#006400', '--accentT': '#006400',
     '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--bad': '#c2405c', '--badInk': '#ffffff',
-    '--badT': '#BE3C59', '--okT': '#006e44', '--bar': '#D0F4DE', '--card': 'rgba(208,244,222,.80)' },
+    '--badT': '#BE3C59', '--okT': '#007D4D', '--bar': '#FFFFFF', '--card': '#FFFFFF' },
+  /* Material Codes left the leaf look on 14 Dec 2026 for WH24's green
+     theme: leaf-glass.css is no longer linked, so --bar, --card and the
+     light --okT fall back to the family's values and the page's own
+     [data-mk="K1"] rule supplies the dark card. Re-read with
+     getComputedStyle at localhost in both themes on 14 Dec 2026 - the
+     same way WH24's were on 10 Dec - not adjusted to match the resolver.
+     The accent, --bad and --badInk did not move. */
   /* WH24's --bar, --card and --okT were read on the leaf look. The green
      theme of 10 Dec 2026 drops leaf-glass.css, so the translucent leaf
      panel is gone and the page's own [data-wk] / [data-wl] tiles supply

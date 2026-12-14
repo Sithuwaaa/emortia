@@ -187,7 +187,11 @@ console.log('\n--- the status ink on a leaf panel clears the floor ---');
      wrong answer. Both numbers below were composited off the rendered
      page at localhost on 10 Dec 2026. */
   const GROUND = {
-    materials: [['the leaf panel', GROUND_LIGHT]],
+    /* Material Codes dropped the leaf look on 14 Dec 2026 too (WH24's
+       green theme): its light card is an opaque white now, so the leaf
+       panel ground no longer exists on that page either. Read off the
+       rendered page at localhost on 14 Dec 2026. */
+    materials: [['its white card', 'rgb(255,255,255)']],
     wh24: [['its white card', 'rgb(255,255,255)'],
            ['the ready badge tint over it', 'rgb(235,250,243)']]
   };
