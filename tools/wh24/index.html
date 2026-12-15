@@ -2021,36 +2021,78 @@ function siteTable(t){
 
 /* The documents the ticket itself carries - the real ones WorkHub holds, not
    anything generated here. Named so they can be told apart unopened. */
+/* ONE LINE PER RESERVATION, NOT PER DOCUMENT.
+
+   A stream carries every reservation raised on it - "A / B / C" in one
+   field - and one issuance note per reservation. Listing only the notes
+   answered "what came back" and never "what is still missing": a
+   reservation with nothing attached simply was not on the card, which
+   looks exactly like a reservation that does not exist. On 66 of 93 PH2
+   rows that was every reservation they had.
+
+   So the reservations lead and the documents are placed against them. A
+   reservation with nothing is a row that says so. A document that cannot
+   be filed against any of them is listed after, never dropped: a document
+   the tool cannot place is still one somebody put on the card. */
+function resOf(t){
+  return String(t.reservation || '').split(/[\/,;]/).map(x => x.trim()).filter(Boolean);
+}
 function docsBox(t){
   const gs = (t.gins || []);
-  if (!gs.length) return '';
+  const res = resOf(t);
+  /* nothing to say only when there is neither paper nor more than one
+     reservation to account for */
+  if (!gs.length && res.length < 2) return '';
   /* Named ONCE, for the whole ticket, because a name can only be known to
      collide against the others on it. Per document in isolation this cannot be
      decided - which is why it is one call over the list and an index into the
      result, not W.docName(g) inside the map. */
   const names = W.docNames(gs);
+
+  const byRes = {};
+  gs.forEach((g, i) => { const r = String(g.res || '').trim();
+    if (r) (byRes[r] = byRes[r] || []).push(i); });
+  const placed = {};
+  res.forEach(r => (byRes[r] || []).forEach(i => { placed[i] = 1; }));
+  const spare = gs.map((g, i) => i).filter(i => !placed[i]);
+
+  const line = i => {
+    const g = gs[i];
+    const kind = g.kind === 'move' ? 'Activity Report' : g.gi ? 'Goods Issue Note' : 'Activity Report';
+    const num = g.gi || g.rep || '';
+    const ids = `<span class="n mono">${esc((g.gi && g.res) || num || g.file)}</span>`;
+    return `<div class="doc"><span class="k">${kind}</span>` + ids +
+      (g.date ? `<span class="d">${esc(nice(g.date, g.gi || g.rep || g.res || 'document'))}` +
+                `${g.date_field ? ' \u00b7 ' + esc(g.date_field) : ''}</span>` : '') +
+      /* A link only when the file is actually in the bucket. A button that
+         404s is worse than no button - see rule 1. */
+      /* data-name is what the FILE IS SAVED AS - this document's reservation
+         number, with the date added only where another document on this
+         ticket would otherwise take the same name. data-path is where it
+         lives in the bucket and is a different thing entirely: it must never
+         move, or upsert stops overwriting and every object already up there
+         is orphaned somewhere SQL cannot reach. */
+      (g.path ? `<button class="mini dl" data-path="${esc(g.path)}" data-name="${esc(names[i])}">Download</button>`
+              : `<span class="f mono">${esc(g.file)}</span>`) + `</div>`;
+  };
+
+  const got = res.filter(r => (byRes[r] || []).length).length;
+  const perRes = res.map(r => {
+    const mine = byRes[r] || [];
+    return `<div class="resrow${mine.length ? '' : ' gap'}">` +
+      `<span class="r mono">${esc(r)}</span>` +
+      (mine.length ? mine.map(line).join('')
+                   : `<span class="none">no issuance note attached</span>`) +
+      `</div>`;
+  }).join('');
+
   return `<div class="docs">
-    <div class="h">Documents on this ${t.stream ? esc(t.stream) + ' stream' : 'ticket'}</div>
-    ${gs.map((g, i) => {
-      const kind = g.kind === 'move' ? 'Activity Report' : g.gi ? 'Goods Issue Note' : 'Activity Report';
-      const num = g.gi || g.rep || '';
-      const ids = `<span class="n mono">${esc((g.gi && g.res) || num || g.file)}</span>`;
-      return `<div class="doc"><span class="k">${kind}</span>` + ids +
-             (g.date ? `<span class="d">${esc(nice(g.date, g.gi || g.rep || g.res || 'document'))}${g.date_field ? ' · ' + esc(g.date_field) : ''}</span>` : '') +
-             /* A link only when the file is actually in the bucket. A button
-                that 404s is worse than no button - see rule 1. */
-             /* data-name is what the FILE IS SAVED AS - this document's
-                reservation number, with the date added only where another
-                document on this ticket would otherwise take the same name.
-                data-path is where it lives in the bucket and is a different
-                thing entirely: it must never move, or upsert stops overwriting
-                and every object already up there is orphaned somewhere SQL
-                cannot reach. */
-             (g.path ? `<button class="mini dl" data-path="${esc(g.path)}" data-name="${esc(names[i])}">Download</button>`
-                     : `<span class="f mono">${esc(g.file)}</span>`) + `</div>`;
-    }).join('')}
+    <div class="h">Documents on this ${t.stream ? esc(t.stream) + ' stream' : 'ticket'}${res.length ? ` \u00b7 <span class="cnt">${got} of ${res.length} reservation${res.length === 1 ? '' : 's'}</span>` : ''}</div>
+    ${perRes}
+    ${spare.length ? `<div class="resrow spare"><span class="r mono">not matched to a reservation</span>` +
+       spare.map(line).join('') + `</div>` : ''}
     ${gs.some(g => !g.path)
-      ? `<div class="note">The ones without a Download button are held in WorkHub24 and have not been stored here yet – they arrive with the next sync.</div>`
+      ? `<div class="note">The ones without a Download button are held in WorkHub24 and have not been stored here yet \u2013 they arrive with the next sync.</div>`
       : ''}
   </div>`;
 }
@@ -3477,6 +3519,21 @@ window.addEventListener('message', e => {
 })();
 </script>
 <script src="../_lib/ask.js?v=1" defer></script>
+<style id="wh24-resrows">
+/* A reservation with no note is the thing worth seeing here, so the gap
+   row is drawn, not omitted: a dim reservation number and a plain
+   sentence, without the red of a failure - nothing is broken, the paper
+   has just not arrived. */
+html:not(#_) .docs .resrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:7px 0;border-top:1px solid var(--line)}
+html:not(#_) .docs .resrow:first-of-type{border-top:0}
+html:not(#_) .docs .resrow > .r{flex:none;min-width:84px;font-size:12.5px;color:var(--c-done)}
+html:not(#_) .docs .resrow.gap > .r{color:var(--muted)}
+html:not(#_) .docs .resrow.spare > .r{color:var(--warnT);min-width:0}
+html:not(#_) .docs .resrow .none{font-size:12.5px;color:var(--muted);font-style:italic}
+html:not(#_) .docs .resrow .doc{border:0;padding:0;margin:0}
+html:not(#_) .docs .h .cnt{color:var(--muted);font-weight:400}
+</style>
 <style id="wh24-bar">
 /* WH24 bar, 14 Dec 2026: the same top bar as Material Codes - the account chip is hidden and the page's own theme button
    (hidden site-wide by nav.css) comes back as a 44px round button with a centred moon or sun, beside the bell. */

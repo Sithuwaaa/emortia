@@ -76,8 +76,12 @@ is('wh24Load declares what it selects', typeof COLS === 'string' && COLS.length 
 const PAGE = fs.readFileSync(path.join(ROOT, 'tools', 'wh24', 'index.html'), 'utf8');
 const src = R.lift(PAGE, 'docsBox');
 is('docsBox was lifted from the page', !!src, true);
+/* docsBox lists a line per RESERVATION now, and splits the stream's
+   reservation field with resOf, so that comes across with it. */
+const resSrc = R.lift(PAGE, 'resOf');
+is('resOf came with it', !!resSrc, true);
 
-const docsBox = new Function('W', 'esc', 'nice', src + '\nreturn docsBox;')(
+const docsBox = new Function('W', 'esc', 'nice', resSrc + '\n' + src + '\nreturn docsBox;')(
   W, R.esc, d => String(d || ''));
 const project = R.project;
 
@@ -116,6 +120,60 @@ is('and so does one whose column is absent',     docsBox({ id: 1 }), '');
   }), COLS));
   is('an unstored document gets no button', /class="mini dl"/.test(partial), false);
   is('but says it is held in WorkHub24',    /held in WorkHub24/.test(partial), true);
+}
+
+/* 7. ONE LINE PER RESERVATION, AND THE GAP IS THE POINT ------------------
+
+   A stream carrying three reservations and two notes used to render two
+   lines, and the third reservation was simply not on the card - which
+   reads exactly like a reservation that does not exist. The reservations
+   lead now, so the one with nothing attached is a row that says so. */
+{
+  const three = project(Object.assign({}, ticket, {
+    reservation: '1700011 / 1700012 / 1700013',
+    gins: [
+      { file: '1700011.pdf', gi: '4900000011', res: '1700011', date: '2026-03-03',
+        path: 'wh24/90210/1700011.pdf' },
+      { file: '1700013.pdf', gi: '4900000013', res: '1700013', date: '2026-03-04',
+        path: 'wh24/90210/1700013.pdf' }
+    ]
+  }), COLS);
+  const html = docsBox(three);
+  const rows = (html.match(/class="resrow/g) || []).length;
+  is('one row for each reservation, not one for each document', rows, 3);
+  is('and exactly one of them is marked as a gap',
+     (html.match(/class="resrow gap"/g) || []).length, 1);
+  is('the gap names the reservation that has nothing',
+     /resrow gap[\s\S]*?1700012/.test(html), true);
+  is('and says what is missing in words',
+     /no issuance note attached/.test(html), true);
+  is('the two that have one still get their Download button',
+     (html.match(/class="mini dl"/g) || []).length, 2);
+  is('and the header counts them', /2 of 3 reservations/.test(html), true);
+
+  /* a document that answers no reservation on this stream is listed, not
+     dropped - the tool could not file it, which is not the same as it not
+     existing */
+  const odd = docsBox(project(Object.assign({}, ticket, {
+    reservation: '1700011 / 1700012',
+    gins: [{ file: 'loose.pdf', gi: '4900000099', res: '1700099', date: '2026-03-06',
+             path: 'wh24/90210/loose.pdf' }]
+  }), COLS));
+  is('a document matching no reservation is still shown',
+     /not matched to a reservation/.test(odd), true);
+  is('and both reservations still read as gaps',
+     (odd.match(/class="resrow gap"/g) || []).length, 2);
+
+  /* a single reservation with its note is the ordinary case and gains no
+     gap row and no fuss */
+  const one = docsBox(project(Object.assign({}, ticket, {
+    reservation: '1700011',
+    gins: [{ file: '1700011.pdf', gi: '4900000011', res: '1700011', date: '2026-03-03',
+             path: 'wh24/90210/1700011.pdf' }]
+  }), COLS));
+  is('one reservation, one note, no gap',
+     (one.match(/class="resrow gap"/g) || []).length, 0);
+  is('and it is counted as complete', /1 of 1 reservation</.test(one), true);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
