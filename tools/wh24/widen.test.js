@@ -71,7 +71,12 @@ const ph2 = {
     { n: 'Material reservation Initiation - AP', s: 'DONE', c: '2026-02-02T04:00:00Z', d: '2026-02-04T04:00:00Z' },
     { n: 'Material Reservation request', s: 'DONE', c: '2026-02-04T04:00:00Z', d: '2026-02-10T04:00:00Z' },
     { n: 'System Issuance Pending - ACE', s: 'DONE', c: '2026-02-10T04:00:00Z', d: '2026-03-01T04:00:00Z' },
-    { n: 'System Issuance Done - ACE', s: 'DONE', c: '2026-03-05T04:00:00Z', d: null },
+    /* ONE STAGE PER STREAM, which is the shape the real cards have: the
+       suffixed one is ACE's, and the unsuffixed one belongs to the stream
+       that has no stage of its own - here Advantis. 22 of the 23 real
+       two-stream cards carry exactly this pair. */
+    { n: 'System Issuance Done - ACE', s: 'DONE', c: '2026-03-05T04:00:00Z', d: '2026-03-12T04:00:00Z' },
+    { n: 'System Issuance Done', s: 'DONE', c: '2026-02-28T04:00:00Z', d: '2026-03-05T04:00:00Z' },
     /* every one of these is on the same card and says nothing about material */
     { n: 'Dependency Clearance', s: 'DONE', c: '2026-02-01T04:00:00Z', d: '2026-02-02T04:00:00Z' },
     { n: 'Commissioning', s: 'OPEN', c: '2026-03-20T11:00:00Z', d: null },
@@ -94,6 +99,17 @@ const ph2 = {
                items: [{ code: '1000000886', qty: 3, uom: 'EA', sn: ['SN-MOVE-0001'] }] }] }
   ]
 };
+/* A STREAM'S ISSUANCE DATE IS SET ON ITS STAGE, not on its note, which is
+   the whole of this change. The unsuffixed stage belongs to Advantis and the
+   suffixed one to ACE - the shape 22 of the 23 real two-stream cards have. */
+const issued = (card, stream, d) => {
+  const want = stream === 'ACE' ? 'System Issuance Done - ACE' : 'System Issuance Done';
+  let hit = 0;
+  card.timeline = card.timeline.map(t => (t.n === want ? (hit++, { ...t, d }) : t));
+  if (hit !== 1) throw new Error('issued(): expected one ' + want + ', found ' + hit);
+  return card;
+};
+
 const r2 = W.rowsFor(ph2);
 is('ONE PH2 CARD YIELDS TWO ROWS', r2.length, 2);
 is('one per vendor stream', r2.map(r => r.stream), ['Advantis', 'ACE']);
@@ -105,9 +121,13 @@ is('each its own GRN', r2.map(r => r.grn), ['GRN-TEST-0001', 'GRN-TEST-0002']);
 is('each its own material', r2.map(r => r.lines.map(l => l.code)),
    [['1000000511'], ['1000000886']]);
 
-/* --- done_at is the NOTE'S date, not the card's last update --- */
-is('Advantis is ready on its note date', r2[0].done_at, '2026-03-05T00:00:00Z');
-is('ACE is ready on its own, a week later', r2[1].done_at, '2026-03-12T00:00:00Z');
+/* --- done_at is the ISSUANCE STAGE'S date, not the card's last update --- */
+is('Advantis is ready on its own issuance stage, the unsuffixed one',
+   r2[0].done_at, '2026-03-05T04:00:00Z');
+is('ACE is ready on the stage that names it, a week later',
+   r2[1].done_at, '2026-03-12T04:00:00Z');
+is('and each row says which evidence it stands on',
+   r2.map(W.readyBy), ['stage+note', 'stage+note']);
 is('neither took the card last-updated', r2.every(r => r.done_at !== ph2.updated), true);
 is('both can collect', r2.map(r => W.state(r)), ['ready', 'ready']);
 is('and they waited different lengths',
@@ -116,8 +136,12 @@ is('and they waited different lengths',
 /* --- the collection sections only --- */
 is('the non-material sections are gone from the row',
    r2[0].timeline.map(t => t.n),
+   /* in date order, which is why the unsuffixed stage (5 Mar) comes before
+      the one naming ACE (12 Mar) rather than in the order they are written
+      in the fixture above */
    ['Material reservation Initiation - AP', 'Material Reservation request',
-    'System Issuance Pending - ACE', 'System Issuance Done - ACE']);
+    'System Issuance Pending - ACE', 'System Issuance Done',
+    'System Issuance Done - ACE']);
 is('so Commissioning and Remote UAT being open do not become the stage',
    r2[0].stage, 'System Issuance Done');
 is('and the row does not read as in progress because of it', r2[0].status, 'completed');
@@ -143,40 +167,115 @@ is('and refuses the rest',
    decides it belongs - the opposite way round would let it through unseen */
 is('and refuses one nobody has seen yet', W.ph2Material(task('Something New - AP')), false);
 
-/* --- ONE test: reservation present AND note attached, and the NOTE binds --- */
-is('a reservation with no note is NEVER ready',
-   W.ph2Ready({ reservation: '1700002', gins: [] }), null);
-is('a note with no reservation is not ready either',
-   W.ph2Ready({ reservation: '', gins: [note('4930000003', '2026-03-05')] }), null);
-is('both, and it is', W.ph2Ready({ reservation: '1700002', gins: [note('4930000003', '2026-03-05')] }),
-   '2026-03-05T00:00:00Z');
-is('a note with no readable date is not a date',
-   W.ph2Ready({ reservation: '1700002', gins: [note('4930000003', '')] }), null);
+/* --- RESERVATION PRESENT AND AN ISSUANCE STAGE COMPLETE ---
+   The note no longer gates this. It could not: a stream carrying more than
+   one reservation was unable to hold a note at all until the matcher was
+   fixed, so the document rule was unreachable on 66 of 93 rows rather than
+   protecting them. The stage decides; the note corroborates and is shown. */
+const stage = (name, d) => ({ n: name, s: 'DONE', c: '2026-03-01T04:00:00Z', d: d });
+const done = [stage('System Issuance Done', '2026-03-05T04:00:00Z')];
+is('a reservation with no completed stage is NEVER ready',
+   W.ph2Ready({ reservation: '1700002', gins: [] }, []), null);
+is('a stage with no reservation is not ready either',
+   W.ph2Ready({ reservation: '', gins: [] }, done), null);
+is('both, and it is', W.ph2Ready({ reservation: '1700002', gins: [] }, done),
+   '2026-03-05T04:00:00Z');
+is('a stage still running is not a completed one',
+   W.ph2Ready({ reservation: '1700002', gins: [] },
+              [{ n: 'System Issuance Done', s: 'NEW', c: '2026-03-01T04:00:00Z', d: null }]), null);
+is('nor is one that was revoked',
+   W.ph2Ready({ reservation: '1700002', gins: [] },
+              [{ n: 'System Issuance Done', s: 'REVOKED', c: '2026-03-01T04:00:00Z', d: null }]), null);
 
-/* --- repeated notes: EARLIEST, and the count is shown --- */
+/* --- a stream takes the stage that names it, not another stream's --- */
 {
-  const two = { reservation: '1700002',
-                gins: [note('4930000004', '2026-03-10'), note('4930000005', '2026-03-01')] };
-  is('two notes take the EARLIEST date', W.ph2Ready(two), '2026-03-01T00:00:00Z');
-  is('not the latest', W.ph2Ready(two) === '2026-03-10T00:00:00Z', false);
-  is('and the count is carried', W.noteCount(two), 2);
-  /* the reason: a second delivery must not make the row younger */
-  is('a row does not get younger when a second note lands',
-     W.waiting(W.record({ id: 1, doneAt: W.ph2Ready(two), timeline: [] }), null, '2026-03-20'), 19);
-  is('which latest-note would have made', W.daysBetween('2026-03-10', '2026-03-20'), 10);
+  const both = [stage('System Issuance Done - ACE', '2026-03-12T04:00:00Z'),
+                stage('System Issuance Done', '2026-03-05T04:00:00Z')];
+  is('ACE takes the stage carrying its name',
+     W.ph2Ready({ reservation: '1700003', stream: 'ACE', gins: [] }, both), '2026-03-12T04:00:00Z');
+  is('and the stream with no stage of its own takes the unsuffixed one',
+     W.ph2Ready({ reservation: '1700002', stream: 'Advantis', gins: [] }, both), '2026-03-05T04:00:00Z');
+  /* ACE and Advantis are vendors, not the - AP / - MW divisions stem()
+     strips, so the suffix is read off the raw name and must survive */
+  is('a suffix that is a vendor is not mistaken for a division',
+     W.ph2Ready({ reservation: '1700003', stream: 'ACE', gins: [] },
+                [stage('System Issuance Done - ACE', '2026-03-12T04:00:00Z')]),
+     '2026-03-12T04:00:00Z');
+  is('and a stream with neither its own stage nor an unsuffixed one is not ready',
+     W.ph2Ready({ reservation: '1700009', stream: 'Someone Else', gins: [] },
+                [stage('System Issuance Done - ACE', '2026-03-12T04:00:00Z')]), null);
+}
+
+/* --- which evidence the row stands on, never hidden ---
+   Read back off the finished row, because that is where the page reads
+   it: done_at and notes are both there, so nothing is stored for it. */
+is('a stage with a note says so',
+   W.readyBy({ phase: 'PH2', done_at: '2026-03-05T04:00:00Z', notes: 1 }), 'stage+note');
+is('a stage with no note says THAT, rather than being hidden',
+   W.readyBy({ phase: 'PH2', done_at: '2026-03-05T04:00:00Z', notes: 0 }), 'stage');
+is('a row that is not ready claims no evidence at all',
+   W.readyBy({ phase: 'PH2', done_at: null, notes: 0 }), null);
+is('and PH1 claims none either, having nothing to tell apart',
+   W.readyBy({ phase: 'PH1', done_at: '2026-03-05T04:00:00Z', notes: 0 }), null);
+
+/* --- repeated issuance: EARLIEST, and the note count is still shown --- */
+{
+  const twice = [stage('System Issuance Done', '2026-03-10T04:00:00Z'),
+                 stage('System Issuance Done', '2026-03-01T04:00:00Z')];
+  const st = { reservation: '1700002', gins: [note('4930000004', '2026-03-10'),
+                                             note('4930000005', '2026-03-01')] };
+  is('two completed issuances take the EARLIEST',
+     W.ph2Ready(st, twice), '2026-03-01T04:00:00Z');
+  is('not the latest', W.ph2Ready(st, twice) === '2026-03-10T04:00:00Z', false);
+  is('and the note count is still carried', W.noteCount(st), 2);
+  /* the reason, unchanged: a second issuance must not make the row younger */
+  is('a row does not get younger when a second issuance lands',
+     W.waiting(W.record({ id: 1, doneAt: W.ph2Ready(st, twice), timeline: [] }), null, '2026-03-20'), 19);
+  is('which taking the latest would have made', W.daysBetween('2026-03-10', '2026-03-20'), 10);
 }
 {
+  /* THE CASE THE WHOLE CHANGE TURNS ON. This stream's card says System
+     Issuance Done and no note is attached. It used to read 'reserving' -
+     nothing says the material moved - and 56 real rows, 60% of PH2, were
+     sitting in exactly this position about material WorkHub had already
+     recorded as collected. It is ready now, and it says the evidence is
+     the stage alone so nobody mistakes it for a row with paper behind it. */
   const half = JSON.parse(JSON.stringify(ph2));
   half.streams[1].gins = [];
   const rows = W.rowsFor(half);
-  /* 'other', and that is the point of the PH2 rule. The card says System
-     Issuance Done on this stream - under PH1's rule that alone would make it
-     collectable. PH2 does not believe the stage, it believes the document,
-     so with no note attached the stream is NOT in Can collect. */
-  is('one stream ready, the other not', rows.map(r => W.state(r)), ['ready', 'reserving']);
-  is('and the one without a note is NOT collectable, which is the point',
-     rows.some(r => W.state(r) === 'ready' && !r.done_at), false);
-  is('and the unready one has no date to count from', rows[1].done_at, null);
+  is('both streams are ready on their stages', rows.map(r => W.state(r)), ['ready', 'ready']);
+  is('and the one with no note says the stage is all it has',
+     rows.map(W.readyBy), ['stage+note', 'stage']);
+  is('it still has a date to count from', rows[1].done_at, '2026-03-12T04:00:00Z');
+  is('and it is NOT pulled into Needs checking for the missing note',
+     W.needsCheck(rows[1]), null);
+
+  /* what still comes here is a row nothing has issued, which is the one
+     case the PH1/PH2 paragraph now guards */
+  const none = JSON.parse(JSON.stringify(ph2));
+  none.timeline = none.timeline.filter(t => !/^System Issuance Done/i.test(t.n));
+  none.streams.forEach(x => { x.gins = []; });
+  const bare = W.rowsFor(none);
+  /* 'issuing', not 'reserving': the card still carries System Issuance
+     Pending, which is where it genuinely is. What matters here is that it
+     is not READY and not collectable. */
+  is('no completed issuance stage is not ready', bare.map(r => W.state(r)),
+     ['issuing', 'issuing']);
+  is('and so it reaches neither Can collect nor the pick list',
+     [bare.some(r => W.state(r) === 'ready'), W.pickList(bare, {}).length], [false, 0]);
+  is('and it is named for what is missing',
+     bare.map(r => W.needsCheck(r).key), ['nonote', 'nonote']);
+  is('in words that say the stage, not the paper',
+     /no issuance stage is complete/.test(W.needsCheck(bare[0]).why), true);
+
+  /* paper without a stage is its own disagreement, not an empty card */
+  const paper = JSON.parse(JSON.stringify(none));
+  paper.streams[0].gins = [{ ...note('4930000006', '2026-03-05'), res: '1700002' }];
+  const pr = W.rowsFor(paper);
+  is('a note with no completed stage is a disagreement, and is named one',
+     W.needsCheck(pr[0]).key, 'nostage');
+  is('and the sentence says both halves of it',
+     /note is attached but no issuance stage is complete/.test(W.needsCheck(pr[0]).why), true);
 }
 
 /* --- a card enters only once a stream has a reservation --- */
@@ -237,10 +336,16 @@ is('a date on one stream does not take the other off',
      { file: 'f.pdf', res: '', gi: '', rep: '', date: '2026-03-02', items: [] }]);
   is('two that cannot be told apart are placed nowhere',
      d.streams.map(x => x.gins.length), [0, 0]);
-  is('and so neither stream is called ready',
-     W.rowsFor(d).map(r => W.state(r)), ['reserving', 'reserving']);
-  is('and neither has a date to count a wait from',
-     W.rowsFor(d).map(r => r.done_at), [null, null]);
+  /* AND THAT NO LONGER DECIDES WHETHER THEY ARE READY. Placement is about
+     which paper belongs to which stream; the stage is about whether the
+     material was issued. Both rows are ready on their own stages and both
+     say the stage is all the evidence they have. */
+  is('both are still ready, because their stages say so',
+     W.rowsFor(d).map(r => W.state(r)), ['ready', 'ready']);
+  is('and both say the evidence is the stage alone',
+     W.rowsFor(d).map(W.readyBy), ['stage', 'stage']);
+  is('each counting from its own stage',
+     W.rowsFor(d).map(r => r.done_at), ['2026-03-05T04:00:00Z', '2026-03-12T04:00:00Z']);
 
   /* ---- A CARD RAISED AGAINST SEVERAL RESERVATIONS ----
 
@@ -309,8 +414,10 @@ is('a date on one stream does not take the other off',
   /* the real shape of the card that found this bug, with invented values:
      one stream issued long before the other, two confirmations */
   const card = JSON.parse(JSON.stringify(ph2));
-  card.streams[0].gins = [{ ...note('4930000010', '2026-03-05'), res: '' }];   /* Advantis */
-  card.streams[1].gins = [{ ...note('10000002', '2025-11-27'), res: '' }];     /* ACE, 3 months earlier */
+  issued(card, 'Advantis', '2026-03-05T04:00:00Z');
+  issued(card, 'ACE', '2025-11-27T04:00:00Z');          /* 3 months earlier */
+  card.streams[0].gins = [{ ...note('4930000010', '2026-03-05'), res: '' }];
+  card.streams[1].gins = [{ ...note('10000002', '2025-11-27'), res: '' }];
   card.timeline = card.timeline.concat([
     conf('2026-03-07T04:00:00Z', '2026-03-17T04:00:00Z'),
     conf('2026-06-23T04:00:00Z', '2026-09-16T04:00:00Z')
@@ -353,6 +460,7 @@ is('a date on one stream does not take the other off',
   /* one stream and one confirmation is not ambiguous and is not hedged */
   const single = JSON.parse(JSON.stringify(ph2));
   single.streams[0].reservation = '';
+  issued(single, 'ACE', '2026-03-01T04:00:00Z');
   single.streams[1].gins = [{ ...note('10000003', '2026-03-01'), res: '' }];
   single.timeline = single.timeline.concat([conf('2026-03-07T04:00:00Z', '2026-03-17T04:00:00Z')]);
   const one = W.rowsFor(single);
@@ -375,6 +483,8 @@ is('a date on one stream does not take the other off',
   /* ---- (a) two streams with done_at, ONE later confirmation ---- */
   {
     const card = base();
+    issued(card, 'Advantis', '2026-03-01T04:00:00Z');
+    issued(card, 'ACE', '2026-03-02T04:00:00Z');
     card.streams[0].gins = [{ ...note('4930000020', '2026-03-01'), res: '' }];
     card.streams[1].gins = [{ ...note('10000020', '2026-03-02'), res: '' }];
     card.timeline = card.timeline.concat([conf('2026-03-08T04:00:00Z', '2026-03-12T04:00:00Z')]);
@@ -395,6 +505,8 @@ is('a date on one stream does not take the other off',
   /* ---- (b) two streams, two confirmations ---- */
   {
     const card = base();
+    issued(card, 'Advantis', '2026-03-01T04:00:00Z');
+    issued(card, 'ACE', '2025-12-01T04:00:00Z');
     card.streams[0].gins = [{ ...note('4930000021', '2026-03-01'), res: '' }];
     card.streams[1].gins = [{ ...note('10000021', '2025-12-01'), res: '' }];
     card.timeline = card.timeline.concat([
@@ -417,6 +529,7 @@ is('a date on one stream does not take the other off',
   {
     const card = base();
     card.streams[0].reservation = '';                     /* one stream only */
+    issued(card, 'ACE', '2026-03-01T04:00:00Z');
     card.streams[1].gins = [{ ...note('10000022', '2026-03-01'), res: '' }];
     card.timeline = card.timeline.concat([conf('2026-03-08T04:00:00Z', '2026-03-12T04:00:00Z')]);
     const r = W.rowsFor(card);
@@ -446,7 +559,7 @@ is('a date on one stream does not take the other off',
        W.needsCheck({ ...clean, site: '', title: 'INH_x_nothing_here' }).why,
        'could not read a site code from the card title');
 
-    is('a note with no date', W.needsCheck({ phase: 'PH2', notes: 1, done_at: null }).key, 'nodate');
+    is('a note with no completed stage', W.needsCheck({ phase: 'PH2', notes: 1, done_at: null }).key, 'nostage');
     is('no note at all', W.needsCheck({ phase: 'PH2', notes: 0, done_at: null }).key, 'nonote');
     is('Bulk approved, no issuance recorded anywhere',
        W.needsCheck({ phase: 'Bulk', done_at: '2026-08-19T09:20:02Z' }).key, 'bulk');
@@ -459,9 +572,9 @@ is('a date on one stream does not take the other off',
        W.needsCheck({ phase: 'PH1', stage: 'Reservation Rejected', done_at: null },
                     { collected_on: '2026-03-10' }).key, 'mark');
     is('every reason gives a sentence, not a code',
-       ['nodate','nonote','bulk'].every(k => /[a-z]{4,}\s[a-z]/.test(
+       ['nostage','nonote','bulk'].every(k => /[a-z]{4,}\s[a-z]/.test(
           W.needsCheck(k === 'bulk' ? { phase:'Bulk', done_at:'2026-08-19T00:00:00Z' }
-                                    : { phase:'PH2', notes: k === 'nodate' ? 1 : 0, done_at:null }).why)), true);
+                                    : { phase:'PH2', notes: k === 'nostage' ? 1 : 0, done_at:null }).why)), true);
   }
 }
 
@@ -612,10 +725,13 @@ const bulk = (stage, status, open, initDone, statusB) => ({
    They are opposite on purpose, and this is here so neither gets "corrected"
    to match the other by somebody reading only one of them. */
 {
-  /* PH2: a second note is MORE material. The first is still sitting there. */
-  const twoNotes = { reservation: '1700002',
-                     gins: [note('4930000006', '2026-03-01'), note('4930000007', '2026-03-10')] };
-  is('PH2 takes the EARLIEST of two notes', W.ph2Ready(twoNotes), '2026-03-01T00:00:00Z');
+  /* PH2: a second issuance is MORE material. The first is still sitting
+     there, so the clock runs from the first one and not the latest. */
+  const twoIssues = [
+    { n: 'System Issuance Done', s: 'DONE', c: '2026-02-20T04:00:00Z', d: '2026-03-01T04:00:00Z' },
+    { n: 'System Issuance Done', s: 'DONE', c: '2026-03-05T04:00:00Z', d: '2026-03-10T04:00:00Z' }];
+  is('PH2 takes the EARLIEST of two issuances',
+     W.ph2Ready({ reservation: '1700002', gins: [] }, twoIssues), '2026-03-01T04:00:00Z');
 
   /* Bulk: a second initiation means the FIRST WAS VOIDED. Card 876's real
      shape - initiate, rejected, re-initiate - with invented dates. */

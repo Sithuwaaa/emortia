@@ -414,28 +414,62 @@
   /* ---- PH1: unchanged. The last task whose name starts "System Issuance
      Done", and done_at is when that task was created.
 
-     PH1 BELIEVES THE STAGE. PH2 BELIEVES THE DOCUMENT. That asymmetry is
-     deliberate and must not be tidied away in either direction: PH1's stage
-     is its only signal and has held across 384 rows, while a PH2 stream can
-     show 'System Issuance Done - ACE' with no note attached at all - seen on
-     real cards. Making PH1 wait for a document would empty its list; making
-     PH2 trust its stage would fill its list with material nobody has issued.
+     BOTH BELIEVE THE STAGE NOW, and the reason the asymmetry went is worth
+     keeping, because it was right for as long as it was reachable.
+
+     It said a PH2 stream could show 'System Issuance Done - ACE' with no note
+     attached, so PH2 had to wait for the document. That was true. What was
+     not known is that attachDocs could not place a note on a stream carrying
+     more than one reservation at all - it compared one reservation to the
+     whole "A / B / C" string with === - so 66 of 93 PH2 rows could never
+     hold a note whatever WorkHub had on the card. The document rule was not
+     protecting those rows; nothing was reaching it. It was unreachable, not
+     wrong, which is a different thing and is why it stood so long.
+
+     With the matcher fixed and a sync run on 15 Dec 2026, the picture is:
+
+                            collection   issuance done,   no issuance
+                            confirmed    not collected    stage done
+         has note               27             3               1
+         NO note                56             1               5
+
+     56 rows - 60% of PH2 - have a completed collection stage and no note,
+     and were reading "nothing says the material moved" about material
+     WorkHub says was collected. So the stage sets the dates and the note
+     corroborates. A row says which evidence it has, because stage-with-note
+     and stage-alone are different facts.
+
+     THE SIX ROWS WITH NO COMPLETED ISSUANCE STAGE still come to Needs
+     checking, and that is the case this paragraph now guards: not "PH2 is
+     not to be trusted", but "a row nothing has issued is not ready".
      ---- */
 
   /* ---- PH2 ----
-     ONE test, not two. A stream is ready when it has a reservation AND an
-     issuance note attached. There is no separate Activity / GRN field on the
-     form - a stream carries a reservation and a Project/PM order and nothing
-     else - so the number that was called "the GRN" IS the reservation.
+     A stream is ready when it has a reservation AND a completed issuance
+     stage. done_at is that stage's own completion date.
 
-     THE NOTE IS THE BINDING HALF. A reservation with no note is never ready,
-     whatever the stage says. The reservation is what the row is called; the
-     note is the evidence the material moved.
+     WHICH STAGE BELONGS TO WHICH STREAM. WorkHub writes the issuance stage
+     two ways: 'System Issuance Done - ACE' carries the stream in its name,
+     and a plain 'System Issuance Done' does not. On the 23 cards holding
+     both streams, 22 carry one of each - so the suffixed one is ACE's and
+     the plain one belongs to the stream that has no suffixed stage of its
+     own. A stream therefore takes its own suffixed stage if there is one
+     and the plain one otherwise, which is exactly how the figures above
+     were counted.
 
-     done_at is the NOTE'S OWN DOCUMENT DATE, not the card's last-updated. The
-     two differ by days: the note is written at the warehouse on the day the
-     material moved, and the card is touched again afterwards for reasons that
-     have nothing to do with the material. */
+     The suffix is read off the RAW task name and not through stem(), which
+     strips a trailing - AP or - MW as a division. ACE and Advantis are not
+     divisions and must survive it.
+
+     THE NOTE CORROBORATES, IT DOES NOT GATE. ready_by says which evidence a
+     row has - 'stage+note' or 'stage' - so a row ready on the stage alone
+     is visibly that, rather than being hidden or being passed off as the
+     same thing as a row with paper behind it.
+
+     The note's own document date is no longer what done_at is counted from.
+     The stage date is WorkHub's record of when the issuance completed, it
+     exists on every row that has one, and it does not depend on a PDF
+     having been fetched, parsed and placed. */
 
   /* ===================== REPEATED THINGS: TWO RULES, OPPOSITE, BOTH RIGHT ===
 
@@ -460,13 +494,46 @@
 
      Neither should ever be "corrected" to match the other.
      ========================================================================= */
-  function ph2Ready(stream) {
+  /* 'System Issuance Done' or 'System Issuance Done - <stream>', completed,
+     with its completion date. The suffix is captured from the raw name. */
+  var ISSUE = /^\s*system\s+issuance\s+done\s*(?:[-\u2013]\s*(.+?))?\s*$/i;
+  function issuances(timeline) {
+    return (timeline || []).filter(function (t) {
+      return ISSUE.test(s(t && t.n)) && !isOpen(t) && t && t.d;
+    });
+  }
+  function ph2Issued(timeline, stream) {
+    var all = issuances(timeline);
+    if (!all.length) return null;
+    var want = s(stream).toLowerCase();
+    var suffixOf = function (t) { var m = ISSUE.exec(s(t.n)); return m && m[1] ? s(m[1]).toLowerCase() : ''; };
+    var byDate = function (a, b) { return ms(a.d) - ms(b.d); };
+    /* this stream's own stage, if WorkHub named one */
+    var mine = all.filter(function (t) { return suffixOf(t) === want && want; });
+    if (mine.length) return mine.sort(byDate)[0].d;
+    /* otherwise the unsuffixed one, which belongs to whichever stream has no
+       stage of its own. EARLIEST, to match every other date on this row. */
+    var plain = all.filter(function (t) { return !suffixOf(t); });
+    return plain.length ? plain.sort(byDate)[0].d : null;
+  }
+  function ph2Ready(stream, timeline) {
     var st = stream || {};
-    var notes = (st.gins || []).filter(Boolean);
-    if (!s(st.reservation) || !notes.length) return null;
-    var days = notes.map(function (n) { return s(n.date); }).filter(Boolean).sort();
-    if (!days.length) return null;     /* issued, but no readable date on any note */
-    return days[0] + 'T00:00:00Z';     /* EARLIEST - see the block above */
+    if (!s(st.reservation)) return null;
+    return ph2Issued(timeline, st.stream);
+  }
+  /* WHICH EVIDENCE A ROW STANDS ON, derived and not stored.
+
+     done_at and notes are both on the row already, so a column for this
+     would hold nothing they do not: a PH2 row with a date is ready on its
+     stage, and notes says whether any paper came with it. Storing it would
+     be a migration, a publish field and a second thing to keep in step for
+     a value that can never disagree with the two beside it.
+
+     It is never hidden, though. 'stage' and 'stage+note' are different
+     facts and the page says which one it is looking at. */
+  function readyBy(t) {
+    if (!t || s(t.phase) !== 'PH2' || !t.done_at) return null;
+    return Number(t.notes) > 0 ? 'stage+note' : 'stage';
   }
   /* How many issuances a stream has had. One is the ordinary case; more than
      one is why done_at is the earliest, and the row says so. */
@@ -674,7 +741,7 @@
          is the whole of what "unattributed" means here, and it cannot be known
          from one stream alone. */
       var conf = confirmations(raw.timeline);
-      var stopped = live.map(function (x) { return ph2Collected(raw.timeline, ph2Ready(x)); });
+      var stopped = live.map(function (x) { return ph2Collected(raw.timeline, ph2Ready(x, raw.timeline)); });
       var usedTwice = {};
       stopped.forEach(function (d) { if (d) usedTwice[d] = (usedTwice[d] || 0) + 1; });
       return live
@@ -703,7 +770,7 @@
                become the "current stage" and move the row to a state it is
                not in. */
             timeline: (raw.timeline || []).filter(ph2Material),
-            doneAt: ph2Ready(x),
+            doneAt: ph2Ready(x, raw.timeline),
             notes: noteCount(x)
           }));
         });
@@ -928,14 +995,18 @@
                     ' could not be read' };
 
     if (ph === 'PH2' && !t.done_at) {
-      /* issued, but the paper does not say when */
+      /* A NOTE WITHOUT A STAGE IS NOT NOTHING, and it is not the same
+         complaint as an empty card: somebody has issuance paper for this
+         reservation while WorkHub has not completed the stage, which is a
+         card to go and look at rather than a queue to wait on. */
       if (t.notes)
-        return { key: 'nodate',
-                 why: 'an issuance note is attached but carries no readable date, so there is nothing to count from' };
+        return { key: 'nostage',
+                 why: 'an issuance note is attached but no issuance stage is complete in WorkHub - ' +
+                      'the paper and the workflow disagree' };
       /* reserved and nothing issued yet. Not ready - but shown here rather
          than left to look like an empty queue. */
       return { key: 'nonote',
-               why: 'reserved, but no issuance note is attached - nothing says the material moved' };
+               why: 'reserved, but no issuance stage is complete - nothing says the material moved' };
     }
 
     /* Bulk, approved, and WorkHub records no issuance step anywhere in that
@@ -1661,7 +1732,7 @@
            freshness: freshness, FRESH_WARN: FRESH_WARN, FRESH_BAD: FRESH_BAD,
            news: news, newsDigest: newsDigest, newsUnseen: newsUnseen, NEWS_DAYS: NEWS_DAYS, NEWS_BULK: NEWS_BULK,
            stem: stem, stems: stems, key: key, markOf: markOf,
-           rowsFor: rowsFor, ph2Ready: ph2Ready, ph2Material: ph2Material, attachDocs: attachDocs,
+           rowsFor: rowsFor, ph2Ready: ph2Ready, readyBy: readyBy, ph2Issued: ph2Issued, ph2Material: ph2Material, attachDocs: attachDocs,
            bulkApproved: bulkApproved, bulkState: bulkState, bulkStatus: bulkStatus,
            noteCount: noteCount, markOdd: markOdd,
            ph2Collected: ph2Collected, confirmations: confirmations,
