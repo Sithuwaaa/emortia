@@ -477,7 +477,13 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        #006400 light, and an exception list that grows for a shade
        stops governing anything. */
     wh24:     ['gbg','k-ready','k-issuing','k-reserving','k-approved',
-               'k-check','k-problem','k-collected','k-all']
+               'k-check','k-problem','k-collected','k-all'],
+    /* Team Directory in the WH24 look on People & work: --pw-g is the purple
+       ground gradient (three gradients, not a colour, the same shape as
+       wh24's --gbg), and --ic is the colour of one icon in the change log -
+       added, removed, edited or checked - a status, set per kind. The accent,
+       cards, lines and text all come from category.css. */
+    team:     ['pw-g','ic']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

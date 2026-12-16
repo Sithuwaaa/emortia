@@ -2072,6 +2072,16 @@
      vehicles. Three queries rather than a join, because supabase's embedded
      selects need a foreign-key hint and three round trips in parallel cost
      less than getting that wrong. */
+  /* The directory's change log (migration 079): newest first, the last 200. Filled by triggers,
+     never written from the page. A table that is not there yet reads as no changes, with the reason. */
+  async function teamActivity(){
+    const c = await client(); if (!c) return { rows: [], error: 'offline' };
+    const { data, error } = await c.from('team_activity').select('*').order('at', { ascending: false }).limit(200);
+    if (error) return { rows: [], error: /does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'The change log is not switched on yet - migration 079.' : error.message };
+    return { rows: (data || []).map(r => ({ at: r.at, action: r.action, kind: r.kind, name: r.name || '',
+      team: r.team || '', detail: r.detail || '', by: r.actor_name || '' })), error: null };
+  }
   async function teamLoad(){
     const c = await client(); if (!c) return { teams: [], error: 'offline' };
     const [g, p, v] = await Promise.all([
@@ -3105,7 +3115,7 @@
                 attendBooking, attendClearBooking, attendBookingSpans,
                 attendClearPhoto, attendDropRecord, attendClearBefore,
                 featureLocks, setFeatureLock, onFeatureLocks,
-                teamLoad, teamAddGroup, teamRenameGroup, teamDeleteGroup,
+                teamLoad, teamActivity, teamAddGroup, teamRenameGroup, teamDeleteGroup,
                 teamSavePerson, teamDeletePerson, teamVerify, teamSaveVehicle, teamDeleteVehicle,
                 teamSubscribe, teamNextSort: nextSort, teamApplyImport,
                 gateGet, gateSet,

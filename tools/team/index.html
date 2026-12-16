@@ -310,6 +310,7 @@
   <span class="hsep" aria-hidden="true"></span>
   <h1>Team Directory</h1>
   <span class="pill" id="tally">loading…</span>
+  <button class="tbell" id="tBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tPop" title="Inbox" aria-label="Inbox"></button>
   <button class="theme" id="themeBtn" type="button" aria-label="Toggle theme">☾</button>
 </header>
 
@@ -466,7 +467,11 @@
     return DB.teamLoad().then(function(r){
       S.loaded = true;
       S.err = r.error ? 'Could not read the directory. ' + r.error : '';
-      S.teams = r.teams || [];
+      /* A-Z: teams by name, and the members inside each team by name. Only the order on screen
+         (and in what is copied or downloaded) - the stored sort is untouched. */
+      var az = function(x, y){ return String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base', numeric: true }); };
+      S.teams = (r.teams || []).slice().sort(function(a, b){ return az(a.team, b.team); });
+      S.teams.forEach(function(t){ t.people = (t.people || []).slice().sort(function(a, b){ return az(a.name, b.name); }); });
       if (S.active !== 'ALL' && !S.teams.some(function(t){ return t.id === S.active; }))
         S.active = 'ALL';
       paint();
@@ -1299,6 +1304,213 @@
   load();
   /* a member added on the phone shows up on the laptop without a reload */
   if (DB && DB.teamSubscribe) DB.teamSubscribe(function(){ load(); });
+})();
+</script>
+<style id="team-pw">
+/* Team Directory in the WH24 look, People & work colours (15 Dec 2026): the purple ground, ink cards,
+   a still purple band over the list, flat capsule buttons, a bell and a round theme button in the bar.
+   Behaviour, wording and data are unchanged. */
+/* the ground is this category's own gradient (declared in family.test.js); every other colour - accent, cards,
+   lines, text - is the People & work family's, from category.css */
+html:not(#_):not(#__){--pw-g:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(95,33,140,.38) 0%,rgba(95,33,140,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#2a1240 0%,#1d0d2c 45%,#13081d 75%,#0c0512 100%)}
+html[data-theme="light"]:not(#_):not(#__){--pw-g:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f7f2fc 0%,#f0e8f9 45%,#e9dff6 75%,#e4d8f2 100%)}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--pw-g) fixed !important;color:var(--text)}
+html:not(#_):not(#__) .aurora-layer,html:not(#_):not(#__) .dust-layer{display:none !important}
+/* the bar runs into the page */
+html:not(#_):not(#__) .hdr{background:transparent !important;box-shadow:none !important;border:0 !important;height:64px;padding:0 24px !important;gap:12px !important;color:var(--text) !important}
+html:not(#_):not(#__) .hdr .bname,html:not(#_):not(#__) .hdr h1{color:var(--text) !important}
+html:not(#_):not(#__) .hdr h1{font-family:'Bricolage Grotesque',sans-serif;font-size:20px !important;font-weight:700}
+html:not(#_):not(#__) .hdr .hsep{background:var(--line3) !important}
+html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr #tally{display:none !important}
+html:not(#_):not(#__) .hdr .tbell,html:not(#_):not(#__) .hdr #themeBtn{position:relative;display:inline-flex !important;align-items:center;justify-content:center;flex:none;
+  width:44px;height:44px;padding:0;border-radius:999px;cursor:pointer;font-size:0 !important;line-height:0;color:var(--text) !important;
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr .tbell,html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(60,20,100,.35),0 0 0 1px rgba(60,20,100,.06)}
+html:not(#_):not(#__) .hdr .tbell:hover,html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+html:not(#_):not(#__) .hdr .tbell:active,html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr .tbell:focus-visible,html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .hdr .tbell{margin-left:auto}
+html:not(#_):not(#__) .hdr .tbell::before{content:'';width:21px;height:21px;background:currentColor;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html:not(#_):not(#__) .hdr .tbell::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2.5px var(--bar)}
+html:not(#_):not(#__) .hdr .tbell:hover::before,html:not(#_):not(#__) .hdr .tbell[aria-expanded="true"]::before{animation:tmBell .7s ease}
+@keyframes tmBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+html:not(#_):not(#__) .hdr #themeBtn::before{content:'';width:20px;height:20px;background:currentColor;-webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);color:#d97706}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .hdr .tbell::before{animation:none !important}}
+/* the inbox */
+html:not(#_):not(#__) .tpop{position:fixed;z-index:60;width:400px;max-width:calc(100vw - 24px);border-radius:26px;overflow:hidden;color:#fff;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 22px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black));
+  box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14);animation:tpopIn .42s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_):not(#__) .tpop[hidden]{display:none}
+@keyframes tpopIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .tpop h2{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_):not(#__) .tpop-x{grid-area:x;justify-self:end;position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;padding:0;font-size:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .tpop-x::before,html:not(#_):not(#__) .tpop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .tpop-x::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .tpop-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html:not(#_):not(#__) .tpop-st,html:not(#_):not(#__) .tpop-n{display:inline-flex;align-items:center;box-sizing:border-box;height:38px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:500 14px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.92)}
+html:not(#_):not(#__) .tpop-st{grid-area:st;justify-self:start;gap:7px;padding:0 14px 0 12px}
+html:not(#_):not(#__) .tpop-st i{width:8px;height:8px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html:not(#_):not(#__) .tpop-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
+html:not(#_):not(#__) .tpop-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#1a0828;font:800 14px 'Hanken Grotesk',sans-serif}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .tpop{animation:none}}
+/* two cards side by side, lined up top and bottom; the band stays still and only the list moves */
+@media (min-width:901px){
+  html:not(#_):not(#__) body{height:100vh;overflow:hidden}
+  html:not(#_):not(#__) .frame{height:calc(100vh - 64px);box-sizing:border-box;padding:22px clamp(16px,2.4vw,40px) 24px;
+    display:grid !important;grid-template-columns:300px minmax(0,1fr) !important;gap:18px;align-items:stretch !important}
+  html:not(#_):not(#__) .side{position:static !important;top:auto !important;max-height:none !important;height:100%;box-sizing:border-box;overflow-y:auto}
+  html:not(#_):not(#__) main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
+html:not(#_):not(#__) .side{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:24px;padding:12px 0 18px !important;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html:not(#_):not(#__) .nav{border-left:0 !important;border-radius:12px;margin:2px 10px;width:calc(100% - 20px);padding:10px 14px !important;font-size:14.5px !important}
+html:not(#_):not(#__) .nav.on{background:var(--accent) !important;color:var(--accent-ink) !important;font-weight:700}
+html:not(#_):not(#__) .nav.on i{opacity:.8}
+html:not(#_):not(#__) .navRow:has(.nav.on) .navX{color:var(--muted)}
+html:not(#_):not(#__) .sideAct{padding:14px 12px 0 !important}
+html:not(#_):not(#__) .sideAct .btn{width:100%;justify-content:center;height:44px}
+html:not(#_):not(#__) main{background:var(--card) !important;border:1px solid var(--line3);border-radius:24px;padding:0 0 22px !important;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+/* the still band: kicker, title, search and the actions on the category's purple */
+html:not(#_):not(#__) main > .top{position:sticky;top:0;z-index:5;padding:20px 22px 22px !important;gap:12px !important;align-items:center !important;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black)) !important}
+html:not(#_):not(#__) main > .top .kick{color:rgba(255,255,255,.8) !important}
+html:not(#_):not(#__) main > .top h1{color:#fff !important}
+html:not(#_):not(#__) main > .top .search{width:min(260px,100%);height:44px;border-radius:999px !important;padding:0 18px !important;
+  background:rgba(255,255,255,.14) !important;border:1px solid rgba(255,255,255,.3) !important;color:#fff !important}
+html:not(#_):not(#__) main > .top .search::placeholder{color:rgba(255,255,255,.75)}
+html:not(#_):not(#__) main > .top .search::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+html:not(#_):not(#__) .btn{border-radius:999px !important;height:44px;padding:0 18px !important;font-size:13.5px !important}
+html:not(#_):not(#__) main > .top .btn{background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.28) !important;color:#fff !important}
+html:not(#_):not(#__) main > .top .btn:hover{background:rgba(255,255,255,.22) !important}
+html:not(#_):not(#__) main > .top .btn.go{background:#fff !important;border-color:transparent !important;color:#1a0828 !important}
+html:not(#_):not(#__) .btn.go{background:var(--accent) !important;border-color:transparent !important;color:var(--accent-ink) !important;box-shadow:none !important}
+/* the list */
+html:not(#_):not(#__) main > .bar{padding:14px 22px 10px !important;margin:0 !important;border:0 !important}
+html:not(#_):not(#__) main .scroll{margin:0 22px !important;border-radius:16px;border:1px solid var(--line) !important;background:var(--card-2)}
+html:not(#_):not(#__) main table th{background:var(--card-2) !important;color:var(--muted) !important}
+html:not(#_):not(#__) main table td{border-color:var(--line) !important}
+html:not(#_):not(#__) .veh{margin-top:26px !important;padding-top:0 !important;border-top:0 !important}
+html:not(#_):not(#__) .veh > .top{padding:0 22px 12px !important}
+html:not(#_):not(#__) .veh .kick{color:var(--accent) !important}
+/* slim scrollbars inside both cards */
+html:not(#_):not(#__) .side::-webkit-scrollbar,html:not(#_):not(#__) main::-webkit-scrollbar{width:12px}
+html:not(#_):not(#__) .side::-webkit-scrollbar-button,html:not(#_):not(#__) main::-webkit-scrollbar-button{display:none;width:0;height:0}
+html:not(#_):not(#__) .side::-webkit-scrollbar-track,html:not(#_):not(#__) main::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+html:not(#_):not(#__) .side::-webkit-scrollbar-thumb,html:not(#_):not(#__) main::-webkit-scrollbar-thumb{border-radius:99px;border:4px solid transparent;background-clip:padding-box;background-color:rgba(215,176,246,.18)}
+html:not(#_):not(#__) .side:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) main:hover::-webkit-scrollbar-thumb{background-color:rgba(215,176,246,.34)}
+html[data-theme="light"]:not(#_):not(#__) .side::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) main::-webkit-scrollbar-thumb{background-color:rgba(60,20,100,.16)}
+/* no status dot after the tool's name */
+html:not(#_):not(#__) .hdr h1::after{display:none !important;content:none !important}
+/* the inbox with its feed: band on top, a dark sheet of changes that overlaps it */
+html:not(#_):not(#__) .tpop.feed{padding:0;display:flex;flex-direction:column;align-items:stretch;background:var(--card);max-height:min(640px,calc(100vh - 90px));width:420px}
+html:not(#_):not(#__) .tpop.feed .tpop-top{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 44px;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+html:not(#_):not(#__) .tpop-body{position:relative;flex:1 1 auto;min-height:0;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);overflow-y:auto;scrollbar-width:none;padding:6px 0 10px;color:var(--text)}
+html:not(#_):not(#__) .tpop-body::-webkit-scrollbar{display:none}
+html:not(#_):not(#__) .tf-day{padding:14px 22px 6px;font:700 12.5px 'Hanken Grotesk',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+html:not(#_):not(#__) .tf-it{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 22px}
+html:not(#_):not(#__) .tf-it + .tf-it::before{content:'';position:absolute;left:78px;right:0;top:0;height:1px;background:var(--line)}
+html:not(#_):not(#__) .tf-ic{--ic:var(--accent);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ic);background:color-mix(in srgb,var(--ic) 16%,transparent)}
+html:not(#_):not(#__) .tf-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html:not(#_):not(#__) .tf-it.add .tf-ic{--ic:#3fd47f}
+html:not(#_):not(#__) .tf-it.del .tf-ic{--ic:#ff7d92}
+html:not(#_):not(#__) .tf-it.edit .tf-ic{--ic:#ffc634}
+html:not(#_):not(#__) .tf-it.ok .tf-ic{--ic:#4ee0c4}
+html[data-theme="light"]:not(#_):not(#__) .tf-it.add .tf-ic{--ic:#1f9a68}
+html[data-theme="light"]:not(#_):not(#__) .tf-it.del .tf-ic{--ic:#c2405c}
+html[data-theme="light"]:not(#_):not(#__) .tf-it.edit .tf-ic{--ic:#9a6c00}
+html[data-theme="light"]:not(#_):not(#__) .tf-it.ok .tf-ic{--ic:#0f7f73}
+html:not(#_):not(#__) .tf-t{font:700 15px/1.25 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_):not(#__) .tf-s{font:400 13.5px/1.35 'Hanken Grotesk',sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_):not(#__) .tf-w{align-self:start;padding-top:2px;font:500 12.5px 'Hanken Grotesk',sans-serif;color:var(--muted);white-space:nowrap}
+html:not(#_):not(#__) .tf-none{padding:22px;color:var(--muted);font-size:14px}
+/* the band keeps one height for every team: one line, the title gives way (with …) before anything wraps */
+html:not(#_):not(#__) main > .top{flex-wrap:nowrap !important;min-height:112px;box-sizing:border-box}
+html:not(#_):not(#__) main > .top > div:first-child{flex:1 1 auto;min-width:0}
+html:not(#_):not(#__) main > .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_):not(#__) main > .top .search{flex:0 1 260px;min-width:150px}
+html:not(#_):not(#__) main > .top .btn{flex:none}
+/* moving between teams: the new team's pill pops in (S4) and the lists fade in slowly (V3) with the title easing up */
+@keyframes tmPop{0%{transform:scale(.9);opacity:.4}60%{transform:scale(1.03);opacity:1}100%{transform:none}}
+@keyframes tmFade{from{opacity:0}to{opacity:1}}
+@keyframes tmTitle{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .side.smove .nav.on{animation:tmPop .38s cubic-bezier(.3,1.3,.5,1) both}
+html:not(#_):not(#__) main.tmove .scroll,html:not(#_):not(#__) main.tmove .veh{animation:tmFade .5s ease both}
+html:not(#_):not(#__) main.tmove #title,html:not(#_):not(#__) main.tmove #kick{animation:tmTitle .5s cubic-bezier(.16,1,.3,1) both}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .side.smove .nav.on,html:not(#_):not(#__) main.tmove *{animation:none !important}}
+</style>
+<div class="tpop feed" id="tPop" role="dialog" aria-labelledby="tPopH" hidden><div class="tpop-top"><h2 id="tPopH">Inbox</h2><button class="tpop-x" id="tPopX" type="button" aria-label="Close"></button><span class="tpop-st"><i></i><span id="tPopV">Last change</span></span><span class="tpop-n"><b id="tPopN">0</b><span>changes</span></span></div><div class="tpop-body" id="tPopList"></div></div>
+<script id="team-bar">
+/* The bell opens the Inbox: every change made to the directory - added, removed, edited, verified - newest first,
+   with who made it and when. The band says when the last one was and how many there are. */
+(function(){
+  const B = document.getElementById('tBell'), P = document.getElementById('tPop'), T = document.getElementById('themeBtn');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ICON = {
+    add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    del:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+    edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' };
+  const VERB = { add:'Added', del:'Removed', edit:'Edited', ok:'Verified', unok:'Unverified' };
+  const WHAT = { person:'member', vehicle:'vehicle', team:'team' };
+  const pad = n => String(n).padStart(2, '0');
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; if (m < 1440) return Math.round(m / 60) + ' h ago';
+    const d = new Date(t); return d.getDate() + ' ' + d.toLocaleDateString('en-GB', { month: 'short' }); };
+  let LOG = [], ERR = '';
+  const kindOf = a => a.action === 'add' ? 'add' : a.action === 'remove' ? 'del' : (a.action === 'verify' || a.action === 'unverify') ? 'ok' : 'edit';
+  const draw = () => {
+    document.getElementById('tPopN').textContent = LOG.length;
+    document.getElementById('tPopV').textContent = LOG.length ? 'Last change · ' + ago(Date.parse(LOG[0].at)) : 'No changes yet';
+    const list = document.getElementById('tPopList');
+    if (!LOG.length){ list.innerHTML = '<div class="tf-none">' + esc(ERR || 'Nothing has changed yet. Every add, edit, removal and verification will be listed here.') + '</div>'; return; }
+    const today = new Date().toDateString(); let lastDay = '';
+    list.innerHTML = LOG.map(a => {
+      const t = Date.parse(a.at), d = new Date(t), day = d.toDateString() === today ? 'Today' : 'Earlier';
+      const k = kindOf(a);
+      const verb = a.action === 'add' ? 'Added' : a.action === 'remove' ? 'Removed' : a.action === 'verify' ? 'Verified' : a.action === 'unverify' ? 'Unverified' : a.action === 'move' ? 'Moved' : 'Edited';
+      const head = verb + ' ' + (WHAT[a.kind] || a.kind);
+      const sub = [a.name, a.action === 'move' && a.detail ? a.detail : a.team, a.detail && a.action === 'edit' ? a.detail : '', a.by ? 'by ' + a.by : ''].filter(Boolean).join(' · ');
+      const h = (day !== lastDay ? '<div class="tf-day">' + day + '</div>' : '');
+      lastDay = day;
+      return h + '<div class="tf-it ' + k + '"><span class="tf-ic">' + ICON[k] + '</span><span><div class="tf-t">' + esc(head) +
+        '</div><div class="tf-s">' + esc(sub) + '</div></span><span class="tf-w">' + (day === 'Today' ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : esc(ago(t))) + '</span></div>';
+    }).join('');
+  };
+  const load = () => (window.DB && DB.teamActivity ? DB.teamActivity() : Promise.resolve({ rows: [] }))
+    .then(r => { LOG = (r && r.rows) || []; ERR = (r && r.error) || ''; draw(); }).catch(e => { LOG = []; ERR = e.message; draw(); });
+  const place = () => { const r = B.getBoundingClientRect(), e = (T || B).getBoundingClientRect();
+    P.style.top = (r.bottom + 12) + 'px'; P.style.right = Math.max(12, innerWidth - e.right) + 'px'; };
+  const open = on => { P.hidden = !on; B.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on){ place(); load(); } };
+  B.addEventListener('click', e => { e.stopPropagation(); open(P.hidden); });
+  document.getElementById('tPopX').onclick = () => { open(false); B.focus(); };
+  document.addEventListener('click', e => { if (e.isTrusted && !P.hidden && !P.contains(e.target)) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden){ open(false); B.focus(); } });
+  addEventListener('resize', () => { if (!P.hidden) place(); });
+  load();
+})();
+</script>
+<script id="team-move">
+/* Moving between teams: the side list and the tables are rebuilt on every click, so the animation classes are
+   put back on after the rebuild - the pill pops, the lists fade in. */
+(function(){
+  const S = document.getElementById('side'), M = document.querySelector('main');
+  if (!S || !M) return;
+  const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(() => el.classList.remove(cls), 900); };
+  S.addEventListener('click', e => {
+    const b = e.target.closest('.nav[data-team]'); if (!b || b.classList.contains('on')) return;
+    requestAnimationFrame(() => { replay(S, 'smove'); replay(M, 'tmove'); });
+  }, true);
 })();
 </script>
 </body>

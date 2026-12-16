@@ -40,7 +40,8 @@ const KNOWN_BARE = [
      was listed for. The list shrank, which is the only direction it
      is allowed to move. */
   'tools/field-config/index.html',
-  'tools/team/index.html',
+  /* tools/team/index.html came off this list with the People & work theme: the team pill's pop and
+     the lists' fade both read prefers-reduced-motion and stop. */
 ];
 
 let pass = 0, fail = 0;

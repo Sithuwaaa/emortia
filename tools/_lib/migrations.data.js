@@ -233,6 +233,11 @@
         "file": "073_warehouse_reconcile_direct.sql",
         "table": "wh_items",
         "col": "reconciled_at"
+      },
+      {
+        "file": "079_team_activity.sql",
+        "table": "team_activity",
+        "col": null
       }
     ],
     "unverifiable": [
