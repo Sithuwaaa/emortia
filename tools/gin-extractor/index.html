@@ -628,10 +628,12 @@ render();
 html:not([data-theme="light"]):not(#_):not(#__){--card:#08130c !important;--card-2:#0d1c12 !important}
 html:not(#_):not(#__){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(23,95,47,.38) 0%,rgba(23,95,47,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#11371d 0%,#0c2815 45%,#081a0e 75%,#051109 100%)}
 html[data-theme="light"]:not(#_):not(#__){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(10,70,30,.05) 100%),linear-gradient(90deg,rgba(40,160,80,.10) 0%,rgba(40,160,80,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f1f9f2 0%,#e8f4ea 45%,#e1efe4 75%,#dbeadf 100%)}
-html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--gbg) fixed !important}
+/* every layer of the ground is fixed, not only the last: a layer left on scroll is sized to the element, so the
+   sticky bar's gradient and the page's stopped matching at the bar's lower edge */
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--gbg) !important;background-attachment:fixed !important}
 html:not(#_):not(#__) .scene{display:none !important}
 /* the bar runs into the page */
-html:not(#_):not(#__) .hdr{background:var(--gbg) fixed !important;border:0 !important;box-shadow:none !important;height:64px;padding:0 24px !important;gap:12px !important;
+html:not(#_):not(#__) .hdr{background:var(--gbg) !important;background-attachment:fixed !important;border:0 !important;box-shadow:none !important;height:64px;padding:0 24px !important;gap:12px !important;
   -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 html:not(#_):not(#__) .hdr::before,html:not(#_):not(#__) .hdr::after,html:not(#_):not(#__) .hdr h1::after{display:none !important}
 html:not(#_):not(#__) .hdr h1,html:not(#_):not(#__) .hdr .bname{color:var(--text) !important}
