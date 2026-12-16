@@ -444,6 +444,31 @@
     return recs.length;
   }
 
+  /* Empty a published list (the site lists): every row goes, and the heading row is kept with a count of 0 so
+     every open tab is told through the same live channel a publish uses. Owner only - the policies on the
+     table and on datasets are "for all using (is_owner())", so anybody else deletes nothing and the count
+     that comes back says so. */
+  async function datasetCount(key){
+    const c = await client(); if (!c) return { n: null, error: 'offline' };
+    const table = TABLE[key]; if (!table) return { n: null, error: 'No table mapped for "' + key + '"' };
+    const { count, error } = await c.from(table).select(KEYCOL[key], { count: 'exact', head: true });
+    if (error) return { n: null, error: /jwt|not authenticated|row-level security|permission/i.test(error.message)
+      ? 'Your sign-in has run out. Reload the page and sign in again.' : error.message };
+    return { n: count || 0, error: null };
+  }
+  async function datasetWipe(key){
+    const c = await client(); if (!c) throw noClient();
+    const s = await session(); if (!s) throw new Error('Sign in first.');
+    const table = TABLE[key]; if (!table) throw new Error('No table mapped for "' + key + '"');
+    const { error, count } = await c.from(table).delete({ count: 'exact' }).not(KEYCOL[key], 'is', null);
+    if (error) throw new Error(/row-level security|permission/i.test(error.message) ? 'Only Sithara can empty this list.' : error.message);
+    const { error: mErr } = await c.from('datasets').update(
+      { row_count: 0, updated_at: new Date().toISOString(), updated_by: s.user.id }).eq('key', key);
+    if (mErr) throw new Error(mErr.message);
+    await cacheSet(key, { cols: [], rows: [], savedAt: '', source: 'server' });
+    return count || 0;
+  }
+
   /* Another device published; refresh without a reload. */
   /* ---- ONE LIVE CHANNEL, DONE THE SAME WAY EVERY TIME ----
 
@@ -3100,7 +3125,7 @@
   window.DB = { configured, libSource, client, session, signIn, signUp, signOut, onAuth, emailForUsername, myProfile, setUsername,
                 fieldConfigLoad, fieldConfigSave, fieldConfigSubscribe,
                 materialsLoad, materialsSave, materialsSubscribe,
-                materialsCount, materialsWipe,
+                materialsCount, materialsWipe, datasetCount, datasetWipe,
                 trackVisit, trackSignIn, insightSummary, insightDaily, insightBy, insightDevices,
                 revokeDevice, unrevokeDevice, revokedAt, myVisitor,
                 attendPeople, attendAddPerson, attendRemovePerson, attendDay,

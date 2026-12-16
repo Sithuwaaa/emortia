@@ -487,7 +487,13 @@ console.log('\n--- no ungoverned chrome anywhere ---');
     /* GIN Extractor in the WH24 look: the same plain green ground as wh24
        (--gbg, three gradients, not a colour). Everything else is the
        Design & materials family's, from category.css. */
-    'gin-extractor': ['gbg']
+    'gin-extractor': ['gbg'],
+    /* Site Access Lookup in the WH24 look on Site intelligence: --sg is the
+       ember ground (three gradients, not a colour, the same shape as wh24's
+       --gbg), painted by the page and the header so the bar never changes
+       colour as the list scrolls. Accent, cards, lines and text all come
+       from category.css. */
+    'site-access': ['sg']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

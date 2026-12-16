@@ -310,7 +310,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=14"></script>
+<script src="../_lib/db.js?v=15"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <script>Access.protect({ feature: 'tool:site-access' });</script>
@@ -329,6 +329,7 @@
   <span class="hsep" aria-hidden="true"></span>
   <h1>Site Access Lookup</h1>
   <span class="pill" id="pill">loading…</span>
+  <button class="sbell" id="sBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sPop" title="Inbox" aria-label="Inbox"></button>
   <button class="theme" id="themeBtn" aria-label="Toggle theme">☾</button>
 </header>
 
@@ -410,5 +411,262 @@ window.LOOKUP_CONFIG = {
 };
 </script>
 <script src="../_lib/lookup.js?v=4"></script>
+<style id="site-wh24">
+/* Site Access Lookup in the WH24 look on Site intelligence (16 Dec 2026): a warm ember ground, ink cards, the search on a
+   still orange band, flat capsule buttons, a bell and a round theme button. What it searches, shows and publishes is unchanged. */
+html:not([data-theme="light"]):not(#_):not(#__){--card:#160a04 !important;--card-2:#211008 !important}
+html:not(#_):not(#__){--sg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(140,62,18,.36) 0%,rgba(140,62,18,.14) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#3a1a0a 0%,#2a1206 45%,#1a0b04 75%,#0f0602 100%)}
+html[data-theme="light"]:not(#_):not(#__){--sg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(120,50,10,.05) 100%),linear-gradient(90deg,rgba(255,120,40,.10) 0%,rgba(255,120,40,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#fdf5ef 0%,#faece2 45%,#f6e3d6 75%,#f2dccd 100%)}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--sg) !important;background-attachment:fixed !important}
+html:not(#_):not(#__) .aurora-layer,html:not(#_):not(#__) .dust-layer{display:none !important}
+html:not(#_):not(#__) .hdr{background:var(--sg) !important;background-attachment:fixed !important}
+html:not(#_):not(#__) .hdr h1::after{display:none !important;content:none !important}
+/* the bar runs into the page */
+html:not(#_):not(#__) .hdr{background:var(--sg) !important;background-attachment:fixed !important;box-shadow:none !important;border:0 !important;height:64px;padding:0 24px !important;gap:12px !important;color:var(--text) !important}
+html:not(#_):not(#__) .hdr .bname,html:not(#_):not(#__) .hdr h1{color:var(--text) !important}
+html:not(#_):not(#__) .hdr h1{font-family:'Bricolage Grotesque',sans-serif;font-size:20px !important;font-weight:700}
+html:not(#_):not(#__) .hdr .hsep{background:var(--line3) !important}
+html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr #pill{display:none !important}
+html:not(#_):not(#__) .hdr .sbell,html:not(#_):not(#__) .hdr #themeBtn{position:relative;display:inline-flex !important;align-items:center;justify-content:center;flex:none;
+  width:44px;height:44px;padding:0;border-radius:999px;cursor:pointer;font-size:0 !important;line-height:0;color:var(--text) !important;
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr .sbell,html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(60,20,100,.35),0 0 0 1px rgba(60,20,100,.06)}
+html:not(#_):not(#__) .hdr .sbell:hover,html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+html:not(#_):not(#__) .hdr .sbell:active,html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr .sbell:focus-visible,html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .hdr .sbell{margin-left:auto}
+html:not(#_):not(#__) .hdr .sbell::before{content:'';width:21px;height:21px;background:currentColor;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html:not(#_):not(#__) .hdr .sbell::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2.5px var(--bar)}
+html:not(#_):not(#__) .hdr .sbell:hover::before,html:not(#_):not(#__) .hdr .sbell[aria-expanded="true"]::before{animation:smBell .7s ease}
+@keyframes smBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+html:not(#_):not(#__) .hdr #themeBtn::before{content:'';width:20px;height:20px;background:currentColor;-webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);color:#d97706}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .hdr .sbell::before{animation:none !important}}
+/* the inbox */
+html:not(#_):not(#__) .spop{position:fixed;z-index:60;width:400px;max-width:calc(100vw - 24px);border-radius:26px;overflow:hidden;color:#fff;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 22px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black));
+  box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14);animation:spopIn .42s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_):not(#__) .spop[hidden]{display:none !important}
+@keyframes spopIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .spop h2{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_):not(#__) .spop-x{grid-area:x;justify-self:end;position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;padding:0;font-size:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .spop-x::before,html:not(#_):not(#__) .spop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .spop-x::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .spop-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html:not(#_):not(#__) .spop-st,html:not(#_):not(#__) .spop-n{display:inline-flex;align-items:center;box-sizing:border-box;height:38px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:500 14px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.92)}
+html:not(#_):not(#__) .spop-st{grid-area:st;justify-self:start;gap:7px;padding:0 14px 0 12px}
+html:not(#_):not(#__) .spop-st i{width:8px;height:8px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html:not(#_):not(#__) .spop-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
+html:not(#_):not(#__) .spop-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#1a0828;font:800 14px 'Hanken Grotesk',sans-serif}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .spop{animation:none}}
+
+/* the still band: list/map, search and the filter row on the category's orange */
+html:not(#_):not(#__) main{padding:22px clamp(16px,2.4vw,40px) 40px !important}
+html:not(#_):not(#__) main > .top{position:sticky;top:64px;z-index:15;margin:0 0 18px !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__) main > .top > .wrap{max-width:none !important;margin:0 !important;border-radius:24px;padding:20px 22px !important;color:#fff;
+  display:grid !important;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"tabs search" "bar bar";column-gap:14px;row-gap:14px;align-items:center;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,color-mix(in srgb,var(--accentD) 82%,#2a0d00),color-mix(in srgb,var(--accentD) 42%,black)) !important;
+  box-shadow:0 18px 40px -24px rgba(0,0,0,.8)}
+html:not(#_):not(#__) .top .vtabs{grid-area:tabs;margin:0 !important;height:48px;box-sizing:border-box;padding:4px !important;border-radius:999px !important;background:rgba(0,0,0,.2) !important;border:1px solid rgba(255,255,255,.25) !important}
+html:not(#_):not(#__) .top .vtabs button{height:38px;border-radius:999px !important;padding:0 20px !important;color:#fff !important;font-weight:700 !important;background:transparent !important}
+html:not(#_):not(#__) .top .vtabs button.on{background:#fff !important;color:#1d0c03 !important;box-shadow:none !important}
+html:not(#_):not(#__) .top .search{grid-area:search;margin:0 !important;height:48px;border-radius:999px !important;background:rgba(255,255,255,.14) !important;border:1px solid rgba(255,255,255,.32) !important;box-shadow:none !important}
+html:not(#_):not(#__) .top .search input{color:#fff !important}
+html:not(#_):not(#__) .top .search input::placeholder{color:rgba(255,255,255,.75)}
+html:not(#_):not(#__) .top .search .ic,html:not(#_):not(#__) .top #qClr{color:#fff !important}
+html:not(#_):not(#__) .top .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+html:not(#_):not(#__) .top > .wrap > .bar{grid-area:bar;margin:0 !important}
+html:not(#_):not(#__) .top #fPanel{grid-column:1/-1}
+html:not(#_):not(#__) .top #tray{grid-column:1/-1}
+html:not(#_):not(#__) .top #plan{grid-column:1/-1}
+html:not(#_):not(#__) .top .fp,html:not(#_):not(#__) .top .ghost{height:40px;border-radius:999px !important;padding:0 16px !important;background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.28) !important;color:#fff !important;font-weight:700 !important}
+html:not(#_):not(#__) .top .fp.on,html:not(#_):not(#__) .top .fp[aria-pressed="true"]{background:#fff !important;color:#1d0c03 !important}
+html:not(#_):not(#__) .top #count{color:rgba(255,255,255,.85) !important;font-family:'Space Mono',monospace}
+/* results and the open site: ink cards */
+html:not(#_):not(#__) main > .body{max-width:none !important;margin:0 !important;gap:18px !important}
+html:not(#_):not(#__) #list .ll{color:var(--muted) !important}
+html:not(#_):not(#__) #list .card{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:20px !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important;
+  transition:transform .25s cubic-bezier(.22,.8,.24,1),border-color .2s ease}
+html:not(#_):not(#__) #list .card:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) #list .card.on{border:2px solid var(--accent) !important;background:var(--card) !important}
+html:not(#_):not(#__) #list .cid,html:not(#_):not(#__) #detail .did{color:var(--accent) !important}
+html:not(#_):not(#__) #detail{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:24px !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important;
+  position:sticky;top:calc(64px + 210px);max-height:calc(100vh - 64px - 230px);overflow-y:auto}
+html:not(#_):not(#__) .navb,html:not(#_):not(#__) .planb,html:not(#_):not(#__) #detail .bp,html:not(#_):not(#__) #detail .bs,html:not(#_):not(#__) #detail .ghost{border-radius:999px !important;box-shadow:none !important;background-image:none !important}
+html:not(#_):not(#__) .navb,html:not(#_):not(#__) #detail .bp{background:var(--accent) !important;color:var(--accent-ink) !important;border:0 !important;font-weight:700 !important}
+html:not(#_):not(#__) .planb,html:not(#_):not(#__) #detail .bs,html:not(#_):not(#__) #detail .ghost{background:transparent !important;border:1px solid var(--line3) !important;color:var(--text) !important}
+html:not(#_):not(#__) #detail #dLeaf{border-radius:18px !important;overflow:hidden}
+html:not(#_):not(#__) #detail > *{flex-shrink:0}
+/* slim scrollbar in the open site */
+html:not(#_):not(#__) #detail::-webkit-scrollbar{width:12px}
+html:not(#_):not(#__) #detail::-webkit-scrollbar-button{display:none;width:0;height:0}
+html:not(#_):not(#__) #detail::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+html:not(#_):not(#__) #detail::-webkit-scrollbar-thumb{border-radius:99px;border:4px solid transparent;background-clip:padding-box;background-color:rgba(255,200,153,.2)}
+/* the search clear: the same round button as Material Codes - an ink circle with a drawn cross that turns on hover */
+html:not(#_):not(#__) .top #qClr{position:relative;flex:none;width:34px;height:34px;margin-right:-8px;padding:0 !important;border-radius:50% !important;font-size:0 !important;line-height:0;cursor:pointer;
+  background:var(--card) !important;border:1px solid var(--line3) !important;color:var(--text) !important;transition:background .2s ease,color .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .top #qClr::before,html:not(#_):not(#__) .top #qClr::after{content:'';position:absolute;left:50%;top:50%;width:13px;height:2px;margin:-1px 0 0 -6.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .top #qClr::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .top #qClr:hover{background:var(--accent) !important;color:var(--accent-ink) !important;transform:rotate(90deg)}
+html[data-theme="light"]:not(#_):not(#__) .top #qClr{background:#fff !important;border-color:transparent !important;color:#1d0c03 !important}
+html:not(#_):not(#__) .top #qClr[hidden]{display:none !important}
+/* no strip between the bar and the band: the band carries the ground above itself, so nothing scrolls through the gap */
+html:not(#_):not(#__) main{padding-top:0 !important}
+html:not(#_):not(#__) main > .top{padding:22px 0 0 !important;margin-bottom:18px !important;background:var(--sg) !important;background-attachment:fixed !important}
+/* Split cards (N1, chosen): band and list in one card on the left, the open site in one card on the right; both fill the window and scroll on their own */
+@media (min-width:1000px){
+html:not(#_):not(#__) body{height:100vh;overflow:hidden}
+html:not(#_):not(#__) main{height:calc(100vh - 64px);box-sizing:border-box;padding-bottom:22px !important;display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,44%);grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px}
+html:not(#_):not(#__) main > :not(.top):not(.body){grid-column:1 / -1;grid-row:3}
+html:not(#_):not(#__) main > .top{grid-column:1;grid-row:1;position:static;margin:0 !important;padding-top:22px !important;background:none !important}
+html:not(#_):not(#__) main > .top > .wrap{border-radius:24px 24px 0 0;box-shadow:none}
+html:not(#_):not(#__) main > .body{display:contents}
+html:not(#_):not(#__) #list{grid-column:1;grid-row:2;overflow-y:auto;background:var(--card);border:1px solid var(--line3);border-top:0;border-radius:0 0 24px 24px;padding:6px 0 10px;min-height:0}
+html:not(#_):not(#__) #list .ll{padding:10px 20px}
+html:not(#_):not(#__) #list .card{border:0 !important;border-radius:0 !important;box-shadow:none !important;margin:0 !important;border-top:1px solid var(--line) !important;background:transparent !important}
+html:not(#_):not(#__) #list .card:hover{transform:none;background:color-mix(in srgb,var(--text) 4%,transparent) !important}
+html:not(#_):not(#__) #list .card.on{box-shadow:inset 4px 0 0 var(--accent) !important;background:color-mix(in srgb,var(--accent) 9%,transparent) !important}
+html:not(#_):not(#__) #detail{grid-column:2;grid-row:1 / span 2;margin-top:22px;position:static;max-height:none;min-height:0}
+}
+/* the bar is the page: no blur behind it, so it cannot read as a separate strip */
+html:not(#_):not(#__) .hdr{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:not(#_):not(#__) main > footer{display:none !important}
+/* List / Map: one white capsule glides between the two */
+html:not(#_):not(#__) .top .vtabs{position:relative}
+html:not(#_):not(#__) .top .vtabs button{position:relative;z-index:1;transition:color .3s ease}
+html.vglide:not(#_):not(#__) .top .vtabs button.on{background:transparent !important}
+.vt-bub{position:absolute;left:0;top:0;z-index:0;border-radius:999px;background:#fff;pointer-events:none;
+  transition:transform .45s cubic-bezier(.3,1.25,.45,1),width .45s cubic-bezier(.3,1.25,.45,1)}
+@media (prefers-reduced-motion:reduce){.vt-bub{transition:none !important}}
+/* slim scrollbars in the list and the open site, no arrows */
+html:not(#_):not(#__) #list::-webkit-scrollbar,html:not(#_):not(#__) #detail::-webkit-scrollbar{width:12px}
+html:not(#_):not(#__) #list::-webkit-scrollbar-button,html:not(#_):not(#__) #detail::-webkit-scrollbar-button{display:none;width:0;height:0}
+html:not(#_):not(#__) #list::-webkit-scrollbar-track,html:not(#_):not(#__) #detail::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+html:not(#_):not(#__) #list::-webkit-scrollbar-thumb,html:not(#_):not(#__) #detail::-webkit-scrollbar-thumb{border-radius:99px;border:4px solid transparent;background-clip:padding-box;background-color:rgba(255,200,153,.18)}
+html:not(#_):not(#__) #list:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) #detail:hover::-webkit-scrollbar-thumb{background-color:rgba(255,200,153,.34)}
+html[data-theme="light"]:not(#_):not(#__) #list::-webkit-scrollbar-thumb,html[data-theme="light"]:not(#_):not(#__) #detail::-webkit-scrollbar-thumb{background-color:rgba(120,50,10,.18)}
+@supports not selector(::-webkit-scrollbar){html:not(#_):not(#__) #list,html:not(#_):not(#__) #detail{scrollbar-width:thin;scrollbar-color:rgba(255,200,153,.3) transparent}}
+/* the inbox with its sheet: the list's source, and for the owner the upload and the account */
+html:not(#_):not(#__) .spop.feed{padding:0;display:flex;flex-direction:column;align-items:stretch;background:var(--card);width:420px}
+html:not(#_):not(#__) .spop.feed .spop-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 44px;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,color-mix(in srgb,var(--accentD) 82%,#2a0d00),color-mix(in srgb,var(--accentD) 42%,black))}
+html:not(#_):not(#__) .spop-body{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:18px 22px 22px;color:var(--text)}
+html:not(#_):not(#__) .spop-body .sh{font:700 12.5px 'Hanken Grotesk',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+html:not(#_):not(#__) .spop-body footer{display:flex !important;flex-direction:column;gap:10px;margin:0 !important;padding:0 !important;border:0 !important;text-align:left !important;
+  font:400 14px/1.45 'Hanken Grotesk',sans-serif !important;color:color-mix(in srgb,var(--muted) 55%,var(--text)) !important;background:none !important}
+html:not(#_):not(#__) .spop-body footer br{display:none}
+html:not(#_):not(#__) .spop-body #refresh{order:2;display:flex;align-items:center;justify-content:center;height:48px;border-radius:999px;background:var(--accent);color:var(--accent-ink) !important;
+  font:700 15px 'Hanken Grotesk',sans-serif;text-decoration:none;transition:transform .25s cubic-bezier(.22,.8,.24,1),filter .2s}
+html:not(#_):not(#__) .spop-body #refresh::before{content:'⬆';margin-right:8px}
+html:not(#_):not(#__) .spop-body #refresh:hover{transform:translateY(-2px);filter:brightness(1.06)}
+html:not(#_):not(#__) .spop-body #acct{order:3;display:flex;align-items:center;justify-content:center;height:44px;border-radius:999px;border:1px solid var(--line3);color:var(--text) !important;
+  font:600 14px 'Hanken Grotesk',sans-serif;text-decoration:none}
+html:not(#_):not(#__) .spop-body #acct:hover{border-color:var(--accent)}
+/* the inbox sheet the way Material Codes has it: heading, the upload as one capsule, the source as a note under it; no account line */
+html:not(#_):not(#__) .spop-body #acct{display:none !important}
+html:not(#_):not(#__) .spop-body footer{gap:12px}
+html:not(#_):not(#__) .spop-body #refresh{order:1;height:52px}
+html:not(#_):not(#__) .spop-body footer::after{content:none}
+html:not(#_):not(#__) .spop-body .src{order:2;font:400 14px/1.45 'Hanken Grotesk',sans-serif;color:color-mix(in srgb,var(--muted) 55%,var(--text))}
+html:not(#_):not(#__) .spop-body #wipe{order:1;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:999px;border:0;cursor:pointer;
+  background:var(--badT,#e2607a);color:#1a0505;font:700 15px 'Hanken Grotesk',sans-serif;transition:transform .25s cubic-bezier(.22,.8,.24,1),filter .2s}
+html:not(#_):not(#__) .spop-body #wipe:hover:not([disabled]){transform:translateY(-2px);filter:brightness(1.06)}
+html:not(#_):not(#__) .spop-body #wipe[disabled]{opacity:.55;cursor:default}
+/* results: glow cards (R7, chosen): rounded cards with a faint warm sheen, the name larger */
+html:not(#_):not(#__) #list{padding:6px 12px 12px !important}
+html:not(#_):not(#__) #list .card{margin:0 0 10px !important;border-radius:20px !important;border:1px solid var(--line) !important;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%),var(--card-2) !important}
+html:not(#_):not(#__) #list .card .cnm{font-size:18px !important}
+html:not(#_):not(#__) #list .card.on{border-color:var(--accent) !important;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),var(--card-2) !important}
+/* the open site's name band: floating (B4, chosen) */
+/* A2 · the open site's name on an orange band */
+html:not(#_):not(#__) #detail{padding:0 !important}
+html:not(#_):not(#__) #detail > div:first-child{padding:22px 24px 24px;color:#fff;margin-bottom:16px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,color-mix(in srgb,var(--accentD) 82%,#2a0d00),color-mix(in srgb,var(--accentD) 42%,black))}
+html:not(#_):not(#__) #detail > div:first-child *{color:#fff !important}
+html:not(#_):not(#__) #detail .dnm{font-size:28px !important}
+html:not(#_):not(#__) #detail > *:not(:first-child){margin-left:22px !important;margin-right:22px !important}
+html:not(#_):not(#__) #detail > div:first-child{margin:14px 14px 16px;border-radius:20px;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+html:not(#_):not(#__) #detail > div:first-child .dad::before{content:'⌖ ';opacity:.8}
+/* inbox colours as Material Codes has them: a clean accent band (no brown), a deep button with white ink in light, white ink on the red in light */
+html:not(#_):not(#__) .spop.feed .spop-top{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,#c2652c,color-mix(in srgb,#c2652c 50%,black))}
+html[data-theme="light"]:not(#_):not(#__) .spop.feed .spop-top{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+html[data-theme="light"]:not(#_):not(#__) .spop-body #refresh{background:var(--accentD);color:#fff !important}
+html[data-theme="light"]:not(#_):not(#__) .spop-body #wipe{color:#fff}
+</style>
+<div class="spop feed" id="sPop" role="dialog" aria-labelledby="sPopH" hidden><div class="spop-top"><h2 id="sPopH">Inbox</h2><button class="spop-x" id="sPopX" type="button" aria-label="Close"></button><span class="spop-st"><i></i><span id="sPopU">Last update</span></span><span class="spop-n"><b id="sPopN">0</b><span>sites</span></span></div><div class="spop-body" id="sPopBody"><div class="sh">Site list</div></div></div>
+<script id="site-bar">
+/* The bell opens the Inbox: when the list was last published and how many sites it holds, read off the page's own pill. */
+(function(){
+  const B = document.getElementById('sBell'), P = document.getElementById('sPop'), T = document.getElementById('themeBtn');
+  const fill = () => {
+    const pill = document.getElementById('pill'), t = pill ? pill.textContent : '';
+    const b = pill && pill.querySelector('b');
+    document.getElementById('sPopN').textContent = b ? b.textContent : '0';
+    const m = /updated\s+([^·]+)/i.exec(t);
+    document.getElementById('sPopU').textContent = m ? 'Last update · ' + m[1].trim() : 'Last update · not known';
+  };
+  const place = () => { const r = B.getBoundingClientRect(), e = (T || B).getBoundingClientRect();
+    P.style.top = (r.bottom + 12) + 'px'; P.style.right = Math.max(12, innerWidth - e.right) + 'px'; };
+  const open = on => { P.hidden = !on; B.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on){ fill(); place(); } };
+  B.addEventListener('click', e => { e.stopPropagation(); open(P.hidden); });
+  document.getElementById('sPopX').onclick = () => { open(false); B.focus(); };
+  document.addEventListener('click', e => { if (e.isTrusted && !P.hidden && !P.contains(e.target)) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden){ open(false); B.focus(); } });
+  addEventListener('resize', () => { if (!P.hidden) place(); });
+  /* lookup.js writes its footer - where the list comes from and, for the owner, the upload and the
+     account - at the end of main; it lives in the Inbox instead */
+  const lift = () => { const f = document.querySelector('main > footer'); if (!f) return;
+    /* the dots between the links read as stray marks once they are buttons */
+    [...f.childNodes].forEach(n => { if (n.nodeType === 3 && /^[\s·]*$/.test(n.textContent)) n.remove(); });
+    /* the source line becomes the note under the button */
+    [...f.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) { const s = document.createElement('span'); s.className = 'src'; s.textContent = n.textContent.trim().replace(/\s*·\s*$/, ''); f.replaceChild(s, n); } });
+    /* the owner empties the list from here too, the same two questions as Material Codes */
+    const up = f.querySelector('#refresh');
+    if (up && !f.querySelector('#wipe')) {
+      const w = document.createElement('button'); w.type = 'button'; w.id = 'wipe'; w.className = 'emptybtn';
+      w.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>Empty the list…';
+      w.onclick = askWipe; up.after(w);
+    }
+    document.getElementById('sPopBody').appendChild(f); };
+  const say = (m, ms) => { const t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('show');
+    clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('show'), ms || 2600); };
+  async function askWipe(){
+    const btn = document.getElementById('wipe');
+    if (!window.DB || !DB.datasetCount || !DB.datasetWipe || !window.Ask){ say('The database library did not load.', 4000); return; }
+    btn.disabled = true; let n = null;
+    try { const r = await DB.datasetCount('site_access'); if (r.error || r.n === null){ say(r.error || 'Could not read the count.', 4000); return; } n = r.n; }
+    finally { btn.disabled = false; }
+    if (!n){ say('The list is already empty.', 3000); return; }
+    const ok = await Ask.twice([
+      { title: 'Empty the site list?', body: 'All ' + n.toLocaleString() + ' sites, counted just now, are removed for everybody who looks up a site. There is a second question after this one.', no: 'Cancel', yes: 'Yes, go on' },
+      { title: 'This cannot be undone.', body: 'Nothing else is touched. The list stays empty until a workbook is uploaded again.', no: 'No, keep them', yes: 'Empty it' }]);
+    if (!ok){ say('Nothing was removed'); return; }
+    btn.disabled = true;
+    try { const gone = await DB.datasetWipe('site_access'); say(gone.toLocaleString() + ' sites removed', 3000); setTimeout(() => location.reload(), 1200); }
+    catch (e){ say(e.message, 5000); btn.disabled = false; }
+  }
+  lift(); new MutationObserver(lift).observe(document.querySelector('main'), { childList: true });
+  /* List / Map: one capsule glides from the old choice to the new one */
+  const V = document.getElementById('vtabs');
+  if (V) {
+    const bub = document.createElement('span'); bub.className = 'vt-bub'; V.prepend(bub);
+    document.documentElement.classList.add('vglide');
+    const go = instant => { const on = V.querySelector('button.on'); if (!on) { bub.style.opacity = 0; return; }
+      if (instant) bub.style.transition = 'none';
+      Object.assign(bub.style, { opacity: 1, width: on.offsetWidth + 'px', height: on.offsetHeight + 'px', transform: 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)' });
+      if (instant) { void bub.offsetWidth; bub.style.transition = ''; } };
+    go(true); new MutationObserver(() => go(false)).observe(V, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', () => go(true)); if (document.fonts) document.fonts.ready.then(() => go(true));
+  }
+})();
+</script>
 </body>
 </html>
