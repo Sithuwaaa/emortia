@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="design" data-look="leaf">
+<html lang="en" data-cat="design">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -209,51 +209,8 @@
 <link rel="stylesheet" href="../_lib/nav.css?v=7">
 <link rel="stylesheet" href="../_lib/category.css?v=13">
 <!-- the Material Codes look: leaf green on liquid glass, over the waterfront photo -->
-<link rel="stylesheet" href="../_lib/leaf-glass.css?v=3">
 <style>
-  /* GIN Extractor on the leaf look. Panels are the big soft glass tiles of
-     What To Do: 32px corners, a wide sheen, the photo glowing through. */
-  html[data-look="leaf"] main{max-width:none;padding:22px 24px 18px}
-  html[data-look="leaf"] .card{
-    background:var(--g-sheen),var(--g-base) !important;
-    -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
-    border:1px solid var(--g-edge) !important;border-radius:32px;
-    box-shadow:var(--g-shadow) !important;margin-bottom:18px}
-  html[data-look="leaf"] .card-pad{padding:22px}
-  /* the drop zone: a second, lighter layer inside the tile */
-  html[data-look="leaf"] #drop{border-radius:22px;border:2px dashed var(--line3);
-    background:rgba(255,255,255,.05);padding:44px 16px}
-  html[data-look="leaf"][data-theme="light"] #drop{background:rgba(255,255,255,.55)}
-  html[data-look="leaf"] #drop:hover,html[data-look="leaf"] #drop.over{border-color:var(--accent);background:var(--glowSoft)}
-  html[data-look="leaf"] #drop .big{font-family:'Bricolage Grotesque',sans-serif;font-size:22px;letter-spacing:-.01em}
-  html[data-look="leaf"] #drop .hint{color:var(--muted);font-size:13.5px}
-  html[data-look="leaf"] .frow{background:rgba(255,255,255,.06);border-color:var(--line);border-radius:14px}
-  html[data-look="leaf"][data-theme="light"] .frow{background:rgba(255,255,255,.6)}
-  /* tile headers */
-  html[data-look="leaf"] .bar{padding:18px 22px;border-bottom:1px solid var(--line)}
-  html[data-look="leaf"] .bar h2{font-family:'Bricolage Grotesque',sans-serif;font-size:21px;font-weight:700;letter-spacing:-.01em}
-  html[data-look="leaf"] .count{color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.04em}
-  /* B1 buttons */
-  html[data-look="leaf"] button.btn{border-radius:999px;padding:9px 18px}
-  html[data-look="leaf"] button.btn.primary.pri,html[data-look="leaf"][data-theme="light"] button.btn.primary.pri{
-    background:#27A300 !important;border:1.5px solid #27A300 !important;color:#FFFFFF !important;text-shadow:none}
-  html[data-look="leaf"] button.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
-  html[data-look="leaf"] .ghost{background:transparent !important;border:1.5px solid var(--accentB) !important;color:var(--text) !important}
-  html[data-look="leaf"][data-theme="light"] .ghost{border-color:#0B6B2A !important;color:#0B4A1D !important}
-  /* tables: clear on the glass, a green header band, soft zebra rows */
-  html[data-look="leaf"] .tablebox{padding:0 10px 12px}
-  html[data-look="leaf"] th{background:transparent;color:var(--accentB);font-family:'Space Mono',monospace;
-    font-size:10.5px;letter-spacing:.07em;border-bottom:1.5px solid var(--line3);position:static}
-  html[data-look="leaf"] td{border-bottom:1px solid var(--line);color:var(--text)}
-  html[data-look="leaf"] tbody tr:nth-child(even) td{background:rgba(255,255,255,.035)}
-  html[data-look="leaf"][data-theme="light"] tbody tr:nth-child(even) td{background:rgba(0,100,0,.04)}
-  html[data-look="leaf"] tbody tr:hover td{background:var(--glowSoft)}
-  html[data-look="leaf"] td.mono:first-child{color:var(--accentB);font-weight:700}
-  /* the empty-table line is text, not a glass tile */
-  html[data-look="leaf"] td.empty{background:none !important;border:0 !important;box-shadow:none !important;
-    -webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--muted)}
-  /* the footer line sits on the photo, so it is light with a soft lift in both modes */
-  html[data-look="leaf"] footer{color:#E6F7E4 !important;text-shadow:0 1px 3px rgba(0,0,0,.8);padding:4px 0 14px}
+  /* the leaf look (data-look="leaf") came off this page with the WH24 look; its rules went with it. */
   /* back to top: a glass pill, bottom right. It only appears once the page
      has been scrolled 500px, so with a short table it never shows. */
   .totop{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;align-items:center;gap:10px;
@@ -276,6 +233,7 @@
   <span class="hsep" aria-hidden="true"></span>
   <h1>GIN Extractor</h1>
   <span class="pill" id="pill"><b>0</b> materials saved</span>
+  <button class="gbell" id="gBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="gPop" title="Inbox" aria-label="Inbox"></button>
   <button class="theme" id="themeBtn" aria-label="Toggle theme">☾</button>
 </header>
 
@@ -661,6 +619,104 @@ render();
     if (on === !b.hidden) return; b.hidden = !on;
   }, { passive: true });
   b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+})();
+</script>
+<style id="gin-wh24">
+/* GIN Extractor in the WH24 look (Design & materials), 15 Dec 2026: the plain green ground instead of the photograph,
+   WH24 ink cards, the drop zone on a green band, flat capsule buttons, a bell and a round theme button in the bar.
+   What it reads, keeps and exports is unchanged. */
+html:not([data-theme="light"]):not(#_):not(#__){--card:#08130c !important;--card-2:#0d1c12 !important}
+html:not(#_):not(#__){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(23,95,47,.38) 0%,rgba(23,95,47,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#11371d 0%,#0c2815 45%,#081a0e 75%,#051109 100%)}
+html[data-theme="light"]:not(#_):not(#__){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(10,70,30,.05) 100%),linear-gradient(90deg,rgba(40,160,80,.10) 0%,rgba(40,160,80,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f1f9f2 0%,#e8f4ea 45%,#e1efe4 75%,#dbeadf 100%)}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--gbg) fixed !important}
+html:not(#_):not(#__) .scene{display:none !important}
+/* the bar runs into the page */
+html:not(#_):not(#__) .hdr{background:var(--gbg) fixed !important;border:0 !important;box-shadow:none !important;height:64px;padding:0 24px !important;gap:12px !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:not(#_):not(#__) .hdr::before,html:not(#_):not(#__) .hdr::after,html:not(#_):not(#__) .hdr h1::after{display:none !important}
+html:not(#_):not(#__) .hdr h1,html:not(#_):not(#__) .hdr .bname{color:var(--text) !important}
+html:not(#_):not(#__) .hdr h1{font:700 20px 'Bricolage Grotesque',sans-serif !important}
+html:not(#_):not(#__) .hdr .acc-chip,html:not(#_):not(#__) .hdr #pill{display:none !important}
+html:not(#_):not(#__) .hdr .gbell,html:not(#_):not(#__) .hdr #themeBtn{position:relative;display:inline-flex !important;align-items:center;justify-content:center;flex:none;
+  width:44px;height:44px;padding:0;border-radius:999px;cursor:pointer;font-size:0 !important;line-height:0;color:var(--text) !important;
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr .gbell,html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06)}
+html:not(#_):not(#__) .hdr .gbell:hover,html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+html:not(#_):not(#__) .hdr .gbell:active,html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr .gbell:focus-visible,html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .hdr .gbell{margin-left:auto}
+html:not(#_):not(#__) .hdr .gbell::before{content:'';width:21px;height:21px;background:currentColor;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html:not(#_):not(#__) .hdr .gbell::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2.5px var(--bar)}
+html:not(#_):not(#__) .hdr .gbell:hover::before,html:not(#_):not(#__) .hdr .gbell[aria-expanded="true"]::before{animation:gBell .7s ease}
+@keyframes gBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+html:not(#_):not(#__) .hdr #themeBtn::before{content:'';width:20px;height:20px;background:currentColor;-webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);color:#d97706}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .hdr .gbell::before{animation:none !important}}
+/* the inbox */
+html:not(#_):not(#__) .gpop{position:fixed;z-index:60;width:400px;max-width:calc(100vw - 24px);border-radius:26px;overflow:hidden;color:#fff;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "a b";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 22px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black));
+  box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14);animation:gpopIn .42s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_):not(#__) .gpop[hidden]{display:none}
+@keyframes gpopIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .gpop h2{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_):not(#__) .gpop-x{grid-area:x;justify-self:end;position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;padding:0;font-size:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .gpop-x::before,html:not(#_):not(#__) .gpop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .gpop-x::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .gpop-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html:not(#_):not(#__) .gpop-c{display:inline-flex;align-items:center;gap:9px;box-sizing:border-box;height:38px;border-radius:999px;white-space:nowrap;padding:0 15px 0 5px;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:700 14px 'Hanken Grotesk',sans-serif;color:#fff}
+html:not(#_):not(#__) .gpop-c.a{grid-area:a;justify-self:start}
+html:not(#_):not(#__) .gpop-c.b{grid-area:b;justify-self:end}
+html:not(#_):not(#__) .gpop-c b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#0b1f13;font:800 14px 'Hanken Grotesk',sans-serif}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .gpop{animation:none}}
+/* the page: cards on the ground */
+html:not(#_):not(#__) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 40px !important;display:flex;flex-direction:column;gap:18px}
+html:not(#_):not(#__) main > .card{margin:0 !important;background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:24px !important;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden;padding:0 !important}
+/* the drop zone on the green band */
+html:not(#_):not(#__) main > .card.card-pad{padding:22px !important;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black)) !important;border:0 !important}
+html:not(#_):not(#__) #drop{border:2px dashed rgba(255,255,255,.45) !important;border-radius:20px !important;background:rgba(255,255,255,.08) !important;color:#fff !important;padding:34px 20px !important;
+  transition:background .2s ease,border-color .2s ease,transform .25s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) #drop:hover,html:not(#_):not(#__) #drop.over,html:not(#_):not(#__) #drop.drag{background:rgba(255,255,255,.16) !important;border-color:#fff !important}
+html:not(#_):not(#__) #drop .big{font:800 26px 'Bricolage Grotesque',sans-serif !important;color:#fff !important}
+html:not(#_):not(#__) #drop .hint{color:rgba(255,255,255,.82) !important}
+html:not(#_):not(#__) .filelog{color:rgba(255,255,255,.9)}
+html:not(#_):not(#__) .filelog:not(:empty){margin-top:14px}
+/* the two tables */
+html:not(#_):not(#__) main > .card > .bar{padding:18px 22px !important;gap:10px !important;border:0 !important;background:transparent !important;align-items:center}
+html:not(#_):not(#__) main > .card > .bar h2{font:800 22px 'Bricolage Grotesque',sans-serif !important;color:var(--text) !important}
+html:not(#_):not(#__) .count{display:inline-flex;align-items:center;height:30px;padding:0 12px !important;border-radius:999px !important;background:var(--card-2) !important;
+  border:1px solid var(--line) !important;color:var(--muted) !important;font:600 12.5px 'Space Mono',monospace !important}
+html:not(#_):not(#__) main .btn{border-radius:999px !important;height:44px;padding:0 20px !important;font:700 14px 'Hanken Grotesk',sans-serif !important;box-shadow:none !important;background-image:none !important}
+html:not(#_):not(#__) main .btn.ghost{background:transparent !important;border:1px solid var(--line3) !important;color:var(--text) !important}
+html:not(#_):not(#__) main .btn.pri{background:var(--accent) !important;border:0 !important;color:var(--accent-ink) !important}
+html:not(#_):not(#__) main .btn:disabled{opacity:.45}
+html:not(#_):not(#__) main .tablebox{margin:0 22px 22px !important;border-radius:16px !important;border:1px solid var(--line) !important;background:var(--card-2) !important;max-height:60vh;overflow:auto}
+html:not(#_):not(#__) main .tablebox th{position:sticky;top:0;z-index:1;background:var(--card-2) !important;color:var(--muted) !important}
+html:not(#_):not(#__) main .tablebox td{border-color:var(--line) !important}
+html:not(#_):not(#__) main > footer{color:var(--muted) !important;text-align:center}
+</style>
+<div class="gpop" id="gPop" role="dialog" aria-labelledby="gPopH" hidden><h2 id="gPopH">Inbox</h2><button class="gpop-x" id="gPopX" type="button" aria-label="Close"></button><span class="gpop-c a"><b id="gPopG">0</b><span>GIN rows</span></span><span class="gpop-c b"><b id="gPopM">0</b><span>asset rows</span></span></div>
+<script id="gin-bar">
+/* The bell opens the Inbox: how many rows each table holds on this device, read off the two counters the page keeps. */
+(function(){
+  const B = document.getElementById('gBell'), P = document.getElementById('gPop'), T = document.getElementById('themeBtn');
+  const n = id => { const el = document.getElementById(id); return el ? (parseInt(el.textContent, 10) || 0) : 0; };
+  const fill = () => { document.getElementById('gPopG').textContent = n('count'); document.getElementById('gPopM').textContent = n('mCount'); };
+  const place = () => { const r = B.getBoundingClientRect(), e = (T || B).getBoundingClientRect();
+    P.style.top = (r.bottom + 12) + 'px'; P.style.right = Math.max(12, innerWidth - e.right) + 'px'; };
+  const open = on => { P.hidden = !on; B.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on){ fill(); place(); } };
+  B.addEventListener('click', e => { e.stopPropagation(); open(P.hidden); });
+  document.getElementById('gPopX').onclick = () => { open(false); B.focus(); };
+  document.addEventListener('click', e => { if (e.isTrusted && !P.hidden && !P.contains(e.target)) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden){ open(false); B.focus(); } });
+  addEventListener('resize', () => { if (!P.hidden) place(); });
 })();
 </script>
 </body>

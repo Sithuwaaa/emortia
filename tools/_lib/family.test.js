@@ -483,7 +483,11 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        wh24's --gbg), and --ic is the colour of one icon in the change log -
        added, removed, edited or checked - a status, set per kind. The accent,
        cards, lines and text all come from category.css. */
-    team:     ['pw-g','ic']
+    team:     ['pw-g','ic'],
+    /* GIN Extractor in the WH24 look: the same plain green ground as wh24
+       (--gbg, three gradients, not a colour). Everything else is the
+       Design & materials family's, from category.css. */
+    'gin-extractor': ['gbg']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)
