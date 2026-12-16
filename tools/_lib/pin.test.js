@@ -149,10 +149,26 @@ console.log('\n--- a filled primary button is the accent, not a literal ---');
 
      So the question is asked of the thing itself: whatever paints a filled
      primary button, does it come out as the family's accent. */
+  /* THE TAG IS READ, NOT ASSERTED. This loop used to hard-code
+     { 'data-cat':'design', 'data-look':'leaf' } for both tools, so the
+     button was resolved against a page that does not exist - and the
+     measurement that signed off WH24's green theme was taken on it.
+
+     Neither tool is on the leaf look now. WH24 never was: it carries
+     data-wl/-wk/-wm/-wg and the rest. Material Codes was, until it took
+     the same green theme and dropped leaf-glass.css with it, so the
+     literal was stale for that one too by the time this was found.
+
+     Lines 88-117 above already read the real <html> tag. This does the
+     same, which is the only version of this test that can notice a page
+     changing underneath it. */
   for (const [tool, sel] of [['materials', ['cpb', 'primary']], ['wh24', ['btn', 'pri']]]) {
-    const sheets = C.sheetsFor(path.join(TOOLS, tool, 'index.html'));
+    const page = path.join(TOOLS, tool, 'index.html');
+    const sheets = C.sheetsFor(page);
+    const real = htmlAttrs(page);
     for (const theme of ['dark', 'light']) {
-      const attrs = { 'data-cat': 'design', 'data-look': 'leaf' };
+      const attrs = Object.assign({}, real);
+      delete attrs['data-theme'];
       if (theme === 'light') attrs['data-theme'] = 'light';
       const html = { tag: 'html', attrs, classes: [] };
       const chain = [html, { tag: 'button', classes: sel, attrs: {} }];
