@@ -78,6 +78,30 @@ const ROOTVALS = {
   'wh24|light': { '--accent': '#006400', '--accentB': '#006400', '--accentT': '#006400',
     '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--badT': '#BE3C59', '--okT': '#007D4D',
     '--bar': '#FFFFFF', '--card': '#fff' },
+
+  /* GIN EXTRACTOR, PINNED 16 DEC 2026, and it is here because it was
+     the one green-theme page nothing read.
+
+     It took WH24's look on 15 Dec but appeared in neither this file nor
+     pin.test.js, and unlike the other two it keeps its own base palette
+     from before the family system - it declares --card twice at the top
+     of the page and then sets --card and --card-2 again, as !important,
+     for dark. Those two numbers happen to equal the family ink today.
+     Nothing was checking that, so the day the family's ink moves they
+     would not, and the page would drift in silence. That is what a pin
+     is for.
+
+     Read with getComputedStyle on the rendered page at localhost, both
+     themes, 16 Dec 2026 - not taken from the resolver and not copied
+     from wh24's row. --card-2 is pinned as well as --card, because on
+     this page it is a second hard-coded value and carries the same
+     risk. */
+  'gin-extractor|dark': { '--accent': '#81D67B', '--accentB': '#A2E59C', '--accentT': '#A2E59C',
+    '--accentD': '#569252', '--accent-ink': '#071307', '--badT': '#e2607a', '--okT': '#34c98b',
+    '--bar': '#121E0A', '--card': '#08130c', '--card-2': '#0d1c12' },
+  'gin-extractor|light': { '--accent': '#006400', '--accentB': '#006400', '--accentT': '#006400',
+    '--accentD': '#004E00', '--accent-ink': '#FFFFFF', '--badT': '#BE3C59', '--okT': '#007D4D',
+    '--bar': '#FFFFFF', '--card': '#FFFFFF', '--card-2': '#EDF3EC' },
 };
 
 console.log('--- custom properties on <html>, against getComputedStyle ---');
