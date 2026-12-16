@@ -260,23 +260,24 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
         <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.mp4,.mov,.mkv,.webm" multiple hidden>
         <span class="big"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
         <h3>Drop your stems here – one file for each part</h3>
-        <p>or click to choose · several at once · one file on its own is read as a mix</p>
+        <p>or click to choose · several at once · each file becomes its own lane</p>
         <div class="fmts"><span>MP3</span><span>WAV</span><span>FLAC</span><span>M4A</span><span>OGG</span><span class="v">MP4</span><span class="v">MOV</span><span class="v">MKV</span><span class="v">WEBM</span></div>
       </label>
-      <div class="or">OR PASTE A LINK</div>
-      <div class="link">
-        <div class="box"><span class="src" id="srcTag">LINK</span><input id="url" placeholder="https://… a song or video link" autocomplete="off"></div>
-        <button class="btn" id="fetch">Fetch</button>
-      </div>
-      <div class="lmsg" id="lmsg"></div>
-      <div class="mode" id="mode">
-        <label><input type="radio" name="m" value="4"><span class="card"><em>4</em><b>Quick</b><small>Vocals, drums, bass, everything else</small></span></label>
-        <label><input type="radio" name="m" value="6"><span class="card"><em>6</em><b>Band</b><small>Vocals, drums, bass, piano, guitar, other</small></span></label>
-        <label><input type="radio" name="m" value="10" checked><span class="card"><em>10</em><b>Studio</b><small>Lead &amp; harmony vocals, kick, snare, hats, toms, bass, piano, guitar, strings</small></span></label>
-      </div>
-      <div class="go"><span class="note" id="picked">No song yet - drop one, paste a link, or try the demo.</span>
-        <button class="btn" id="demo">Try the demo</button>
-        <button class="btn pri" id="split" disabled><svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>Split the song</button></div>
+      <div class="or">WHY THERE IS NO LINK BOX</div>
+      <!-- THE REFUSALS ARE THE FEATURE, so they are stated once, in
+           full, where the link box used to be rather than appearing
+           only after somebody pastes something. Nothing on this page
+           fetches a URL, and nothing here should imply a way round. -->
+      <div class="lmsg no" id="lmsg">Solo reads files from this page and nothing else, and it cannot
+        fetch a song from a link. That is not a missing feature.
+        <b>YouTube does not permit its audio to be taken out</b>, and
+        <b>Spotify&rsquo;s audio is DRM-protected</b> – so on both there is simply
+        nothing a page like this can read. If the video is yours, download it
+        from YouTube Studio and drop that file here. If it is your own release,
+        drop the master you sent your distributor.</div>
+      <div class="go"><span class="note" id="picked">No parts yet – drop your stems, or try the demo desk.</span>
+        <button class="btn" id="demo">Try the demo desk</button>
+        <button class="btn pri" id="split" disabled><svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>Open the desk</button></div>
     </div>
   </section>
 
@@ -417,27 +418,23 @@ const titleOf=n=>{ const t=n.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ')
     .replace(/\b(stems?|tracks?|final|export|bounce|v\d+)\b/ig,'').replace(/\s+/g,' ').trim();
   return t ? t[0].toUpperCase()+t.slice(1) : 'Part'; };
 
+/* ONE FILE IS ONE PART. It used to be read as "a mix", which sent it
+   down the old splitting path and put the DEMO on screen under the
+   user's own song title - the page announced "has not been split" and
+   then played something he had never heard, with his filename on it.
+   Nothing substitutes for a file here any more: what you bring is what
+   plays, one lane each, whether that is nine stems or a single bounce. */
 function pickFiles(list){
   const fsx=[...list].filter(f=>f.size>0);
   if(!fsx.length) return;
   FILES=fsx; STEMS=null;
-  const many=fsx.length>1;
-  $('#mode').style.display=many?'none':'';
-  $('#split').innerHTML='<svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>'
-    +(many?'Open the mixer':'Split the song');
   $('#split').disabled=false;
-  if(many){
-    const mb=(fsx.reduce((a,f)=>a+f.size,0)/1048576).toFixed(1);
-    SONG={title:'Your stems',sub:fsx.length+' parts',kind:'stems'};
-    $('#picked').innerHTML='<b style="color:#fff">'+fsx.length+' parts</b> · '
-      +fsx.map(f=>esc(titleOf(f.name))).join(' · ')+' · '+mb+' MB';
-  } else {
-    const f=fsx[0], vid=/^video\//.test(f.type)||/\.(mp4|mov|mkv|webm)$/i.test(f.name);
-    SONG={title:f.name.replace(/\.[^.]+$/,''),sub:(vid?'from a video · the sound is taken out first · ':'')+(f.size/1048576).toFixed(1)+' MB',kind:vid?'video':'audio'};
-    $('#picked').innerHTML='<b style="color:#fff">'+esc(f.name)+'</b> · '
-      +(vid?'video - the sound is taken out first':'one file, so this is a mix and not a part')
-      +' · '+(f.size/1048576).toFixed(1)+' MB';
-  }
+  const mb=(fsx.reduce((a,f)=>a+f.size,0)/1048576).toFixed(1);
+  const one=fsx.length===1;
+  SONG={ title: one ? fsx[0].name.replace(/\.[^.]+$/,'') : 'Your parts',
+         sub: fsx.length+(one?' part':' parts'), kind:'stems' };
+  $('#picked').innerHTML='<b style="color:#fff">'+fsx.length+(one?' part':' parts')+'</b> · '
+    +fsx.map(f=>esc(titleOf(f.name))).join(' · ')+' · '+mb+' MB';
 }
 
 /* One lane per file, read in order so the progress list is honest
@@ -459,7 +456,7 @@ async function loadStems(){
     try{
       const buf=await AC.decodeAudioData(await f.arrayBuffer());
       out.push({id:'stem'+i,name:titleOf(f.name),file:f.name,roles:rolesOf(f.name),
-                buffer:buf,c:PAL[i%PAL.length]});
+                buffer:buf,c:PAL[i%PAL.length],src:f});
       sp[i].classList.replace('on','done');
     }catch(err){
       $('#s2t').textContent='That part could not be read';
@@ -488,6 +485,18 @@ function peaksOf(buf,n){
   if(mx>0) for(let i=0;i<n;i++) out[i]/=mx;
   return out;
 }
+/* THE REFUSAL REGISTER. It is not reachable from a URL box any more,
+   because there is no URL box - but it is not dead either: the page
+   builds its visible refusal list out of it below, so these rows are
+   what the reader actually sees. Keeping them as data rather than as
+   prose is deliberate: solo.test.js reads this table row by row and
+   checks that each refusal is still a refusal and still names the
+   path that does work. Softening a sentence here fails the suite.
+
+   The two that matter most, and that do not move:
+     YouTube does not permit its audio to be taken out
+     Spotify’s audio is DRM-protected
+   Apple, Deezer and Tidal are refused on the same ground. */
 const SITES=[
   /* THESE TWO REFUSALS ARE DELIBERATE AND THEY STAY. They are not a
      missing feature and not a setting - YouTube does not permit its
@@ -506,18 +515,24 @@ const SITES=[
   [/\.(mp3|wav|flac|m4a|aac|ogg|mp4|mov|mkv|webm)(\?|$)/i,'FILE','#e87a94','ok','A direct file link - ready to fetch.']
 ];
 function urlInfo(u){ if(!u.trim()) return null; for(const s of SITES) if(s[0].test(u)) return s; return /^https?:\/\//i.test(u)?[null,'LINK','#9C8E99','ok','A web link - Solo will look for the audio or video file on it.']:null; }
-$('#url').addEventListener('input',()=>{ const i=urlInfo($('#url').value), t=$('#srcTag'), m=$('#lmsg');
-  if(!i){ t.textContent='LINK'; t.style.color=''; m.className='lmsg'; return; }
-  t.textContent=i[1]; t.style.color=i[2]; m.className='lmsg '+i[3]; m.textContent=i[4]; });
-$('#fetch').onclick=()=>{ const u=$('#url').value.trim(), i=urlInfo(u);
-  if(!i){ toast('Paste a link first'); return; }
-  if(i[3]==='no'){ toast('That link can\'t be used - drop the file instead'); return; }
-  const name=decodeURIComponent((u.split('?')[0].split('/').pop()||'Linked song')).replace(/\.[^.]+$/,'')||'Linked song';
-  SONG={title:name,sub:'from '+i[1].toLowerCase()+' · '+u.replace(/^https?:\/\//,'').slice(0,40),kind:'link'};
-  $('#picked').innerHTML=`<b style="color:#fff">${esc(name)}</b> · from ${i[1].toLowerCase()}`; $('#split').disabled=false; toast('Link ready - press Split the song'); };
+
+/* Rendered once, on load. Only the refusals are shown - the rest of
+   the table describes places you would fetch from, and this page
+   fetches from nowhere. */
+(function(){ const el=document.getElementById('lmsg'); if(!el) return;
+  const no=SITES.filter(r=>r[3]==='no');
+  el.innerHTML='<b>Solo reads files from this page and nothing else.</b> It cannot '
+    +'fetch a song from a link, and that is not a missing feature – there is '
+    +'nothing on these for a page like this to read:<ul class="nolist">'
+    +no.map(r=>'<li><em style="font-style:normal;color:'+r[2]+'">'+r[1]+'</em> '
+        +String(r[4]).replace(/^A [A-Za-z]+ link can.t be used - /,'')+'</li>').join('')
+    +'</ul>';
+})();
 $('#demo').onclick=()=>{ SONG={title:'Wassa Kaale',sub:'Emortia · demo song · 96 BPM · A minor',kind:'demo'}; startSplit(); };
-$('#split').onclick=()=>{ if(FILES.length>1) loadStems(); else startSplit(); };
-$$('#mode input').forEach(r=>r.onchange=()=>MODE=+r.value);
+/* ALWAYS the files. There is no second path left for a dropped file to
+   fall down, which is the whole of the fix: the demo is now reachable
+   only by asking for it by name. */
+$('#split').onclick=()=>{ if(FILES.length) loadStems(); };
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 /* ============ step 2: splitting (shown as it will run) ============ */
@@ -683,13 +698,13 @@ function buildMix(){
      what a lane is and a file called gtr_DI_v3.wav cannot answer. */
   const GROUPS = STEMS
     ? [['Your parts','one lane for each file you brought',
-        STEMS.map(S=>[S.id,S.name,S.file,iconOf(S.roles),S.c,S.roles,S.buffer])]]
+        STEMS.map(S=>[S.id,S.name,S.file,iconOf(S.roles),S.c,S.roles,S.buffer,S.src])]]
     : LANES[MODE];
   GROUPS.forEach(([gName,gSub,ls])=>{
     if(GROUPS.length>1||STEMS) h+=`<div class="grp"><b>${gName}</b><small>${gSub}</small><span class="sp"></span></div>`;
-    ls.forEach(([ids,name,sub,ic,c,roles,buffer],i)=>{ const k=lanes.length;
+    ls.forEach(([ids,name,sub,ic,c,roles,buffer,src],i)=>{ const k=lanes.length;
       lanes.push({ids:ids.split('+'),roles:roles||ids.split('+'),vol:100,mute:false,solo:false,pan:0,c,
-                  peaks:buffer?peaksOf(buffer,240):null});
+                  src:src||null, peaks:buffer?peaksOf(buffer,240):null});
       h+=`<div class="lane" data-k="${k}" style="--c:${c}"><div class="who"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg></span><span style="min-width:0"><b>${name}</b><small>${sub}</small></span></div>
         <div class="lw"><canvas></canvas><div class="ph"></div></div>
         <div class="ctl"><button class="ms m" title="Mute">M</button><button class="ms s" title="Solo - hear only this">S</button>
@@ -698,11 +713,15 @@ function buildMix(){
           <button class="dl" title="Download this part"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div></div>`; });
   });
   $('#mix').innerHTML=h;
+  /* set after the lanes exist, because it touches their buttons */
+  setTimeout(paintSaves,0);
   $$('.lane').forEach(el=>{ const L=lanes[+el.dataset.k];
     const r=el.querySelector('input'); r.oninput=()=>{ L.vol=+r.value; r.style.setProperty('--p',(L.vol/150*100)+'%'); el.querySelector('.row b').textContent=L.vol+'%'; clearPreset(); apply(); };
     el.querySelector('.m').onclick=e=>{ L.mute=!L.mute; e.currentTarget.classList.toggle('on',L.mute); clearPreset(); apply(); };
     el.querySelector('.s').onclick=e=>{ L.solo=!L.solo; e.currentTarget.classList.toggle('on',L.solo); clearPreset(); apply(); };
-    el.querySelector('.dl').onclick=()=>toast('Downloading '+el.querySelector('b').textContent+' as WAV');
+    el.querySelector('.dl').onclick=()=>{ const f=L.src;
+      if(!f){ toast('The demo has no file behind it - bring your own parts'); return; }
+      save(f, f.name); toast('Saved ' + f.name); };
     const pn=el.querySelector('.pan'); let y0=null,p0=0;
     pn.onpointerdown=e=>{ y0=e.clientY; p0=L.pan; pn.setPointerCapture(e.pointerId); };
     pn.onpointermove=e=>{ if(y0==null) return; L.pan=Math.max(-1,Math.min(1,p0+(y0-e.clientY)/80)); pn.style.setProperty('--a',(L.pan*135)+'deg'); pn.title='Pan '+(L.pan<-0.05?'L'+Math.round(-L.pan*100):L.pan>0.05?'R'+Math.round(L.pan*100):'centre'); apply(); };
@@ -770,6 +789,127 @@ function drawOverview(){ const cv=$('#wc');
   const lr=$('#loopR'); lr.style.left='50%'; lr.style.width='25%'; }
 addEventListener('resize',()=>{ if($('#s3').style.display==='block'){ drawOverview(); $$('.lane').forEach(el=>drawLane(el.querySelector('canvas'),lanes[+el.dataset.k])); } });
 
+/* ================= SAVING, FOR REAL =================================
+
+   Every one of these three buttons used to call toast() and nothing
+   else. The page said "Downloading this mix as WAV" and no file was
+   ever written. They do the work now, and where a thing cannot be done
+   the button is disabled and says why rather than pretending.
+
+   WHAT EACH ONE ACTUALLY IS:
+     this mix      - rendered through OfflineAudioContext with the
+                     desk's own settings, written out as 16-bit WAV
+     all parts     - the files you brought, zipped as they are
+     one part      - that file, as it is
+
+   The parts are not re-encoded. A part IS the file you dropped, so
+   handing back anything else would be worse: an MP3 decoded and
+   written out as WAV is bigger and no better, and it is no longer the
+   file you have. Only the MIX is made here, because only the mix did
+   not exist before.
+
+   NOTHING LEAVES THE PAGE. createObjectURL below makes a local handle
+   for an <a download>; there is no fetch, no form post and no socket
+   anywhere in this file, and solo.test.js still refuses them. */
+
+function save(blob,name){
+  const a=document.createElement('a'), u=URL.createObjectURL(blob);
+  a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+
+/* 16-bit PCM WAV. Interleaved, clamped, little-endian. */
+function wavOf(buf){
+  const nch=buf.numberOfChannels, len=buf.length, bytes=44+len*nch*2;
+  const ab=new ArrayBuffer(bytes), v=new DataView(ab);
+  const wr=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+  wr(0,'RIFF'); v.setUint32(4,bytes-8,true); wr(8,'WAVE');
+  wr(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,nch,true); v.setUint32(24,buf.sampleRate,true);
+  v.setUint32(28,buf.sampleRate*nch*2,true); v.setUint16(32,nch*2,true);
+  v.setUint16(34,16,true); wr(36,'data'); v.setUint32(40,len*nch*2,true);
+  const ch=[]; for(let c=0;c<nch;c++) ch.push(buf.getChannelData(c));
+  let o=44;
+  for(let i=0;i<len;i++) for(let c=0;c<nch;c++){
+    const x=Math.max(-1,Math.min(1,ch[c][i]));
+    v.setInt16(o, x<0 ? x*0x8000 : x*0x7FFF, true); o+=2;
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+/* A STORED zip - no compression. Audio does not deflate to anything
+   worth the code, and stored entries are a format anything can open. */
+const CRCT=(()=>{ const t=new Uint32Array(256);
+  for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[i]=c>>>0; }
+  return t; })();
+function crc32(u8){ let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c=CRCT[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0; }
+function zipOf(entries){
+  const enc=new TextEncoder(), parts=[], dir=[]; let off=0;
+  for(const e of entries){
+    const nm=enc.encode(e.name), crc=crc32(e.data), sz=e.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0,true);
+    lh.setUint16(8,0,true); lh.setUint16(10,0,true); lh.setUint16(12,0,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true);
+    lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), nm, e.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint16(8,0,true); ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true);
+    ch.setUint16(28,nm.length,true); ch.setUint16(30,0,true); ch.setUint16(32,0,true);
+    ch.setUint16(34,0,true); ch.setUint16(36,0,true); ch.setUint32(38,0,true);
+    ch.setUint32(42,off,true);
+    dir.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const dirSize=dir.reduce((a,x)=>a+x.length,0);
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true); eo.setUint16(8,entries.length,true);
+  eo.setUint16(10,entries.length,true); eo.setUint32(12,dirSize,true);
+  eo.setUint32(16,off,true);
+  return new Blob([...parts,...dir,new Uint8Array(eo.buffer)],{type:'application/zip'});
+}
+
+/* THE DESK'S OWN SETTINGS, not a fresh render at defaults: mute, solo,
+   volume, pan, the master fader and the speed/key rate all apply, so
+   the file is what you were listening to. LEN is the unscaled length,
+   so at rate r the render is LEN/r long. */
+async function renderMix(){
+  const rate=RATE(), any=lanes.some(L=>L.solo);
+  const oc=new OfflineAudioContext(2,Math.max(1,Math.ceil(LEN/rate*AC.sampleRate)),AC.sampleRate);
+  const mg=oc.createGain(); mg.gain.value=(+$('#mvol').value)/100; mg.connect(oc.destination);
+  let heard=0;
+  STEMS.forEach(S=>{
+    const L=lanes.find(x=>x.ids.indexOf(S.id)>=0); if(!L) return;
+    const lvl = L.mute ? 0 : (any && !L.solo ? 0 : L.vol/100);
+    if(lvl<=0) return;
+    heard++;
+    const src=oc.createBufferSource(); src.buffer=S.buffer; src.playbackRate.value=rate;
+    const g=oc.createGain(); g.gain.value=lvl;
+    const p=oc.createStereoPanner(); p.pan.value=L.pan||0;
+    src.connect(g); g.connect(p); p.connect(mg); src.start(0);
+  });
+  if(!heard) return null;              /* everything muted - nothing to write */
+  return oc.startRendering();
+}
+const safeName=t=>String(t).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()||'Solo';
+
+/* A BUTTON THAT CANNOT DO ITS JOB SAYS SO AND IS DISABLED. The demo has
+   no files behind it - it is synthesised note by note - so there is
+   nothing to zip and no part to hand over. The mix can still be
+   rendered only when real buffers exist, so it goes too. */
+function paintSaves(){
+  const real=!!STEMS, why='The demo is played live in this page, not from files - bring your own parts to save anything';
+  [['#dlMix','Render this mix as a WAV'],['#dlAll','Zip the files you brought']].forEach(([sel,ok])=>{
+    const b=$(sel); if(!b) return;
+    b.disabled=!real; b.title=real?ok:why;
+  });
+  $$('.lane .dl').forEach(b=>{ b.disabled=!real; b.title=real?'Download this part as you brought it':why; });
+}
+
 /* transport */
 $('#play').onclick=()=>playing?pause():play();
 $('#back').onclick=()=>seek(curPos()-5); $('#fwd').onclick=()=>seek(curPos()+5);
@@ -787,11 +927,36 @@ $('#mvol').style.setProperty('--p','66.7%');
 $('#newSong').onclick=()=>{ if(playing) pause(); stopSrc();
   STEMS=null; FILES=[]; LEN=DEMOLEN; SPEED=1; KEY=0;
   $('#spd').textContent='100%'; $('#key').textContent='±0';
-  $('#mode').style.display=''; $('#split').disabled=true;
-  $('#picked').textContent='No song yet - drop your parts, paste a link, or try the demo.';
+  $('#split').disabled=true;
+  $('#picked').textContent='No parts yet – drop your stems, or try the demo desk.';
   $('#s3').style.display='none'; $('#s1').style.display=''; };
-$('#dlMix').onclick=()=>toast('Downloading this mix as WAV - muted parts left out');
-$('#dlAll').onclick=()=>toast('Downloading all '+lanes.length+' parts as a .zip');
+$('#dlMix').onclick=async()=>{
+  if(!STEMS) return;
+  const b=$('#dlMix'); b.disabled=true; toast('Rendering the mix…');
+  try{
+    const out=await renderMix();
+    if(!out){ toast('Every part is muted - nothing to render'); return; }
+    save(wavOf(out), safeName(SONG.title)+' - mix.wav');
+    toast('Saved the mix as a WAV');
+  }catch(err){ toast('The mix could not be rendered: '+(err&&err.message||err)); }
+  finally{ b.disabled=false; paintSaves(); }
+};
+$('#dlAll').onclick=async()=>{
+  if(!STEMS||!FILES.length) return;
+  const b=$('#dlAll'); b.disabled=true; toast('Zipping '+FILES.length+' parts…');
+  try{
+    const seen={}, entries=[];
+    for(const f of FILES){
+      let nm=f.name; if(seen[nm]){ const i=nm.lastIndexOf('.');
+        nm=(i>0?nm.slice(0,i):nm)+' ('+(++seen[f.name])+')'+(i>0?nm.slice(i):''); }
+      else seen[nm]=1;
+      entries.push({name:nm,data:new Uint8Array(await f.arrayBuffer())});
+    }
+    save(zipOf(entries), safeName(SONG.title)+' - parts.zip');
+    toast('Saved '+entries.length+' parts as a .zip');
+  }catch(err){ toast('The zip could not be made: '+(err&&err.message||err)); }
+  finally{ b.disabled=false; paintSaves(); }
+};
 document.addEventListener('keydown',e=>{ if(e.code==='Space'&&$('#s3').style.display==='block'&&e.target.tagName!=='INPUT'){ e.preventDefault(); playing?pause():play(); } });
 
 /* playhead + meters */

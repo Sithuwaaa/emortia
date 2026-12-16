@@ -77,10 +77,30 @@ console.log('--- the page reads the parts you bring ---');
 
   /* THE PART THAT DID NOT CHANGE. Reading a file in the page is not the
      same as sending it, and the second is still never done. */
+  /* THE NO-UPLOAD GUARDS, UNCHANGED. These are the ones that matter and
+     not one of them moves. */
   for (const [what, re] of [
     ['send it anywhere', /fetch\(|XMLHttpRequest|FormData|sendBeacon|new WebSocket/],
-    ['make a URL for it', /createObjectURL/]
+    ['post a form', /\.submit\(|<form/],
+    ['open a worker off a URL', /importScripts|new Worker\(/]
   ]) is('nothing in the page tries to ' + what, re.test(code), false);
+
+  /* createObjectURL USED TO BE ASSERTED ABSENT, and that assertion has
+     to go - not because it became inconvenient, but because it was
+     never the thing being guarded. It was a proxy for "no upload" back
+     when the three download buttons only called toast(). They write
+     real files now, which a Blob URL on an <a download> is the only way
+     to do, so absence would mean the buttons are fake again.
+
+     Replaced with the narrower thing it was standing in for: the handle
+     is made from a Blob built in this page, it is attached to a
+     download anchor, and it is released afterwards. The sending guards
+     above are what stop an upload, and they are untouched. */
+  is('the page makes a local handle for a download', /createObjectURL/.test(code), true);
+  is('out of a Blob it built here, not a remote address',
+     /URL\.createObjectURL\(\s*(blob|b)\s*\)/.test(code), true);
+  is('it is attached to an anchor that downloads', /a\.download\s*=/.test(code), true);
+  is('and it is released again', /revokeObjectURL/.test(code), true);
 
   is('SONG still only ever carries a name, a size or a link',
      [...code.matchAll(/SONG=\{([^}]*)\}/g)].every(m => !/data|buffer|url:|blob/i.test(m[1])), true);
@@ -234,6 +254,68 @@ console.log('\n--- and the notice under the mixer stays until a server is wired 
      /demo song is played live in your browser/.test(m && m[1]), true);
   is('and that real songs are split on the server',
      /split on Emortia's server/.test(m && m[1]), true);
+}
+
+console.log('\n--- the three save buttons hand over something real, or nothing ---');
+{
+  /* THE WHOLE REASON THIS SECTION EXISTS. All three buttons used to
+     call toast() and write no file: the page said "Downloading this
+     mix as WAV" and nothing was ever saved. So the first thing to
+     assert is that the toast-only handlers are gone. */
+  for (const dead of [
+    /dlMix'\)\.onclick=\(\)=>toast/,
+    /dlAll'\)\.onclick=\(\)=>toast/,
+    /\.dl'\)\.onclick=\(\)=>toast/
+  ]) is('no button is wired straight to a toast any more', dead.test(code), false);
+
+  for (const [what, re] of [
+    ['renders the mix for real', /OfflineAudioContext/],
+    ['writes a RIFF/WAVE header itself', /RIFF[\s\S]{0,200}WAVE/],
+    ['zips the parts with a real CRC', /0xEDB88320/],
+    ['writes the zip local header', /0x04034b50/],
+    ['and the central directory and its end', /0x02014b50/]
+  ]) is('the page ' + what, re.test(code), true);
+
+  /* THE MIX IS RENDERED AT THE DESK'S SETTINGS, not at defaults. A
+     file that ignores the mute you just pressed is a wrong file, not
+     a missing feature. */
+  const rm = grab(/async function renderMix\(\)\{[\s\S]*?\n\}/, 'renderMix');
+  for (const [what, re] of [
+    ['mute', /L\.mute/], ['solo', /L\.solo/], ['volume', /L\.vol/],
+    ['pan', /L\.pan/], ['the master fader', /mvol/], ['speed and key', /RATE\(\)/]
+  ]) is('the rendered mix honours ' + what, re.test(rm), true);
+  is('and it writes nothing when every part is muted', /if\(!heard\) return null/.test(rm), true);
+
+  /* A BUTTON THAT CANNOT DO ITS JOB IS DISABLED AND SAYS WHY. The demo
+     is synthesised note by note and has no files behind it, so there
+     is nothing to zip and no part to hand back. Lifted and run, not
+     read: the page's own function, with the DOM stubbed. */
+  const src = grab(/function paintSaves\(\)\{[\s\S]*?\n\}/, 'paintSaves');
+  const run = hasStems => {
+    const mk = () => ({ disabled: null, title: null });
+    const btn = { '#dlMix': mk(), '#dlAll': mk() };
+    const lanes = [mk(), mk()];
+    const fn = new Function('STEMS', '$', '$$', src + '\nreturn paintSaves;')(
+      hasStems ? [{ id: 'stem0' }] : null,
+      sel => btn[sel] || null,
+      () => lanes);
+    fn();
+    return { mix: btn['#dlMix'], all: btn['#dlAll'], lanes };
+  };
+
+  const demo = run(false);
+  is('with no files, the mix button is disabled', demo.mix.disabled, true);
+  is('with no files, the zip button is disabled', demo.all.disabled, true);
+  is('and every lane button with it', demo.lanes.map(b => b.disabled), [true, true]);
+  is('each one saying why, not just going grey',
+     [demo.mix, demo.all, ...demo.lanes].every(b => /demo/i.test(b.title) && b.title.length > 20), true);
+
+  const real = run(true);
+  is('with files, the mix button is live', real.mix.disabled, false);
+  is('with files, the zip button is live', real.all.disabled, false);
+  is('and so is every lane button', real.lanes.map(b => b.disabled), [false, false]);
+  is('and the reason is replaced, not left behind',
+     [real.mix, real.all, ...real.lanes].every(b => !/demo/i.test(b.title)), true);
 }
 
 console.log('\n--- YouTube and Spotify: still no, and still no way round ---');
