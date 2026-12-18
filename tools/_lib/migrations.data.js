@@ -238,6 +238,11 @@
         "file": "079_team_activity.sql",
         "table": "team_activity",
         "col": null
+      },
+      {
+        "file": "081_attend_people_directory.sql",
+        "table": "attend_people",
+        "col": "photo"
       }
     ],
     "unverifiable": [
@@ -363,6 +368,10 @@
       },
       {
         "file": "078_warehouse_rename_lookup.sql",
+        "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
+      },
+      {
+        "file": "080_holidays_2026_2027.sql",
         "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
       }
     ]

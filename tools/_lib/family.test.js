@@ -493,7 +493,13 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        --gbg), painted by the page and the header so the bar never changes
        colour as the list scrolls. Accent, cards, lines and text all come
        from category.css. */
-    'site-access': ['sg']
+    'site-access': ['sg'],
+    /* Daily Attendance in the WH24 look on People & work (17 Dec 2026): --pw-g is the same purple
+       ground Team Directory declares (three gradients, not a colour); --at-band is the deep band
+       the tabs, the inbox and the export sit on, and --at-hd the flat shade of it the month sheet's
+       head row and its two still ends share, so the ends never read as separate boxes. Accent,
+       cards, lines and text all come from category.css. */
+    attendance: ['pw-g', 'at-band', 'at-hd']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

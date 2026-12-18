@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=14"></script>
+<script src="../_lib/db.js?v=15"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -570,132 +570,9 @@
 <script src="../_lib/ask.js?v=1" defer></script>
 <link rel="stylesheet" href="../_lib/nav.css?v=7">
 <link rel="stylesheet" href="../_lib/category.css?v=13">
-<style id="att-skin">
-/* ---- (approved 9 Dec 2026) Daily Attendance in the site's family look: People & work, purple, "B · A touch brighter" ----
-   the main site's burgundy blend recoloured purple, smoky glass panels, deep-capsule tabs and switches */
-html{--vc:#8E44C9;--vm:#b18aea}
-html[data-cat="people"]:not([data-theme="light"]):not(#_){
-  --bg:#12081a !important;--card:#1a1029 !important;--card-2:#231735 !important;--navy:#1a1029 !important;--navy-2:#1a1029 !important;
-  /* THE ACCENT IS THE FAMILY'S, NOT THIS PAGE'S. The theme as handed
-     over set --accent #b18aea, --accentB and --accentT #cdb0f5 and
-     --accent-ink #160a24 here. category.css already gives the People
-     & work family #B98FF6 / #C9A8FB / #120C1A - the same purple a few
-     units off - and family.test.js forbids a tool defining an accent
-     of its own, because doing exactly that repainted Tooway Warehouse
-     on 16 Nov 2026 and had to be reverted the next day. Warehouse is
-     the one exemption and it is not worth a second for a shade nobody
-     can tell apart. The glow pair follows the same rule. */
-  --line:rgba(255,255,255,.10) !important;--line3:rgba(255,255,255,.16) !important;
-  --text:#efe9f6 !important;--muted:#b3a8c4 !important}
-/* the background: four stops top to bottom, a warmer left side and a soft vignette */
-html:not([data-theme="light"]):not(#_),html:not([data-theme="light"]):not(#_) body{background:#0c0511 !important}
-html:not([data-theme="light"]):not(#_) body{background:
-  radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),
-  linear-gradient(90deg,rgba(65,23,95,.38) 0%,rgba(65,23,95,.16) 50%,rgba(0,0,0,0) 100%),
-  linear-gradient(180deg,#271137 0%,#1c0c28 45%,#12081a 75%,#0c0511 100%) fixed !important;min-height:100vh}
-html[data-theme="light"]:not(#_),html[data-theme="light"]:not(#_) body{background:#efe8f8 !important}
-html[data-theme="light"]:not(#_) body{background:
-  radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),
-  linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),
-  linear-gradient(180deg,#f6f1fc 0%,#efe7f9 45%,#e9dff6 75%,#e4d8f2 100%) fixed !important;min-height:100vh}
-
-/* header: a glass bar, no hard rule */
-html[data-cat]:not(#_) .hdr{background:rgba(22,10,34,.55) !important;border-bottom:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
-html[data-cat][data-theme="light"]:not(#_) .hdr{background:rgba(255,255,255,.7) !important;border-bottom-color:rgba(60,20,100,.10) !important}
-
-/* smoky glass panels (dark) / white cards (light) */
-html:not(#_) .panel,html:not(#_) .dsh-stat,html:not(#_) .tm-card,html:not(#_) .lk-panel,html:not(#_) .xp{
-  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 45%,rgba(255,255,255,.04)),rgba(10,4,18,.28) !important;
-  border:1px solid rgba(255,255,255,.12) !important;border-radius:22px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 40px -26px rgba(0,0,0,.7);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-html:not(#_) .tm-new{background:rgba(255,255,255,.03) !important;border:1.5px dashed rgba(177,138,234,.4) !important;border-radius:22px !important}
-html:not(#_) .dsh-stat{border-radius:20px !important}
-html:not(#_) .dsh-who{background:#1b0f29 !important}
-html[data-theme="light"]:not(#_) .panel,html[data-theme="light"]:not(#_) .dsh-stat,html[data-theme="light"]:not(#_) .tm-card,html[data-theme="light"]:not(#_) .lk-panel,html[data-theme="light"]:not(#_) .xp{
-  background:#fff !important;border:1px solid rgba(60,20,100,.10) !important;box-shadow:0 2px 6px -3px rgba(60,20,100,.15),0 14px 30px -22px rgba(60,20,100,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-theme="light"]:not(#_) .tm-new{background:rgba(255,255,255,.6) !important;border-color:rgba(142,68,201,.35) !important}
-html[data-theme="light"]:not(#_) .dsh-who{background:#fff !important}
-
-/* the deep capsule: tabs, switches, chips, chosen day, main buttons */
-html:not(#_) .tabs{display:inline-flex;gap:2px;padding:5px;border:1px solid rgba(255,255,255,.12) !important;border-radius:999px;
-  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(10,4,18,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);margin-bottom:22px}
-html:not(#_) .tab{border:1.5px solid transparent !important;border-radius:999px !important;margin:0 !important;padding:9px 16px !important;color:var(--muted) !important;display:inline-flex;align-items:center;gap:7px;transition:color .2s,background .25s}
-html:not(#_) .tab:hover{color:var(--text) !important;background:rgba(255,255,255,.05)}
-html:not(#_) .tab.on,html:not(#_) .dsh-sh.on,html:not(#_) .xp-b.on,html:not(#_) .lv-chip.on,html:not(#_) .tm-chip.on,html:not(#_) .lg-day.on,html:not(#_) .lv-add,html:not(#_) .lk-btn.go,html:not(#_) .tm-new button{
-  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--vc) 62%,rgba(20,10,40,.4)) !important;
-  border:1.5px solid rgba(255,255,255,.62) !important;color:#fff !important;font-weight:700 !important;text-shadow:0 1px 2px rgba(20,5,40,.35);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(20,5,40,.35),0 0 0 1px rgba(20,8,35,.35),0 6px 16px -8px rgba(0,0,0,.55) !important}
-html:not(#_) .tab.on .n{opacity:1;background:rgba(255,255,255,.22);padding:1px 7px;border-radius:999px;color:#fff}
-html:not(#_) .lg-day.on .wd,html:not(#_) .lg-day.on .n{color:#fff !important}
-html:not(#_) .lv-add,html:not(#_) .lk-btn.go,html:not(#_) .tm-new button{border-radius:999px !important}
-html:not(#_) .dsh-shape,html:not(#_) .xp-seg,html:not(#_) .dsh-nav{border-radius:999px !important;padding:4px;background:rgba(255,255,255,.05) !important;border:1px solid rgba(255,255,255,.12) !important;overflow:visible !important}
-html:not(#_) .dsh-sh,html:not(#_) .xp-b{border-radius:999px !important;border:1.5px solid transparent}
-html:not(#_) .lv-chip,html:not(#_) .tm-chip{border-radius:999px !important}
-html:not(#_) .lg-day,html:not(#_) .lg-page{border-radius:16px !important}
-html:not(#_) .lg-day:not(.on),html:not(#_) .lg-page{background:rgba(255,255,255,.05) !important;border-color:rgba(255,255,255,.12) !important}
-html:not(#_) .lg-q,html:not(#_) .lv-l input,html:not(#_) .lv-l select,html:not(#_) .xp-in,html:not(#_) .tm-new input,html:not(#_) .tm-edit input{background:#140b22 !important;border:1px solid rgba(255,255,255,.13) !important;border-radius:12px !important;color:var(--text) !important}
-html:not(#_) .lg-q:focus,html:not(#_) .lv-l input:focus,html:not(#_) .lv-l select:focus,html:not(#_) .xp-in:focus{border-color:var(--vm) !important;box-shadow:0 0 0 3px rgba(177,138,234,.22)}
-/* light mode: the same capsules, deeper so white text reads */
-html[data-theme="light"]:not(#_) .tabs{background:rgba(255,255,255,.75);border-color:rgba(60,20,100,.12) !important}
-html[data-theme="light"]:not(#_) .tab.on,html[data-theme="light"]:not(#_) .dsh-sh.on,html[data-theme="light"]:not(#_) .xp-b.on,html[data-theme="light"]:not(#_) .lv-chip.on,html[data-theme="light"]:not(#_) .tm-chip.on,html[data-theme="light"]:not(#_) .lg-day.on,html[data-theme="light"]:not(#_) .lv-add,html[data-theme="light"]:not(#_) .lk-btn.go,html[data-theme="light"]:not(#_) .tm-new button{
-  background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;border-color:rgba(255,255,255,.7) !important;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
-html[data-theme="light"]:not(#_) .dsh-shape,html[data-theme="light"]:not(#_) .xp-seg,html[data-theme="light"]:not(#_) .dsh-nav{background:#f1ecf8 !important;border-color:rgba(60,20,100,.10) !important}
-html[data-theme="light"]:not(#_) .lg-day:not(.on),html[data-theme="light"]:not(#_) .lg-page{background:#fff !important;border-color:rgba(60,20,100,.12) !important}
-html[data-theme="light"]:not(#_) .lg-q,html[data-theme="light"]:not(#_) .lv-l input,html[data-theme="light"]:not(#_) .lv-l select,html[data-theme="light"]:not(#_) .xp-in,html[data-theme="light"]:not(#_) .tm-new input,html[data-theme="light"]:not(#_) .tm-edit input{background:#f7f4fb !important;border-color:rgba(60,20,100,.14) !important}
-</style>
-<style id="att-skin2">
-/* full screen: the page uses the whole width */
-html:not(#_) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 90px !important}
-/* header: no border, ever. At the top it is simply the page; once you scroll, it
-   frosts the content behind it and fades out at the bottom instead of ending on a line */
-html[data-cat]:not(#_) .hdr{overflow:visible !important;background:transparent !important;border-bottom:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .3s}
-/* the bar wears the page's own background, pinned to the window the same way,
-   so it never changes colour - scrolled content simply slides under it and fades */
-html[data-cat]:not(#_) .hdr::before,html[data-cat]:not(#_) .hdr::after{content:'';position:absolute;left:0;right:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(65,23,95,.38) 0%,rgba(65,23,95,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#271137 0%,#1c0c28 45%,#12081a 75%,#0c0511 100%),#0c0511;background-attachment:fixed}
-html[data-cat]:not(#_) .hdr::before{top:0;bottom:0}
-html[data-cat]:not(#_) .hdr::after{top:100%;height:40px;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6) 40%,transparent);opacity:0;transition:opacity .25s}
-html.att-scrolled[data-cat]:not(#_) .hdr::after{opacity:1}
-html[data-cat][data-theme="light"]:not(#_) .hdr::before,html[data-cat][data-theme="light"]:not(#_) .hdr::after{background:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f6f1fc 0%,#efe7f9 45%,#e9dff6 75%,#e4d8f2 100%),#efe8f8;background-attachment:fixed}
-/* the glass bubble: one capsule that glides between tabs and switch options */
-html:not(#_) .tabs,html:not(#_) .dsh-shape,html:not(#_) .xp-seg{position:relative}
-html:not(#_) .tabs>.tab,html:not(#_) .dsh-shape>button,html:not(#_) .xp-seg>button{position:relative;z-index:1}
-html.att-bub:not(#_) .tabs>.tab.on,html.att-bub:not(#_) .dsh-shape>.dsh-sh.on,html.att-bub:not(#_) .xp-seg>.xp-b.on{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
-.att-bub-el{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px;
-  background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,#8E44C9 62%,rgba(20,10,40,.4));
-  border:1.5px solid rgba(255,255,255,.62);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(20,5,40,.35),0 0 0 1px rgba(20,8,35,.35),0 6px 16px -8px rgba(0,0,0,.55)}
-html[data-theme="light"] .att-bub-el{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,#8E44C9 85%,#000);border-color:rgba(255,255,255,.7);box-shadow:0 0 0 1px color-mix(in srgb,#8E44C9 60%,#000),0 6px 14px -6px rgba(142,68,201,.6)}
-@media (prefers-reduced-motion:reduce){.att-bub-el{transition:none !important}}
-</style>
-<style id="att-names">
-/* the name column: soft rounded blocks per group instead of hard-edged slabs */
-html:not(#_) .dsh-who{background:#1e1231 !important;border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07)}
-html:not(#_) .dsh-hrow .dsh-who{border-radius:14px !important;border:1px solid rgba(255,255,255,.07)}
-html:not(#_) .dsh-role+.dsh-row .dsh-who{border-top-left-radius:16px;border-top-right-radius:16px;border-top:1px solid rgba(255,255,255,.07)}
-html:not(#_) .dsh-row:has(+ .dsh-role) .dsh-who,html:not(#_) .dsh-row:last-child .dsh-who{border-bottom-left-radius:16px;border-bottom-right-radius:16px;border-bottom:1px solid rgba(255,255,255,.07)}
-html:not(#_) .dsh-row:hover .dsh-who{background:#26183b !important}
-html[data-theme="light"]:not(#_) .dsh-who{background:#f6f2fb !important;border-color:rgba(60,20,100,.08)}
-html[data-theme="light"]:not(#_) .dsh-row:hover .dsh-who{background:#efe8f8 !important}
-</style>
 <style id="att-status">
 /* status chips line up on one left edge, whatever their length */
 html:not(#_) .lg-row .lg-st,html:not(#_) .lg-hrow>span:nth-child(5){margin-left:0 !important;justify-self:start !important}
-</style>
-<style id="att-top">
-/* the top bar, the same as Tooway Warehouse: flat Emortia mark, 20px names, a fine divider, no dot */
-html[data-cat]:not(#_) .hdr{height:64px;padding:0 24px !important;gap:16px !important}
-html:not(#_) .hdr .brand{gap:12px}
-html:not(#_) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important;gap:2px !important}
-html:not(#_) .hdr .logo i{width:3px !important}
-html:not(#_) .hdr .logo i:nth-child(1){height:8px !important}html:not(#_) .hdr .logo i:nth-child(2){height:14px !important}
-html:not(#_) .hdr .logo i:nth-child(3){height:10px !important}html:not(#_) .hdr .logo i:nth-child(4){height:15px !important}
-html[data-cat]:not(#_) .hdr .bname,html[data-cat]:not(#_) .hdr h1{font-family:'Bricolage Grotesque',sans-serif !important;font-weight:700 !important;font-size:20px !important;letter-spacing:0 !important;color:#fff !important}
-html:not(#_) .hdr .hsep{width:1px !important;height:26px !important;background:rgba(255,255,255,.14) !important}
-html:not(#_) .hdr h1::after{content:none !important}
-html[data-cat][data-theme="light"]:not(#_) .hdr .bname,html[data-cat][data-theme="light"]:not(#_) .hdr h1{color:#1c1030 !important}
-html[data-theme="light"]:not(#_) .hdr .hsep{background:rgba(28,16,48,.15) !important}
 </style>
 </head>
 <body>
@@ -715,6 +592,8 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
 const SHIFT = '09:00', GRACE = 15;
 let PEOPLE = [], RECS = [], DAY = A.dstr(new Date()), BUSY = false, ERR = '';
 let DEVICES = [], MADE = null, LEAVE = [];      // MADE: a link just created, shown once in full
+let TODAYN = null;           // today's clock-ins, held so the tab's count stays put while other days are read
+let LASTDASH = null;         // the month sheet as last drawn, so a name on it can open that person's card
 /* What the export covers. The day is what is on screen; the two monthly ones
    are asked for by a month rather than read off it, because a month is not a
    thing this page shows and pretending otherwise would mean loading one. */
@@ -724,6 +603,7 @@ let DEVICES = [], MADE = null, LEAVE = [];      // MADE: a link just created, sh
 let XWHOM = 'team';          // team | person
 let XPERIOD = 'month';       // day | week | month
 let XDATE = DAY;             // any date inside the stretch being asked for
+let XTO = DAY;               // the last day, when the stretch is a custom one (XDATE is then the first)
 let XWHO = '';               // which person, when XWHOM is 'person'
 let OLD = 90;                                   // how old a picture has to be to be swept
 let TAB = 'dash';                               // dash | day | leave | team | links
@@ -736,8 +616,12 @@ let SITES = [];                                 // the places, for naming a phot
 let LVTYPE = 'Annual';                          // which leave chip is on
 let LVSPAN = {};                                // booking id -> its real {from, to, n}
 let HOLS = {};                                  // date -> the holiday on it, if any
+let DAYHOLS = {};                               // the same, asked for one day at a time by the clock sheet
 let STRIP = '';                                 // newest day the strip is showing
+let SPAN = 'week';                              // the day picker: a week (Monday to Sunday) or the whole month
 let EDITP = '';                                 // which team card is open for editing
+let YEARLV = null;                              // this year's booked leave, days per person, for the team cards
+const PHOTOS = {};                              // a photo picked on an open edit card, waiting for Save
 let AHEAD = [];                                 // leave marked for the days to come
 let BELL = false, SEEN = null;                  // SEEN: the ids already known, so an arrival is an arrival
 let LV_WHO = '', LV_FROM = '', LV_TO = '', LV_NOTE = '';
@@ -906,7 +790,9 @@ function renderOffice(){
     team:  'M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6 M15.5 5.3a3 3 0 0 1 0 5.4 M18 14.4c1.8.9 3 2.9 3 5.6',
     links: 'M7 2h10v20H7z M11 18h2',
   };
-  const tabs = [['dash','Dashboard', 0], ['day','Clock in/out', day.length],
+  /* the tab counts today, whichever day is open below it - it is the tab's label, not the day's */
+  if (DAY === A.dstr(new Date())) TODAYN = day.length;
+  const tabs = [['dash','Dashboard', 0], ['day','Clock in/out', TODAYN == null ? day.length : TODAYN],
                 ['leave','Leave', AHEAD.length], ['team','Team', PEOPLE.length]];
   /* CAN_EDIT rather than IS_OWNER: an office admin runs this tool, and running
      it includes handing a phone its link and taking it back when the phone is
@@ -919,7 +805,11 @@ function renderOffice(){
     '<button class="tab' + (TAB===t[0]?' on':'') + '" data-tab="'+t[0]+'">' +
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
       'stroke-linecap="round" stroke-linejoin="round"><path d="' + TABI[t[0]] + '"></path></svg>' +
-    esc(t[1]) + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>').join('') + '</div>';
+    esc(t[1]) + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>').join('') +
+    /* the clock sheet's search lives at the right end of the tab band, where it stays in reach */
+    (TAB === 'day' || TAB === 'team' ? '<span class="lg-qw"><input id="q" class="lg-q" placeholder="Search a name" value="' + esc(Q) + '">' +
+      (Q ? '<button type="button" class="lg-qx" id="qx" aria-label="Clear the search" title="Clear"></button>' : '') + '</span>' : '') +
+    '</div>';
 
   if (BELL) h += bellPanel(day);
   if (ERR) h += '<div class="empty">' + esc(ERR) + '</div>';
@@ -1078,6 +968,7 @@ function dashRow(p, days){
 function viewDash(){
   const days = dashDays();
   const rows = PEOPLE.map(p => dashRow(p, days));
+  LASTDASH = { days, rows, ym: DYM };
   const nav = '<div class="dsh-nav">' +
     '<button class="dsh-mv" data-mon="-1" aria-label="Previous month">&#8249;</button>' +
     '<b>' + esc(A.monthLabel(DYM)) + '</b>' +
@@ -1157,9 +1048,10 @@ function viewDash(){
   Object.keys(byRole).forEach(role => {
     h += '<div class="dsh-role">' + esc(role) + ' &#183; ' + byRole[role].length + '</div>';
     byRole[role].forEach(r => {
-      h += '<div class="dsh-row"><div class="dsh-who">' +
+      h += '<div class="dsh-row"><div class="dsh-who" data-card="' + esc(r.who.id) + '" role="button" tabindex="0" ' +
+        'title="' + esc(r.who.name) + "'s month as a card" + '"><span class="dsh-pill">' +
         '<span class="av">' + esc(((r.who.name || '?').trim()[0] || '?').toUpperCase()) + '</span>' +
-        '<span>' + esc(r.who.name) + '</span></div>' +
+        '<span>' + esc(r.who.name) + '</span></span></div>' +
         r.cells.map(c => '<div class="dsh-c"><span title="' + esc(c.tip) + '" style="' + c.st + '">' + c.t + '</span></div>').join('') +
         '<div class="dsh-tot"><span style="color:var(--okT)">' + r.p + '</span>' +
         '<span style="color:' + (r.a ? 'var(--bad)' : 'var(--muted)') + '">' + r.a + '</span>' +
@@ -1266,30 +1158,83 @@ function viewDayNew(sheet, day, st, late){
       on: ds === DAY, today: ds === A.dstr(new Date()) });
   }
 
-  let h = '<div class="lg-head">' +
-    '<h2 class="lg-t">Clock in &amp; out</h2>' +
-    '<span class="lg-sum">' + esc(A.monthLabel(DAY.slice(0,7)).split(' ')[0]) + ' ' +
-      parseInt(DAY.slice(8), 10) + ' &#183; ' + inCount + ' clocked in &#183; ' +
-      (sheet.length - inCount) + ' not in</span>' +
-    '<input id="q" class="lg-q" placeholder="Search a name" value="' + esc(Q) + '">' +
-    '</div>';
+  let h = '';
 
   const shift = (from, by) => { const d = new Date(from + 'T12:00:00');
     d.setDate(d.getDate() + by); return A.dstr(d); };
   const todayS = A.dstr(new Date());
-  const newer = shift(anchor, 14), canFwd = anchor < todayS;
-  h += '<div class="lg-strip">' +
-    '<button class="lg-page" data-strip="' + esc(shift(anchor, -14)) + '" ' +
-      'aria-label="Two weeks earlier" title="Two weeks earlier">&#8249;</button>' +
-    strip.map(d =>
-    '<button class="lg-day' + (d.on ? ' on' : '') + '" data-day="' + d.ds + '">' +
-    '<span class="wd">' + (d.today ? 'TODAY' : d.wd) + '</span>' +
-    '<span class="n">' + d.n + '</span></button>').join('') +
-    (canFwd ? '<button class="lg-page" data-strip="' +
-      esc(newer > todayS ? todayS : newer) + '" aria-label="Two weeks later" ' +
-      'title="Two weeks later">&#8250;</button>' : '') +
-    (anchor !== todayS ? '<button class="lg-page today" data-strip="' + esc(todayS) +
-      '" title="Back to today">Today</button>' : '') + '</div>';
+  /* The picker is a week, Monday to Sunday, or the whole month, stepped with the two arrows;
+     any earlier day at all is one pick of the date box away, because the point of the page is
+     to look back at what happened. The anchor is any day inside the week or month shown. */
+  const WD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let span, prevA, nextA, label;
+  if (SPAN === 'month'){
+    const ym = anchor.slice(0, 7), first = A.monthStart(ym), last = A.monthEnd(ym);
+    span = []; for (let d = first; d <= last; d = shift(d, 1)) span.push(d);
+    prevA = shift(first, -1); nextA = shift(last, 1); label = A.monthLabel(ym);
+  } else {
+    const w = A.weekOf(anchor) || { from: anchor, to: anchor };
+    span = []; for (let d = w.from; d <= w.to; d = shift(d, 1)) span.push(d);
+    prevA = shift(w.from, -7); nextA = shift(w.from, 7);
+    label = A.monthLabel(w.from.slice(0, 7)) + (w.to.slice(0, 7) !== w.from.slice(0, 7) ? ' \u2013 ' + A.monthLabel(w.to.slice(0, 7)).split(' ')[0] : '');
+  }
+  const hasToday = span.indexOf(todayS) > -1;
+  h += '<div class="lg-week' + (SPAN === 'month' ? ' month' : '') + '">' +
+    '<div class="lw-top">' +
+      '<b class="lw-mon">' + esc(label) + '</b>' +
+      '<span class="lw-range">' + (SPAN === 'month' ? span.length + ' days' : fmtD(span[0]) + ' \u2013 ' + fmtD(span[span.length - 1])) + '</span>' +
+      '<div class="lw-span"><button class="lw-sw' + (SPAN === 'week' ? ' on' : '') + '" data-span="week">Week</button>' +
+        '<button class="lw-sw' + (SPAN === 'month' ? ' on' : '') + '" data-span="month">Month</button></div>' +
+      '<label class="lw-go"><span>Go to</span><input type="date" id="lwgo" value="' + esc(DAY) + '" max="' + esc(todayS) + '"></label>' +
+      /* always drawn, so the bar does not change shape when the office steps away from today; it is
+         simply not there to press while today is already on screen */
+      '<button class="lw-today' + (hasToday ? ' here' : '') + '" data-strip="' + esc(todayS) + '" data-day="' + esc(todayS) + '"' +
+        (hasToday ? ' disabled tabindex="-1" aria-hidden="true"' : '') + '>Today</button>' +
+    '</div>' +
+    /* the days in one line, week or month alike, each with its weekday; the arrows at the two ends -
+       the earlier stretch on the left, the later one on the right */
+    '<div class="lw-row">' +
+      '<button class="lw-arrow lw-prev" data-strip="' + esc(prevA) + '" aria-label="Earlier" title="' + (SPAN === 'month' ? 'The month before' : 'The week before') + '">&#9650;</button>' +
+      '<div class="lw-days">' +
+      span.map(ds => { const d = new Date(ds + 'T12:00:00'), fut = ds > todayS;
+        return '<button class="lg-day' + (ds === DAY ? ' on' : '') + (ds === todayS ? ' today' : '') + (d.getDay() === 0 ? ' sun' : '') + '"' +
+          (fut ? ' disabled' : ' data-day="' + ds + '"') + '>' +
+          '<span class="wd">' + WD[(d.getDay() + 6) % 7].toUpperCase() + '</span>' +
+          '<span class="n">' + d.getDate() + '</span></button>'; }).join('') +
+      '</div>' +
+      '<button class="lw-arrow lw-next" data-strip="' + esc(nextA > todayS ? todayS : nextA) + '"' + (nextA > todayS && hasToday ? ' disabled' : '') +
+        ' aria-label="Later" title="' + (SPAN === 'month' ? 'The month after' : 'The week after') + '">&#9660;</button>' +
+    '</div></div>';
+
+  /* The day being read, in words, and what happened on it - the counts used to sit in a line of small
+     print beside the title. A holiday or a Sunday says so, because an empty sheet on a Poya day is not
+     fourteen absences. The holiday comes from the month the dashboard read, or is asked for alone. */
+  const hol = HOLS[DAY] || DAYHOLS[DAY] || null;
+  if (!(DAY in HOLS) && !(DAY in DAYHOLS) && window.DB && DB.attendHolidays){
+    DAYHOLS[DAY] = null;
+    DB.attendHolidays(DAY, DAY).then(r => { const x = r && r.days && r.days[0];
+      if (x){ DAYHOLS[DAY] = x; if (TAB === 'day') paint(); } }).catch(() => {});
+  }
+  const dd = new Date(DAY + 'T12:00:00'), isSun = dd.getDay() === 0;
+  const nLate = sheet.filter(r => r.present && r.late).length;
+  const nLeave = sheet.filter(r => !r.present && r.leave).length;
+  const nSite = sheet.filter(r => r.present && !r.closed).length;
+  const nOut = sheet.length - inCount - nLeave;
+  const dsum = '<div class="lg-daysum' + (hol ? ' hol' + (hol.kind === 'poya' ? ' poya' : '') : '') + (isSun ? ' sun' : '') + (DAY === todayS ? ' today' : '') + '" style="--p:' + (sheet.length ? Math.round(inCount / sheet.length * 100) : 0) + '">' +
+    '<div class="ds-date"><b>' + dd.toLocaleDateString('en-GB', { weekday: 'long' }) + (DAY === todayS ? ' <i>Today</i>' : '') + '</b>' +
+      '<span>' + dd.getDate() + ' ' + A.monthLabel(DAY.slice(0, 7)) + '</span></div>' +
+    (hol ? '<span class="ds-hol">' + (hol.kind === 'poya' ? '\u25cf ' : '') + esc(hol.name) +
+             (hol.kind === 'poya' ? '' : hol.kind === 'mercantile' ? ' \u00b7 public & mercantile holiday' : ' \u00b7 public holiday') + '</span>'
+         : isSun ? '<span class="ds-hol">Sunday \u00b7 not a working day</span>' : '') +
+    '<div class="ds-chips">' +
+      '<span class="ds-c in" style="--n:' + inCount + '"><b>' + inCount + '</b>clocked in</span>' +
+      '<span class="ds-c out" style="--n:' + nOut + '"><b>' + nOut + '</b>not in</span>' +
+      '<span class="ds-c late" style="--n:' + nLate + '"><b>' + nLate + '</b>late</span>' +
+      '<span class="ds-c lv" style="--n:' + nLeave + '"><b>' + nLeave + '</b>on leave</span>' +
+      '<span class="ds-c site" style="--n:' + nSite + '"><b>' + nSite + '</b>still on site</span>' +
+    '</div></div>';
+  /* the day's summary reads first, above the picker that chose it */
+  h = h.replace('<div class="lg-week', dsum + '<div class="lg-week');
 
   h += '<div class="panel lg-panel"><div class="wrap-x"><div class="lg-grid">' +
     '<div class="lg-hrow"><span>Person</span><span>Clock in &#183; location</span>' +
@@ -1302,7 +1247,7 @@ function viewDayNew(sheet, day, st, late){
     const status = !r.present ? (r.leave ? 'On leave' : 'Absent')
                  : on ? 'On site' : (r.late ? 'Late' : 'On time');
     const sk = !r.present ? (r.leave ? 'lv' : 'ab') : on ? 'os' : (r.late ? 'lt' : 'ok');
-    h += '<div class="lg-row">' +
+    h += '<div class="lg-row st-' + sk + '">' +
       '<div class="lg-who"><span class="av" style="background:' + avatarOf(r.id) + '">' +
         esc(initialOf(r.name)) + '</span>' +
         '<span class="nm"><b>' + esc(r.name) + '</b><i>' + (esc([r.role, crewOf(r.id)].filter(Boolean).join(' \u00b7 ')) || '&#8212;') + '</i></span></div>' +
@@ -1384,7 +1329,7 @@ function viewLeaveNew(){
         '<label class="lv-l">To<input type="date" id="lvTo" value="' + esc(LV_TO) + '" max="' + esc(A.dstr(new Date(Date.now() + 365*86400000))) + '"></label>' +
       '</div>' +
       '<div class="lv-l">Type<div class="lv-chips">' + TYPES.map(t =>
-        '<button class="lv-chip' + (LVTYPE === t ? ' on' : '') + '" data-lvtype="' + esc(t) + '">' + esc(t) + '</button>').join('') +
+        '<button class="lv-chip k-' + String(t).toLowerCase().replace(/[^a-z]+/g, '') + (LVTYPE === t ? ' on' : '') + '" data-lvtype="' + esc(t) + '">' + esc(t) + '</button>').join('') +
       '</div></div>' +
       '<label class="lv-l">Note<input type="text" id="lvNote" placeholder="Optional" value="' + esc(LV_NOTE) + '"></label>' +
       '<button class="lv-add" id="lvAdd">Add leave &#183; ' + plural(lvDays(), 'day', 'days') + '</button>' +
@@ -1403,9 +1348,12 @@ function viewLeaveNew(){
   else runs.forEach(r => {
     const d = new Date(r.from + 'T12:00:00');
     const range = r.n === 1 ? fmtD(r.from) : fmtD(r.from) + ' &#8211; ' + fmtD(r.to);
-    h += '<div class="lv-row">' +
+    /* the kind of leave as a class, so each kind can wear its own colour; and the last day, for a stretch */
+    const kind = String(r.label || 'leave').toLowerCase().replace(/[^a-z]+/g, '');
+    const e = new Date(r.to + 'T12:00:00');
+    h += '<div class="lv-row t-' + kind + (r.n > 1 ? ' span' : '') + '">' +
       '<div class="lv-date"><span class="m">' + ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()] + '</span>' +
-        '<span class="d">' + d.getDate() + '</span></div>' +
+        '<span class="d">' + d.getDate() + '</span>' + (r.n > 1 ? '<span class="e">' + e.getDate() + '</span>' : '') + '</div>' +
       '<div class="lv-who"><b>' + esc(nameOf(r.person)) + '</b>' +
         '<i>' + range + ' &#183; ' + esc(r.label) + (r.note ? ' &#183; ' + esc(r.note) : '') +
         /* said plainly, so nobody is surprised by what cancelling takes */
@@ -1435,53 +1383,60 @@ function viewTeamNew(){
   const chips = [['', 'All', PEOPLE.length]].concat(Object.keys(roles).map(r => [r, r, roles[r]]));
   const list = PEOPLE.filter(p => (!ROLEF || (p.role || 'Team') === ROLEF) &&
                                   (!q || String(p.name).toLowerCase().indexOf(q) > -1));
-  const days = (DDAYS && DDAYS.ym === DYM) ? dashDays() : null;
+  /* this year's leave, read once: the cards show what is used of what each person is owed. No pay
+     is not taken from the allowance, and a half day is half of one. */
+  const yr = new Date().getFullYear();
+  if (!YEARLV || YEARLV.y !== yr){
+    YEARLV = { y: yr, by: {}, mon: {} };
+    window.DB.attendLeaveRange(yr + '-01-01', yr + '-12-31').then(r => {
+      ((r && r.leave) || []).forEach(l => { if (/no ?pay/i.test(l.label)) return;
+        const v = /half/i.test(l.label) ? 0.5 : 1, m = +String(l.day).slice(5, 7) - 1;
+        YEARLV.by[l.person] = (YEARLV.by[l.person] || 0) + v;
+        (YEARLV.mon[l.person] = YEARLV.mon[l.person] || new Array(12).fill(0))[m] += v; });
+      if (TAB === 'team') paint();
+    }).catch(() => {});
+  }
   const today = A.dstr(new Date());
   const inToday = {};
   A.ofDay(RECS, DAY).forEach(u => (u.members || []).forEach(id => { inToday[id] = true; }));
 
-  let h = '<div class="tm-head"><h2 class="lg-t">Team</h2>' +
+  let h = '<div class="tm-head">' +
     '<div class="tm-chips">' + chips.map(c =>
       '<button class="tm-chip' + (ROLEF === c[0] ? ' on' : '') + '" data-role="' + esc(c[0]) + '">' +
       esc(c[1]) + ' &#183; ' + c[2] + '</button>').join('') + '</div>' +
-    '<input id="q" class="lg-q" placeholder="Search a name" value="' + esc(Q) + '"></div>';
+    '</div>';
 
   h += '<div class="tm-grid">';
   if (!list.length) h += '<div class="empty">' + (q || ROLEF ? 'Nobody matches that.' : 'Nobody on the roster yet.') + '</div>';
   list.forEach(p => {
-    /* the month, for this one person */
-    /* Only days that say something about this person. A Sunday, a holiday and
-       a day nobody filed on are not absences, and counting them as such is
-       what put everyone on 0% with twenty-three absences apiece. */
-    let t = { p:0, late:0, lv:0, a:0, hol:0, mins:0, n:0 };
-    if (days) days.forEach(day => {
-      const row = day.sheet ? day.sheet.find(x => x.id === p.id) : null;
-      if (day.fut || !row) return;
-      if (row.present){ t.p++; if (row.late) t.late++;
-        if (row.in && row.in !== '—'){ const hm = String(row.in).split(':'); t.mins += (+hm[0]) * 60 + (+hm[1]); t.n++; }
-      } else if (row.leave) t.lv++;
-      else if (day.holiday) t.hol++;
-      else if (row.noData || day.noData) { /* a gap in the record, not a day off */ }
-      else if (!day.sun) t.a++;
-    });
-    const worked = t.p + t.a, rate = worked ? Math.round(t.p / worked * 100) : null;
-    const avg = t.n ? A.hm(Math.round(t.mins / t.n)) : '—';
-    const tot = Math.max(1, t.p + t.lv + t.a);
-    const here = !!inToday[p.id];
+    /* The roster's own facts only - this tab is the directory, the attendance lives on the
+       dashboard. Leave is the one figure kept: what the person is owed this year and how much
+       of it is gone, counted from the booked leave rather than typed in. */
+    const ltot = +p.leave_total || 0, ltaken = (YEARLV && YEARLV.by[p.id]) || 0;
+    const lleft = Math.max(0, ltot - ltaken), lpct = ltot ? Math.min(100, Math.round(ltaken / ltot * 100)) : 0;
+    const age = p.dob ? Math.floor((Date.now() - new Date(p.dob + 'T12:00:00')) / 31557600000) : null;
+    const sex = p.gender === 'male' ? 'Male' : p.gender === 'female' ? 'Female' : '';
+    const lmon = (YEARLV && YEARLV.mon[p.id]) || new Array(12).fill(0), mNow = new Date().getMonth();
+    const lmax = Math.max(3, ...lmon);
     /* Editing happens on the card rather than in a dialog. The details are
        four short facts and they are already laid out here; lifting them into
        a modal would only make the office look away from the thing it is
        changing. */
     if (EDITP === p.id){
       h += '<div class="tm-card tm-edit">' +
-        '<div class="tm-top"><span class="av lg" style="background:' + avatarOf(p.id) + '">' +
-          esc(initialOf(p.name)) + '</span>' +
+        '<div class="tm-top"><label class="pc-up" title="Change the photo"><span class="pc-photo sm" style="background:' + avatarOf(p.id) + '">' +
+          (p.photo ? '<img alt="" src="' + esc(p.photo) + '">' : '<span>' + esc(initialOf(p.name)) + '</span>') + '</span>' +
+          '<input type="file" accept="image/*" data-photo="' + esc(p.id) + '" hidden><i>Photo</i></label>' +
           '<b style="font-size:14px">Edit these details</b></div>' +
         '<input type="text" id="e-name" placeholder="Name" value="' + esc(p.name || '') + '">' +
         '<div class="two"><input type="text" id="e-role" placeholder="Role" value="' + esc(p.role || '') + '">' +
           '<input type="text" id="e-crew" placeholder="Crew" value="' + esc(p.crew || '') + '"></div>' +
         '<div class="two"><input type="text" id="e-phone" placeholder="Phone" value="' + esc(p.phone || '') + '">' +
           '<input type="text" id="e-site" placeholder="Site" value="' + esc(p.site || '') + '"></div>' +
+        '<div class="two"><input type="date" id="e-dob" value="' + esc(p.dob || '') + '" max="' + esc(today) + '" title="Date of birth">' +
+          '<select id="e-gender"><option value="">Gender</option><option value="male"' + (p.gender === 'male' ? ' selected' : '') + '>Male</option>' +
+          '<option value="female"' + (p.gender === 'female' ? ' selected' : '') + '>Female</option></select></div>' +
+        '<label class="pc-lt">Leave a year<input type="number" id="e-leave" min="0" max="60" value="' + esc(p.leave_total || '') + '" placeholder="days"></label>' +
         '<div class="tm-eacts"><button class="lk-btn go" data-psave="' + esc(p.id) + '">Save</button>' +
           '<button class="lk-btn" data-pcancel="1">Cancel</button></div>' +
         '<p class="tm-enote">The name is what every past record is listed under, so changing ' +
@@ -1489,29 +1444,30 @@ function viewTeamNew(){
         '</div>';
       return;
     }
-    h += '<div class="tm-card">' +
-      '<div class="tm-top"><span class="av lg" style="background:' + avatarOf(p.id) + '">' + esc(initialOf(p.name)) + '</span>' +
-        '<span class="nm"><b>' + esc(p.name) + '</b><i>' + (esc(p.role) || '&#8212;') +
-          (p.crew ? ' &#183; ' + esc(p.crew) : '') + '</i></span>' +
-        '<span class="lg-st ' + (here ? 'ok' : 'ab') + '">' + (here ? 'In today' : 'Not in') + '</span></div>' +
-      '<div class="tm-facts">' +
-        (p.phone ? '<a class="tm-fact" href="tel:' + esc(p.phone.replace(/\s+/g,'')) + '">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>' +
-          '<span class="mono">' + esc(p.phone) + '</span></a>'
-         : '<span class="tm-fact dim">No phone on file</span>') +
-        (p.site ? '<span class="tm-fact dim">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z M9.5 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"></path></svg>' +
-          esc(p.site) + '</span>'
-         : '<span class="tm-fact dim">No site on file</span>') +
+    const ICO = {
+      phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+      cake: 'M4 21h16 M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7 M5 16c2 1.2 3.5 1.2 5 0s3.5-1.2 5 0 3.5 1.2 4 0 M12 12V8 M12 5.5a1.2 1.2 0 1 0 0-.1',
+      user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7' };
+    const ic = k => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICO[k] + '"></path></svg>';
+    h += '<div class="tm-card pc" style="--lp:' + lpct + '">' +
+      '<div class="pc-photo" style="background:' + avatarOf(p.id) + '">' +
+        (p.photo ? '<img alt="" src="' + esc(p.photo) + '">' : '<span>' + esc(initialOf(p.name)) + '</span>') + '</div>' +
+      '<div class="pc-id"><b>' + esc(p.name) + '</b><i>' + (esc(p.role) || '&#8212;') + (p.crew ? ' &#183; ' + esc(p.crew) : '') + '</i></div>' +
+      '<div class="pc-facts">' +
+        (p.phone ? '<a class="pc-f" href="tel:' + esc(p.phone.replace(/\s+/g, '')) + '">' + ic('phone') + '<span class="mono">' + esc(p.phone) + '</span></a>'
+                 : '<span class="pc-f dim">' + ic('phone') + 'No phone</span>') +
+        '<span class="pc-f' + (p.dob ? '' : ' dim') + '">' + ic('cake') + (p.dob ? esc(fmtD(p.dob)) + ' ' + p.dob.slice(0, 4) + ' &#183; ' + age + ' yrs' : 'No birthday') + '</span>' +
+        '<span class="pc-f' + (sex ? '' : ' dim') + '">' + ic('user') + (sex || 'Not given') + '</span>' +
       '</div>' +
-      '<div class="tm-mon"><div class="tm-mh"><span>' + esc(A.monthLabel(DYM).split(' ')[0]) + ' attendance</span>' +
-        '<b>' + (rate == null ? '&#8212;' : rate + '%') + '</b></div>' +
-        '<div class="tm-bar"><span style="width:' + (t.p / tot * 100) + '%;background:var(--ok)"></span>' +
-          '<span style="width:' + (t.lv / tot * 100) + '%;background:var(--bad);opacity:.55"></span>' +
-          '<span style="width:' + (t.a / tot * 100) + '%;background:var(--bad)"></span></div>' +
-        '<div class="tm-nums"><span><b>' + t.p + '</b> days</span><span><b class="w">' + t.late + '</b> late</span>' +
-          '<span><b>' + t.lv + '</b> leave</span><span><b class="b">' + t.a + '</b> absent</span>' +
-          '<span><b>' + avg + '</b> avg in</span></div></div>' +
+      '<div class="pc-leave"><div class="pc-lh"><span>Leave ' + new Date().getFullYear() + '</span>' +
+        '<b>' + ltaken + '<i> / ' + (ltot || '&#8212;') + '</i></b></div>' +
+        '<div class="pc-bar"><span style="width:' + lpct + '%"></span></div>' +
+        '<div class="pc-ln"><span><b>' + ltaken + '</b> taken this year</span><span><b>' + (ltot ? lleft : '&#8212;') + '</b> left</span></div>' +
+        /* the year month by month: one small bar a month, this month marked, the count on top */
+        '<div class="pc-months">' + lmon.map((n, i) => '<span class="pc-m' + (i === mNow ? ' now' : '') + (i > mNow ? ' fut' : '') + '" title="' +
+          ['January','February','March','April','May','June','July','August','September','October','November','December'][i] + ': ' + n + (n === 1 ? ' day' : ' days') + '">' +
+          '<b>' + (n || '') + '</b><i style="height:' + Math.round(Math.min(n, lmax) / lmax * 100) + '%"></i><u>' + 'JFMAMJJASOND'[i] + '</u></span>').join('') + '</div>' +
+        '<div class="pc-ln pc-mn"><span><b>' + lmon[mNow] + '</b> taken in ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][mNow] + '</span></div></div>' +
       (window.CAN_EDIT
         ? '<div class="tm-foot"><button class="link" data-pedit="' + esc(p.id) + '">edit details</button>' +
           '<button class="link tm-rm" data-rm="' + esc(p.id) + '">take off the roster</button></div>'
@@ -1808,7 +1764,10 @@ function wireOffice(sheet, late){
     paint();
   });
   document.querySelectorAll('[data-xper]').forEach(b => b.onclick = () => {
-    XPERIOD = b.dataset.xper; paint();
+    XPERIOD = b.dataset.xper;
+    /* a custom stretch starts as the one day already picked, so it is never back to front */
+    if (XPERIOD === 'custom' && XTO < XDATE) XTO = XDATE;
+    paint();
   });
   const xd = $('xdate');
   if (xd) xd.onchange = () => {
@@ -1816,8 +1775,15 @@ function wireOffice(sheet, late){
     XDATE = xd.value.length === 7 ? xd.value + '-01' : (xd.value || XDATE);
     paint();
   };
+  const xt = $('xto');
+  if (xt) xt.onchange = () => { XTO = xt.value || XTO; paint(); };
   const wh = $('xwho'); if (wh) wh.onchange = () => { XWHO = wh.value; };
   const x = $('xls'); if (x) x.onclick = () => exportXlsx();
+  const xp = $('xpng'); if (xp) xp.onclick = () => exportXlsx(true);
+  document.querySelectorAll('[data-card]').forEach(el => {
+    el.onclick = () => openCard(el.dataset.card);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openCard(el.dataset.card); } };
+  });
 
   document.querySelectorAll('[data-delpic]').forEach(b => b.onclick = async () => {
     const rec = RECS.find(r => r.id === b.dataset.delpic);
@@ -1929,10 +1895,25 @@ function wireOffice(sheet, late){
     const name = val('name');
     if (!name){ toast('A name, at least'); return; }
     try {
-      await window.DB.attendEditPerson(id, { name: name, role: val('role'),
-        crew: val('crew'), phone: val('phone'), site: val('site') });
+      const fields = { name: name, role: val('role'), crew: val('crew'), phone: val('phone'), site: val('site'),
+        dob: val('dob'), gender: val('gender'), leave_total: val('leave') };
+      if (PHOTOS[id] != null) fields.photo = PHOTOS[id];
+      await window.DB.attendEditPerson(id, fields);
+      delete PHOTOS[id];
       EDITP = ''; await refresh(); toast('Saved');
     } catch (e){ toast(e.message, 5000); }
+  });
+  /* a photo picked on the edit card: made small in the browser (a 256-pixel square JPEG) so the
+     roster stays light, shown at once, and saved with the rest when Save is pressed */
+  document.querySelectorAll('[data-photo]').forEach(inp => inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+      const k = Math.max(S / img.width, S / img.height), w = img.width * k, hh = img.height * k;
+      c.getContext('2d').drawImage(img, (S - w) / 2, (S - hh) / 2, w, hh); URL.revokeObjectURL(url);
+      const data = c.toDataURL('image/jpeg', .85); PHOTOS[inp.dataset.photo] = data;
+      const box = inp.closest('.pc-up').querySelector('.pc-photo'); if (box) box.innerHTML = '<img alt="" src="' + data + '">'; };
+    img.src = url;
   });
   const add = $('padd');
   if (add) add.onclick = async () => {
@@ -1952,6 +1933,9 @@ function wireOffice(sheet, late){
   };
   /* the search box keeps the caret where it was: repainting the whole view on
      every keystroke would throw it back to the start of the word */
+  /* the cross in the search box: empties it and puts the cursor back in it */
+  const qx = $('qx');
+  if (qx) qx.onclick = () => { Q = ''; paint(); const a = $('q'); if (a) a.focus(); };
   const qb = $('q');
   if (qb) qb.oninput = () => {
     const at = qb.selectionStart; Q = qb.value; paint();
@@ -1962,8 +1946,17 @@ function wireOffice(sheet, late){
      is looking for a date, and jumping the sheet on every arrow press would
      fire a fetch for a day nobody asked about. */
   document.querySelectorAll('[data-strip]').forEach(el => el.onclick = () => {
-    STRIP = el.dataset.strip; paint();
+    STRIP = el.dataset.strip; if (!el.dataset.day) paint();
   });
+  document.querySelectorAll('[data-span]').forEach(el => el.onclick = () => {
+    SPAN = el.dataset.span; STRIP = DAY; paint();
+  });
+  const go = $('lwgo');
+  if (go) go.onchange = async () => {
+    if (!go.value || go.value === DAY) return;
+    DAY = go.value; STRIP = go.value; SEEN = null;
+    await refresh();
+  };
   document.querySelectorAll('[data-day]').forEach(el => el.onclick = async () => {
     if (el.dataset.day === DAY) return;
     /* SEEN belongs to the day it was read on. Clearing it is what stops a
@@ -2142,10 +2135,18 @@ function viewExport(){
   }
 
   h += '<div class="xp-row"><span class="xp-lab">Covering</span><div class="xp-seg">' +
-    [['day','A day'],['week','A week'],['month','A month']].map(o =>
+    /* a week was the one shape nobody asked for twice; any stretch at all replaces it */
+    [['day','A day'],['month','A month'],['custom','Custom']].map(o =>
       '<button class="xp-b' + (XPERIOD === o[0] ? ' on' : '') + '" data-xper="' + o[0] + '">' +
       o[1] + '</button>').join('') + '</div></div>';
 
+  if (XPERIOD === 'custom'){
+    const top = esc(A.dstr(new Date()));
+    h += '<div class="xp-row xp-two"><label class="xp-half"><span class="xp-lab">From</span>' +
+      '<input type="date" id="xdate" class="xp-in" value="' + esc(XDATE) + '" max="' + top + '"></label>' +
+      '<label class="xp-half"><span class="xp-lab">To</span>' +
+      '<input type="date" id="xto" class="xp-in" value="' + esc(XTO) + '" min="' + esc(XDATE) + '" max="' + top + '"></label></div>';
+  } else
   h += '<div class="xp-row"><span class="xp-lab">' +
     (XPERIOD === 'month' ? 'Month' : XPERIOD === 'week' ? 'Week of' : 'Date') + '</span>' +
     (XPERIOD === 'month'
@@ -2155,7 +2156,7 @@ function viewExport(){
 
   h += '<div class="xp-out"><span>' + esc(span.words) + '</span>' +
     '<button class="lk-btn go" id="xls">' + (BUSY ? 'Working\u2026' : 'Export to Excel') +
-    '</button></div>';
+    '</button><button class="lk-btn" id="xpng" title="The same sheet as a picture">Image</button></div>';
   return h + '</div>';
 }
 
@@ -2165,6 +2166,13 @@ function exportSpan(){
     const ym = XDATE.slice(0, 7);
     return { from: A.monthStart(ym), to: A.monthEnd(ym), ym,
              words: A.monthLabel(ym) };
+  }
+  if (XPERIOD === 'custom'){
+    /* whichever way round the two dates were picked, the earlier one is the start */
+    const from = XDATE <= XTO ? XDATE : XTO, to = XDATE <= XTO ? XTO : XDATE;
+    const n = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 864e5) + 1;
+    return { from, to, words: from === to ? fmtD(from) + ', one day'
+                                          : fmtD(from) + ' to ' + fmtD(to) + ', ' + n + ' days' };
   }
   if (XPERIOD === 'week'){
     const w = A.weekOf(XDATE) || { from: XDATE, to: XDATE };
@@ -2189,8 +2197,8 @@ function writeXlsx(x, cols, tab, file){
   XLSX.writeFile(wb, file);
 }
 
-async function exportXlsx(){
-  if (!window.XLSX){ toast('The spreadsheet library is still loading'); return; }
+async function exportXlsx(asImage){
+  if (!asImage && !window.XLSX){ toast('The spreadsheet library is still loading'); return; }
   if (!PEOPLE.length){ toast('Nobody on the roster yet'); return; }
   const span = exportSpan();
   if (!span.from || !span.to){ toast('Pick a date'); return; }
@@ -2218,6 +2226,7 @@ async function exportXlsx(){
     if (!who){ toast('Nobody on the roster yet'); return; }
     const x = A.rangePersonRows(who, r.records, leave, span.from, span.to,
       late, today, hols, 'Daily attendance \u2013 ' + who.name + ' \u2013 ' + span.words);
+    if (asImage){ showPicture(tablePicture(x), tidy('Attendance – ' + who.name + ' – ' + span.words) + '.png', x.title); return; }
     writeXlsx(x, [{wch:12},{wch:6},{wch:11},{wch:22},{wch:11},{wch:22},{wch:8},{wch:15},{wch:26}],
       'Attendance', tidy('Attendance – ' + who.name + ' – ' + span.words) + '.xlsx');
     return;
@@ -2227,7 +2236,196 @@ async function exportXlsx(){
     late, today, hols, 'Daily attendance \u2013 the team \u2013 ' + span.words);
   const cols = [{wch:22},{wch:14}].concat(
     new Array(x.days).fill({wch:6}), [{wch:9},{wch:7},{wch:10},{wch:8},{wch:9},{wch:9}]);
+  if (asImage){ showPicture(tablePicture(x), tidy('Attendance – the team – ' + span.words) + '.png', x.title); return; }
   writeXlsx(x, cols, 'Attendance', tidy('Attendance – the team – ' + span.words) + '.xlsx');
+}
+
+/* ---------------------------------------------------------------- pictures
+   Two things the office sends to a group chat rather than as a spreadsheet: one
+   person's month as a card, and whatever the export panel has chosen as a
+   table. Both are drawn straight onto a canvas from the same figures the page
+   shows - nothing is photographed off the screen - and shown first, so what is
+   downloaded is what was looked at. Always on white: it is read on phones. */
+const PIC = { ink:'#1f1630', dim:'#6c6578', line:'#e6e1ee', band:'#2a0d4a', band2:'#4b1f7a',
+  P:'#3fae6f', L:'#e8a33d', LV:'#c25b7a', A:'#e2607a', H:'#8a7bd1', off:'#eeeaf4', gap:'#f7f5fa' };
+const PICF = "'Hanken Grotesk',system-ui,sans-serif";
+function picCanvas(w, h){
+  const k = 2, c = document.createElement('canvas');
+  c.width = w * k; c.height = h * k;
+  const g = c.getContext('2d'); g.scale(k, k);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  return { c, g };
+}
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function picBand(g, w, h, title, sub){
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, PIC.band2); gr.addColorStop(1, PIC.band);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.07)';
+  g.beginPath(); g.moveTo(w * .46, 0); g.lineTo(w * .62, 0); g.lineTo(w * .5, h); g.lineTo(w * .34, h); g.fill();
+  g.fillStyle = '#fff'; g.font = '800 26px ' + PICF; g.fillText(title, 28, 44);
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 14px ' + PICF; g.fillText(sub, 28, 68);
+}
+/* the state a sheet cell is in, from the code the export writes (P, L, LV, A, H, with a dot for no clock-out) */
+function picState(v){
+  const t = String(v == null ? '' : v).replace(/[^A-Z]/g, '');
+  return t === 'LV' ? 'LV' : t === 'L' ? 'L' : t === 'P' ? 'P' : t === 'A' ? 'A' : t === 'H' ? 'H' : '';
+}
+
+/* one person's month, from the sheet the dashboard drew */
+function personPicture(r, days, ym){
+  const W = 520, cell = 56, gap = 8, top = 96, gx = 28;
+  const pad = days.length ? days[0].dow : 0, n = pad + days.length, weeks = Math.ceil(n / 7);
+  const H = top + 30 + weeks * (cell + gap) + 140;
+  const { c, g } = picCanvas(W, H);
+  picBand(g, W, 84, r.who.name, (r.who.role || 'Team') + ' \u00b7 ' + A.monthLabel(ym));
+  g.fillStyle = '#fff'; g.font = '800 34px ' + PICF; g.textAlign = 'right';
+  g.fillText(r.rate == null ? '\u2014' : r.rate + '%', W - 28, 52); g.textAlign = 'left';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach((d, i) => {
+    g.fillStyle = i === 0 ? PIC.A : PIC.dim; g.font = '700 12px ' + PICF; g.textAlign = 'center';
+    g.fillText(d, gx + i * (cell + gap) + cell / 2, top + 14); });
+  days.forEach((d, i) => {
+    const k = pad + i, x = gx + (k % 7) * (cell + gap), y = top + 26 + Math.floor(k / 7) * (cell + gap);
+    const tip = (r.cells[i] && r.cells[i].tip) || '';
+    const s = /Absent/.test(tip) ? 'A' : /On leave/.test(tip) ? 'LV' : /Late/.test(tip) ? 'L'
+            : /Present/.test(tip) ? 'P' : d.holiday ? 'H' : d.sun ? 'off' : 'gap';
+    rr(g, x, y, cell, cell, 14);
+    if (s === 'H'){ g.strokeStyle = PIC.H; g.lineWidth = 2.5; g.stroke(); }
+    else { g.fillStyle = s === 'P' ? PIC.P : s === 'L' ? PIC.P : s === 'A' ? PIC.A : s === 'LV' ? PIC.LV : s === 'off' ? PIC.off : PIC.gap; g.fill(); }
+    if (s === 'L'){ g.save(); rr(g, x, y, cell, cell, 14); g.clip(); g.fillStyle = PIC.L; g.fillRect(x, y + cell - 8, cell, 8); g.restore(); }
+    g.fillStyle = /^(P|L|A|LV)$/.test(s) ? '#fff' : s === 'H' ? PIC.H : PIC.dim;
+    g.font = '800 17px ' + PICF; g.textAlign = 'center'; g.fillText(String(d.n), x + cell / 2, y + cell / 2 + 6);
+    if (d.today){ rr(g, x - 3, y - 3, cell + 6, cell + 6, 16); g.strokeStyle = PIC.band2; g.lineWidth = 2; g.stroke(); }
+  });
+  g.textAlign = 'left';
+  const fy = top + 30 + weeks * (cell + gap) + 18;
+  g.fillStyle = PIC.line; g.fillRect(28, fy, W - 56, 1);
+  [[r.p, 'present', PIC.P], [r.late, 'late', PIC.L], [r.a, 'absent', PIC.A], [r.lv, 'leave', PIC.LV]].forEach((t, i) => {
+    const x = 28 + i * ((W - 56) / 4);
+    g.fillStyle = t[2]; g.font = '800 30px ' + PICF; g.fillText(String(t[0]), x, fy + 48);
+    g.fillStyle = PIC.dim; g.font = '600 13px ' + PICF; g.fillText(t[1], x, fy + 70); });
+  g.fillStyle = '#a49db0'; g.font = '500 11px ' + PICF;
+  g.fillText('Emortia \u00b7 Daily Attendance', 28, H - 16);
+  return c;
+}
+
+/* the export as a table: the same rows the spreadsheet gets */
+function tablePicture(x){
+  const g0 = document.createElement('canvas').getContext('2d');
+  const font = '600 13px ' + PICF, bold = '700 12px ' + PICF;
+  const team = x.head[0] === 'Staff', dayCols = team ? x.days : 0;
+  const widths = x.head.map((h, j) => {
+    if (team && j >= 2 && j < 2 + dayCols) return 34;
+    g0.font = bold; let w = g0.measureText(String(h)).width;
+    g0.font = font; x.rows.forEach(r => { w = Math.max(w, g0.measureText(String(r[j] == null ? '' : r[j])).width); });
+    return Math.min(260, Math.ceil(w) + 22); });
+  const person = !team && x.totals;
+  if (person) widths[7] = Math.max(widths[7], 118);
+  const dayRows = person ? x.rows.filter(r => /^\d{4}-/.test(String(r[0]))) : [];
+  const W = Math.max(person ? Math.max(760, dayRows.length * 34 + 56) : 560, widths.reduce((a, b) => a + b, 0) + 56), rowH = 32;
+  const top = person ? 296 : 112;
+  const H = top + 40 + x.rows.length * rowH + 74;
+  const { c, g } = picCanvas(W, H);
+  picBand(g, W, 90, x.title, '');
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 12.5px ' + PICF;
+  wrapText(g, x.note, 28, 66, W - 56, 16, 1);
+  if (person){
+    /* one person's stretch opens with its four numbers, each on its own colour */
+    const t = x.totals, tiles = [[t.present, 'present', PIC.P], [t.late, 'late', PIC.L], [t.leave, 'on leave', PIC.LV], [t.absent, 'absent', PIC.A]];
+    const tw = (W - 56 - 3 * 14) / 4;
+    tiles.forEach((k, i) => { const tx = 28 + i * (tw + 14), ty = 106;
+      const gr = g.createLinearGradient(tx, ty, tx + tw, ty + 86);
+      gr.addColorStop(0, k[2]); gr.addColorStop(1, shade(k[2], -.25));
+      rr(g, tx, ty, tw, 86, 18); g.fillStyle = gr; g.fill();
+      g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(tx + tw - 10, ty + 86, 46, Math.PI, 2 * Math.PI); g.fill();
+      g.fillStyle = '#fff'; g.font = '800 34px ' + PICF; g.fillText(String(k[0]), tx + 18, ty + 48);
+      g.font = '700 13px ' + PICF; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(k[1].toUpperCase(), tx + 18, ty + 72); });
+    /* and the stretch at a glance: one chip a day, the way the team sheet draws a row */
+    const sw = Math.min(34, (W - 56) / Math.max(1, dayRows.length));
+    dayRows.forEach((r, i) => { const dx = 28 + i * sw, dy = 212;
+      const sun = /^Sun/.test(String(r[1])), k = personState(r[7]);
+      g.textAlign = 'center'; g.fillStyle = sun ? PIC.A : PIC.dim; g.font = '700 10.5px ' + PICF;
+      g.fillText(String(r[1]).slice(0, 2), dx + sw / 2, dy + 10);
+      g.fillStyle = sun ? PIC.A : PIC.ink; g.font = '700 12px ' + PICF;
+      g.fillText(String(parseInt(String(r[0]).slice(8), 10)), dx + sw / 2, dy + 25);
+      rr(g, dx + 3, dy + 34, sw - 6, 24, 7);
+      if (k){ g.fillStyle = PIC[k]; g.fill(); g.fillStyle = '#fff'; g.font = '800 10px ' + PICF;
+        g.fillText(k, dx + sw / 2, dy + 50); }
+      else { g.fillStyle = sun ? PIC.off : PIC.gap; g.fill(); }
+    });
+    g.textAlign = 'left';
+  }
+  let cx = 28;
+  g.fillStyle = '#f3eff8'; rr(g, 20, top, W - 40, 36, 10); g.fill();
+  x.head.forEach((h, j) => { g.fillStyle = PIC.dim; g.font = bold; g.textAlign = (team && j >= 2) ? 'center' : 'left';
+    const hx = g.textAlign === 'center' ? cx + widths[j] / 2 : cx + 6;
+    String(h).split(' ').forEach((part, i, all) => g.fillText(part, hx, top + (all.length > 1 ? 15 + i * 13 : 23)));
+    cx += widths[j]; });
+  x.rows.forEach((r, i) => {
+    const y = top + 40 + i * rowH; cx = 28;
+    if (i % 2) { g.fillStyle = '#faf8fc'; g.fillRect(20, y, W - 40, rowH); }
+    const st = person && /^\d{4}-/.test(String(r[0])) ? personState(r[7]) : '';
+    if (st && PIC[st]){ g.fillStyle = PIC[st]; rr(g, 22, y + 6, 4, rowH - 12, 2); g.fill(); }
+    r.forEach((v, j) => {
+      if (person && j === 7 && v && /^\d{4}-/.test(String(r[0]))){
+        const k = personState(v), col = PIC[k] || '#b8b0c4', txt = clip(g, String(v), widths[j] - 26);
+        g.font = '700 12px ' + PICF; const w = Math.min(widths[j] - 10, g.measureText(txt).width + 22);
+        rr(g, cx + 4, y + 6, w, 20, 10); g.fillStyle = k ? col : '#efeaf5'; g.fill();
+        g.fillStyle = k ? '#fff' : PIC.dim; g.textAlign = 'left'; g.fillText(txt, cx + 15, y + 20);
+        cx += widths[j]; return; }
+      if (person && (j === 1) && /^Sun/.test(String(v))){ g.fillStyle = PIC.A; g.font = '700 13px ' + PICF; g.textAlign = 'left'; g.fillText(String(v), cx + 6, y + 21); cx += widths[j]; return; }
+      if (person && j === 2 && st === 'L'){ g.fillStyle = PIC.L; g.font = '800 13px ' + PICF; g.textAlign = 'left'; g.fillText(String(v), cx + 6, y + 21); cx += widths[j]; return; }
+      const s = team && j >= 2 && j < 2 + dayCols ? picState(v) : '';
+      if (s){ rr(g, cx + 5, y + 5, 24, 22, 6); g.fillStyle = PIC[s]; g.fill();
+        g.fillStyle = '#fff'; g.font = '800 10px ' + PICF; g.textAlign = 'center'; g.fillText(String(v), cx + 17, y + 20); }
+      else { g.fillStyle = j === 0 ? PIC.ink : '#3b3346'; g.font = j === 0 ? '700 13px ' + PICF : font;
+        g.textAlign = (team && j >= 2) ? 'center' : 'left';
+        const t = clip(g, String(v == null ? '' : v), widths[j] - 12);
+        g.fillText(t, g.textAlign === 'center' ? cx + widths[j] / 2 : cx + 6, y + 21); }
+      cx += widths[j]; });
+  });
+  g.textAlign = 'left'; g.fillStyle = '#a49db0'; g.font = '500 11px ' + PICF;
+  g.fillText('Emortia \u00b7 Daily Attendance', 28, H - 18);
+  return c;
+}
+/* a status as the sheet words it, to one of the picture's colours */
+function personState(v){ const t = String(v || '');
+  return /absent/i.test(t) ? 'A' : /leave/i.test(t) ? 'LV' : /late/i.test(t) ? 'L' : /holiday|poya/i.test(t) ? 'H'
+       : /on time|present|on site/i.test(t) ? 'P' : ''; }
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k))));
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
+function clip(g, t, w){ if (g.measureText(t).width <= w) return t;
+  while (t.length > 1 && g.measureText(t + '\u2026').width > w) t = t.slice(0, -1); return t + '\u2026'; }
+function wrapText(g, t, x, y, w, lh, max){ const words = String(t).split(' '); let line = '', n = 0;
+  for (const wd of words){ const test = line ? line + ' ' + wd : wd;
+    if (g.measureText(test).width > w && line){ if (++n > max) return; g.fillText(n === max ? clip(g, line + ' ' + words.slice(words.indexOf(wd)).join(' '), w) : line, x, y); y += lh; line = wd; if (n === max) return; }
+    else line = test; }
+  if (line) g.fillText(line, x, y); }
+
+/* the preview: the picture as it will be saved, a download and a close */
+function showPicture(canvas, file, title){
+  const old = document.querySelector('.pic-modal'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'pic-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', title);
+  const url = canvas.toDataURL('image/png');
+  m.innerHTML = '<div class="pic-box"><div class="pic-top"><b>' + esc(title) + '</b>' +
+    '<button type="button" class="pic-x" aria-label="Close"></button></div>' +
+    '<div class="pic-view"><img alt="' + esc(title) + '" src="' + url + '"></div>' +
+    '<div class="pic-foot"><span>PNG \u00b7 ' + Math.round(canvas.width / 2) + ' \u00d7 ' + Math.round(canvas.height / 2) + '</span>' +
+    '<a class="lk-btn go pic-dl" download="' + esc(file) + '" href="' + url + '">Download image</a></div></div>';
+  const close = () => { m.remove(); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  m.onclick = e => { if (e.target === m || e.target.closest('.pic-x')) close(); };
+  addEventListener('keydown', key);
+  document.body.appendChild(m);
+}
+async function openCard(id){
+  if (!LASTDASH) return;
+  const r = LASTDASH.rows.find(x => x.who.id === id); if (!r) return;
+  try { await document.fonts.ready; } catch (e){}
+  showPicture(personPicture(r, LASTDASH.days, LASTDASH.ym),
+    String('Attendance – ' + r.who.name + ' – ' + A.monthLabel(LASTDASH.ym)).replace(/[\\\/:*?"<>|]/g, '-') + '.png',
+    r.who.name + ' \u00b7 ' + A.monthLabel(LASTDASH.ym));
 }
 
 /* ------------------------------------------------------------------ wiring */
@@ -2328,6 +2526,850 @@ window.DB.attendSubscribe(p => {
   addEventListener('resize',run); document.fonts&&document.fonts.ready.then(run); run();
   /* the header frosts only once the page has moved */
   const sc=()=>document.documentElement.classList.toggle('att-scrolled',scrollY>4); addEventListener('scroll',sc,{passive:true}); sc();
+})();
+</script>
+<style id="att-wh24">
+html:not(#_):not(#__){--pw-g:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(95,33,140,.38) 0%,rgba(95,33,140,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#2a1240 0%,#1d0d2c 45%,#13081d 75%,#0c0512 100%)}
+html[data-theme="light"]:not(#_):not(#__){--pw-g:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(60,20,100,.05) 100%),linear-gradient(90deg,rgba(142,68,201,.10) 0%,rgba(142,68,201,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f7f2fc 0%,#f0e8f9 45%,#e9dff6 75%,#e4d8f2 100%)}
+html:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+/* Daily Attendance in the WH24 look, People & work colours (16 Dec 2026): the purple ground the Team
+   Directory uses, ink cards, the tabs as they were, WH24 number tiles, a round bell that opens an Inbox and a round
+   theme button. Behaviour, wording and data are unchanged. Accent, cards, lines and text are the family's. */
+html:not(#_):not(#__) .aurora-layer,html:not(#_):not(#__) .dust-layer{display:none !important}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:var(--pw-g) !important;background-attachment:fixed !important;color:var(--text)}
+html:not(#_):not(#__) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 90px !important}
+/* the bar is the page: same ground, fixed the same way, so there is no line under it */
+html:not(#_):not(#__) .hdr{background:var(--pw-g) !important;background-attachment:fixed !important;border:0 !important;box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;height:64px;padding:0 24px !important;gap:12px !important;color:var(--text) !important}
+html:not(#_):not(#__) .hdr::before{display:none !important}
+html:not(#_):not(#__) .hdr .brand{gap:12px}
+html:not(#_):not(#__) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important;gap:2px !important}
+html:not(#_):not(#__) .hdr .logo i{width:3px !important}
+html:not(#_):not(#__) .hdr .logo i:nth-child(1){height:8px !important}html:not(#_):not(#__) .hdr .logo i:nth-child(2){height:14px !important}
+html:not(#_):not(#__) .hdr .logo i:nth-child(3){height:10px !important}html:not(#_):not(#__) .hdr .logo i:nth-child(4){height:15px !important}
+html:not(#_):not(#__) .hdr .bname,html:not(#_):not(#__) .hdr h1{font-family:'Bricolage Grotesque',sans-serif !important;font-weight:700 !important;font-size:20px !important;letter-spacing:0 !important;color:var(--text) !important}
+html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr .hsep{width:1px !important;height:26px !important;background:var(--line3) !important}
+html:not(#_):not(#__) .hdr h1::after{content:none !important}
+/* round bell and round theme button */
+html:not(#_):not(#__) .hdr .bell,html:not(#_):not(#__) .hdr #themeBtn{position:relative;display:inline-flex !important;align-items:center;justify-content:center;flex:none;
+  width:44px;height:44px;padding:0;border-radius:999px;cursor:pointer;font-size:0 !important;line-height:0;color:var(--text) !important;
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr .bell,html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(60,20,100,.35),0 0 0 1px rgba(60,20,100,.06)}
+html:not(#_):not(#__) .hdr .bell:hover,html:not(#_):not(#__) .hdr #themeBtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+html:not(#_):not(#__) .hdr .bell:active,html:not(#_):not(#__) .hdr #themeBtn:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr .bell:focus-visible,html:not(#_):not(#__) .hdr #themeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:not(#_):not(#__) .hdr .bell{margin-left:auto}
+html:not(#_):not(#__) .hdr .bell::before{content:'';width:21px;height:21px;background:currentColor;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html:not(#_):not(#__) .hdr .bell.on::before,html:not(#_):not(#__) .hdr .bell:hover::before{animation:atBell .7s ease}
+@keyframes atBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+/* no photo waiting: a green dot; photos waiting: the count in the family's purple */
+html:not(#_):not(#__) .hdr .bell::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2.5px var(--bar)}
+html:not(#_):not(#__) .hdr .bell.has-n::after{content:none}
+html:not(#_):not(#__) .hdr .bell .badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;
+  background:var(--accent) !important;color:var(--accent-ink) !important;font:800 11.5px/1 'Hanken Grotesk',sans-serif !important;border:2px solid var(--bar) !important;box-shadow:none !important}
+html:not(#_):not(#__) .hdr #themeBtn::before{content:'';width:20px;height:20px;background:currentColor;-webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat}
+html[data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);color:#d97706}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .hdr .bell::before{animation:none !important}}
+
+/* the gliding capsule the page's own script places (att-bub): its base shape, and the chosen button left bare under it */
+.att-bub-el{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px}
+html.att-bub:not(#_):not(#__) .tabs > .tab.on,html.att-bub:not(#_):not(#__) .dsh-shape > .dsh-sh.on,html.att-bub:not(#_):not(#__) .xp-seg > .xp-b.on{background:transparent !important}
+@media (prefers-reduced-motion:reduce){.att-bub-el{transition:none !important}}
+/* the tabs: unchanged from the live page (the glass capsule and its purple bubble) */
+html:not(#_):not(#__) .tabs{position:relative;display:inline-flex;gap:2px;padding:5px;border:1px solid rgba(255,255,255,.12) !important;border-radius:999px;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(10,4,18,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);margin-bottom:22px}
+html:not(#_):not(#__) .tabs > .tab{position:relative;z-index:1;border:1.5px solid transparent !important;border-radius:999px !important;margin:0 !important;padding:9px 16px !important;color:var(--muted) !important;display:inline-flex;align-items:center;gap:7px;transition:color .2s,background .25s}
+html:not(#_):not(#__) .tabs > .tab:hover{color:var(--text) !important;background:rgba(255,255,255,.05)}
+html:not(#_):not(#__) .tabs > .tab.on{color:#fff !important;font-weight:700 !important;text-shadow:0 1px 2px rgba(20,5,40,.35)}
+html:not(#_):not(#__):not(.att-bub) .tabs > .tab.on{background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,#8E44C9 62%,rgba(20,10,40,.4)) !important;border-color:rgba(255,255,255,.62) !important}
+html:not(#_):not(#__) .tabs > .tab.on .n{opacity:1;background:rgba(255,255,255,.22);padding:1px 7px;border-radius:999px;color:#fff}
+html:not(#_):not(#__) .tabs > .att-bub-el{background:linear-gradient(115deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,#8E44C9 62%,rgba(20,10,40,.4));
+  border:1.5px solid rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(20,5,40,.35),0 0 0 1px rgba(20,8,35,.35),0 6px 16px -8px rgba(0,0,0,.55)}
+html[data-theme="light"]:not(#_):not(#__) .tabs{background:rgba(255,255,255,.75);border-color:rgba(60,20,100,.12) !important}
+html[data-theme="light"]:not(#_):not(#__) .tabs > .att-bub-el{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,#8E44C9 85%,#000);border-color:rgba(255,255,255,.7);box-shadow:0 0 0 1px color-mix(in srgb,#8E44C9 60%,#000),0 6px 14px -6px rgba(142,68,201,.6)}
+
+/* the tabs on the still purple band (T4, chosen 17 Dec 2026): full width, a white capsule gliding along it */
+html:not(#_):not(#__) .tabs{display:flex;width:100%;box-sizing:border-box;padding:12px 14px;border:0 !important;border-radius:24px;-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),var(--at-band) !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html[data-theme="light"]:not(#_):not(#__) .tabs{border:0 !important}
+html:not(#_):not(#__) .tabs > .tab{height:44px;padding:0 18px !important;color:rgba(255,255,255,.82) !important;font-size:15px !important}
+html:not(#_):not(#__) .tabs > .tab:hover{color:#fff !important;background:transparent}
+html:not(#_):not(#__) .tabs > .tab.on{color:#1a0b2a !important;text-shadow:none}
+html:not(#_):not(#__) .tabs > .tab .n{background:rgba(255,255,255,.16);color:#fff;padding:1px 8px;border-radius:999px;opacity:1}
+html:not(#_):not(#__) .tabs > .tab.on .n{background:color-mix(in srgb,var(--accentD) 18%,white);color:#1a0b2a}
+html:not(#_):not(#__) .tabs > .att-bub-el,html[data-theme="light"]:not(#_):not(#__) .tabs > .att-bub-el{background:#fff !important;border:0 !important;box-shadow:0 6px 16px -8px rgba(0,0,0,.5) !important}
+html:not(#_):not(#__) .tabs > .tab.on{box-shadow:none !important}
+/* the band stays where it is while the page scrolls: held under the bar, with the page's own ground filling the
+   gap above it and around its corners, so nothing scrolling shows between the bar and the band */
+html:not(#_):not(#__) main{z-index:auto !important}
+html:not(#_):not(#__) .tabs{position:sticky !important;top:86px;z-index:25}
+html:not(#_):not(#__) .hdr{z-index:24 !important;overflow:visible !important}
+html:not(#_):not(#__) .hdr::after{content:'' !important;display:block !important;position:absolute;left:0;right:0;top:100%;height:104px;pointer-events:none;
+  background:var(--pw-g);background-attachment:fixed;opacity:1 !important;-webkit-mask-image:none !important;mask-image:none !important}
+html:not(#_):not(#__) .tabs > .tab.on{box-shadow:none !important}
+
+/* cards: ink in dark, white in light, one radius */
+html:not(#_):not(#__) .panel,html:not(#_):not(#__) .dsh-stat,html:not(#_):not(#__) .tm-card,html:not(#_):not(#__) .lk-panel,html:not(#_):not(#__) .xp,html:not(#_):not(#__) .dsh-tile{
+  background:var(--card) !important;border:1px solid var(--line) !important;border-radius:24px !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important}
+html[data-theme="light"]:not(#_):not(#__) .panel,html[data-theme="light"]:not(#_):not(#__) .dsh-stat,html[data-theme="light"]:not(#_):not(#__) .tm-card,html[data-theme="light"]:not(#_):not(#__) .lk-panel,html[data-theme="light"]:not(#_):not(#__) .xp,html[data-theme="light"]:not(#_):not(#__) .dsh-tile{
+  border-color:transparent !important;box-shadow:0 2px 6px -3px rgba(60,20,100,.12),0 14px 30px -22px rgba(60,20,100,.35) !important}
+html:not(#_):not(#__) .tm-new{background:transparent !important;border:1.5px dashed var(--line3) !important;border-radius:24px !important}
+/* the five numbers: WH24 tiles - a coloured cap along the top, the label and the figure in that colour */
+html:not(#_):not(#__) .dsh-stats{gap:14px !important}
+html:not(#_):not(#__) .dsh-stat::before{content:none !important}
+html:not(#_):not(#__) .dsh-stat{position:relative;overflow:hidden;padding:24px 22px 20px !important;border-top:0 !important;box-shadow:inset 0 5px 0 var(--sc,var(--accent)),0 14px 30px -22px rgba(0,0,0,.8) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat{box-shadow:inset 0 5px 0 var(--sc,var(--accent)),0 2px 6px -3px rgba(60,20,100,.12),0 14px 30px -22px rgba(60,20,100,.35) !important}
+html:not(#_):not(#__) .dsh-stat .l{color:var(--sc,var(--accent)) !important;font:700 13px 'Space Mono',monospace !important;letter-spacing:.14em !important}
+html:not(#_):not(#__) .dsh-stat .v{font-family:'Bricolage Grotesque',sans-serif !important;font-weight:800 !important;font-size:42px !important;letter-spacing:-.02em;color:var(--sc,var(--accent)) !important;margin:6px 0 10px}
+html:not(#_):not(#__) .dsh-stat .v i{color:var(--muted) !important}
+html:not(#_):not(#__) .dsh-stat .s{font-size:14px !important;color:var(--text) !important;opacity:.85}
+
+/* switches and capsules: flat, the family's accent for the chosen one */
+html:not(#_):not(#__) .dsh-shape,html:not(#_):not(#__) .xp-seg,html:not(#_):not(#__) .dsh-nav{position:relative;border-radius:999px !important;padding:4px;background:var(--card) !important;border:1px solid var(--line) !important;overflow:visible !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-shape,html[data-theme="light"]:not(#_):not(#__) .xp-seg,html[data-theme="light"]:not(#_):not(#__) .dsh-nav{background:#fff !important;border-color:transparent !important;box-shadow:0 0 0 1px rgba(60,20,100,.08),0 8px 18px -12px rgba(60,20,100,.3)}
+html:not(#_):not(#__) .dsh-shape > button,html:not(#_):not(#__) .xp-seg > button{position:relative;z-index:1;border-radius:999px !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;background:transparent !important;color:var(--muted) !important;transition:color .25s}
+html:not(#_):not(#__) .dsh-shape > .on,html:not(#_):not(#__) .xp-seg > .on{color:var(--accent-ink) !important;font-weight:700 !important}
+html:not(#_):not(#__) .dsh-shape > .att-bub-el,html:not(#_):not(#__) .xp-seg > .att-bub-el{background:var(--accent) !important;border:0 !important;box-shadow:0 4px 12px -6px color-mix(in srgb,var(--accent) 60%,transparent) !important}
+html:not(#_):not(#__):not(.att-bub) .dsh-shape > .on,html:not(#_):not(#__):not(.att-bub) .xp-seg > .on{background:var(--accent) !important}
+html:not(#_):not(#__) .dsh-mv{border-radius:999px !important}
+html:not(#_):not(#__) .lv-chip.on,html:not(#_):not(#__) .tm-chip.on,html:not(#_):not(#__) .lg-day.on,html:not(#_):not(#__) .lv-add,html:not(#_):not(#__) .lk-btn.go,html:not(#_):not(#__) .tm-new button{
+  background:var(--accent) !important;color:var(--accent-ink) !important;border:1px solid var(--accent) !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important}
+html:not(#_):not(#__) .lg-day.on .wd,html:not(#_):not(#__) .lg-day.on .n{color:var(--accent-ink) !important}
+html:not(#_):not(#__) .lv-add,html:not(#_):not(#__) .lk-btn,html:not(#_):not(#__) .tm-new button,html:not(#_):not(#__) .lv-chip,html:not(#_):not(#__) .tm-chip{border-radius:999px !important}
+html:not(#_):not(#__) .lg-day,html:not(#_):not(#__) .lg-page{border-radius:16px !important}
+html:not(#_):not(#__) .lg-day:not(.on),html:not(#_):not(#__) .lg-page{background:var(--card) !important;border:1px solid var(--line) !important}
+html:not(#_):not(#__) .lg-q,html:not(#_):not(#__) .lv-l input,html:not(#_):not(#__) .lv-l select,html:not(#_):not(#__) .xp-in,html:not(#_):not(#__) .tm-new input,html:not(#_):not(#__) .tm-edit input{
+  background:var(--card-2) !important;border:1px solid var(--line) !important;border-radius:14px !important;color:var(--text) !important}
+html:not(#_):not(#__) .lg-q:focus,html:not(#_):not(#__) .lv-l input:focus,html:not(#_):not(#__) .lv-l select:focus,html:not(#_):not(#__) .xp-in:focus{border-color:var(--accent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent) !important;outline:0}
+/* the name column on the month sheet: the card's second shade, softly rounded per group */
+html:not(#_):not(#__) .dsh-who{background:var(--card-2) !important;border-color:transparent !important}
+html:not(#_):not(#__) .dsh-row:hover .dsh-who{background:color-mix(in srgb,var(--card-2) 80%,var(--accent)) !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-who{background:var(--card-2) !important}
+
+html:not(#_):not(#__){--at-band:linear-gradient(135deg,color-mix(in srgb,var(--accentD) 78%,#1a0040),color-mix(in srgb,var(--accentD) 34%,black))}
+html[data-theme="light"]:not(#_):not(#__){--at-band:linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
+/* the five numbers: S3 split block (chosen 17 Dec) - the figure on a coloured block at the left, the words beside it */
+html:not(#_):not(#__) .dsh-stat{display:grid !important;grid-template-columns:112px 1fr;grid-template-rows:auto auto;column-gap:16px;padding:0 18px 0 0 !important;align-items:center;min-height:110px;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important}
+html:not(#_):not(#__) .dsh-stat .v{grid-column:1;grid-row:1/3;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 !important;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 90%,white),color-mix(in srgb,var(--sc) 68%,black));color:#fff !important;font-size:38px !important;border-radius:22px 0 0 22px}
+html:not(#_):not(#__) .dsh-stat .v i{display:block;color:rgba(255,255,255,.8) !important;font-size:13px}
+html:not(#_):not(#__) .dsh-stat .l{grid-column:2;align-self:end;color:var(--sc) !important}
+html:not(#_):not(#__) .dsh-stat .s{grid-column:2;align-self:start;margin-top:6px}
+/* the month sheet: G3 big squares (chosen) - larger rounded cells with air, names on pills */
+html:not(#_):not(#__) .dsh-c,html:not(#_):not(#__) .dsh-dh{width:36px !important;min-width:36px !important}
+html:not(#_):not(#__) .dsh-c > span{width:30px !important;height:30px !important;border-radius:10px !important}
+html:not(#_):not(#__) .dsh-row{padding:2px 0}
+html:not(#_):not(#__) .dsh-who{border-radius:999px !important;margin:2px 8px 2px 0;background:var(--card-2) !important}
+html:not(#_):not(#__) .dsh-row:hover .dsh-c > span{transform:scale(1.08);transition:transform .2s}
+/* the month sheet: G6 banded head (chosen) - the day numbers on a purple band, today in a white ring */
+html:not(#_):not(#__) .dsh-hrow{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),var(--at-band);border-radius:18px;margin-bottom:10px}
+html:not(#_):not(#__) .dsh-hrow .dsh-who{background:transparent !important;color:rgba(255,255,255,.8) !important;border:0 !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh .wd,html:not(#_):not(#__) .dsh-hrow .dsh-dh .dn,html:not(#_):not(#__) .dsh-hrow .dsh-tot{color:rgba(255,255,255,.88) !important;opacity:1 !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh.sun .dn,html:not(#_):not(#__) .dsh-hrow .dsh-dh.sun .wd{color:#ffb3c2 !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh.now .dn{background:#fff !important;color:#1a0b2a !important}
+html:not(#_):not(#__) .dsh-role{color:var(--text) !important}
+
+/* the dashboard page: P2 side rail (chosen) - the numbers down a left rail with the export under them, the sheet beside */
+html[data-att-tab="dash"]:not(#_):not(#__) main{display:grid !important;column-gap:18px;row-gap:0;align-items:start}
+html[data-att-tab="dash"]:not(#_):not(#__) main > *{grid-column:1/-1;min-width:0}
+html[data-att-tab="dash"]:not(#_):not(#__) main{grid-template-columns:300px minmax(0,1fr)}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-stats{grid-column:1;grid-row:3;display:flex !important;flex-direction:column;gap:12px !important;margin:0 !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-stats .dsh-stat{padding:18px 20px !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-stats .dsh-stat .v{font-size:36px !important;margin:2px 0 4px}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .panel:not(.att-inbox){grid-column:2;grid-row:3 / span 3;margin:0 !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .sec{grid-column:1;grid-row:4;margin-top:18px !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .xp{grid-column:1;grid-row:5}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .xp .xp-row{flex-wrap:wrap}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .tabs{grid-row:1}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-head{grid-row:2}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .panel:not(.att-inbox),html[data-att-tab="dash"][data-pd="P4"]:not(#_):not(#__) main > .panel:not(.att-inbox){align-self:stretch}
+/* the export: X5 compact (chosen 17 Dec) - no labels, full-width switches, the button along the bottom edge */
+html:not(#_):not(#__) #xls::before{content:'';width:17px;height:17px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(#_):not(#__) #xls{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+html:not(#_):not(#__) .xp{padding:14px 14px 0 !important;overflow:visible !important}
+html:not(#_):not(#__) .xp .xp-lab{display:none}
+html:not(#_):not(#__) .xp .xp-row{margin-bottom:8px}
+html:not(#_):not(#__) .xp .xp-seg{display:grid !important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;box-sizing:border-box}
+html:not(#_):not(#__) .xp .xp-seg > button{text-align:center}
+html:not(#_):not(#__) .xp .xp-in{width:100%;box-sizing:border-box}
+html:not(#_):not(#__) .xp .xp-out{margin:12px -14px 0 !important;padding:0 !important;border:0 !important;display:grid !important;grid-template-columns:1fr}
+html:not(#_):not(#__) .xp .xp-out span{padding:0 16px 10px;font-size:13px}
+html:not(#_):not(#__) .xp #xls{height:54px;border-radius:0 0 23px 23px !important;width:100%;font-size:15.5px !important}
+/* the two dates of a custom stretch, one under the other; their small labels stay, so From and To can be told apart */
+html:not(#_):not(#__) .xp .xp-two{display:grid !important;grid-template-columns:1fr;gap:8px}
+html:not(#_):not(#__) .xp .xp-half{display:flex;flex-direction:column;gap:5px;min-width:0}
+html:not(#_):not(#__) .xp .xp-half .xp-lab{display:block !important;font-size:10px;padding-left:6px}
+html:not(#_):not(#__) .xp .xp-half .xp-in{padding:9px 10px;font-size:13.5px}
+/* the person picker: the page's own select, drawn as a field whose list opens downwards under it */
+html:not(#_):not(#__) .xsel{position:relative;width:100%}
+html:not(#_):not(#__) .xsel > select{position:absolute !important;inset:0;opacity:0;pointer-events:none}
+html:not(#_):not(#__) .xsel-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;height:46px;padding:0 14px 0 16px;border-radius:14px;cursor:pointer;
+  background:var(--card-2);border:1px solid var(--line);color:var(--text);font:600 14.5px 'Hanken Grotesk',sans-serif;text-align:left}
+html:not(#_):not(#__) .xsel-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not(#_):not(#__) .xsel-btn i{font-style:normal;color:var(--muted);font-weight:500}
+html:not(#_):not(#__) .xsel-btn::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(45deg);transition:transform .25s}
+html:not(#_):not(#__) .xsel.open .xsel-btn{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+html:not(#_):not(#__) .xsel.open .xsel-btn::after{transform:translateY(2px) rotate(-135deg)}
+html:not(#_):not(#__) .xsel-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;max-height:300px;overflow-y:auto;padding:6px;border-radius:16px;
+  background:var(--card);border:1px solid var(--line3);box-shadow:0 22px 44px -16px rgba(0,0,0,.7);animation:xselIn .22s cubic-bezier(.22,.8,.24,1) both;scrollbar-width:thin}
+html[data-theme="light"]:not(#_):not(#__) .xsel-list{background:#fff;border-color:transparent;box-shadow:0 22px 44px -16px rgba(60,20,100,.4),0 0 0 1px rgba(60,20,100,.08)}
+html:not(#_):not(#__) .xsel-list[hidden]{display:none !important}
+@keyframes xselIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .xsel-list{animation:none}}
+html:not(#_):not(#__) .xsel-opt{display:flex;align-items:baseline;gap:8px;width:100%;padding:9px 12px;border:0;border-radius:11px;background:none;cursor:pointer;text-align:left;color:var(--text);font:600 14px 'Hanken Grotesk',sans-serif}
+html:not(#_):not(#__) .xsel-opt i{font-style:normal;font-weight:500;font-size:12.5px;color:var(--muted)}
+html:not(#_):not(#__) .xsel-opt:hover,html:not(#_):not(#__) .xsel-opt.kb{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+html:not(#_):not(#__) .xsel-opt[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+html:not(#_):not(#__) .xsel-opt[aria-selected="true"] i{color:inherit;opacity:.75}
+/* the totals on the month sheet stay put at the right edge; only the days scroll under them */
+html:not(#_):not(#__) .dsh-tot{position:sticky;right:0;z-index:3;background:var(--card);align-self:stretch;box-shadow:-14px 0 14px -12px rgba(0,0,0,.6)}
+html[data-theme="light"]:not(#_):not(#__) .dsh-tot{background:#fff;box-shadow:-14px 0 14px -12px rgba(60,20,100,.25)}
+html:not(#_):not(#__) .dsh-hrow .dsh-tot{background:var(--at-band);border-radius:0 18px 18px 0;box-shadow:-14px 0 14px -12px rgba(0,0,0,.5)}
+html:not(#_):not(#__) .dsh-row:nth-child(n) .dsh-tot{border-radius:0 12px 12px 0}
+html:not(#_):not(#__) .dsh-hrow .dsh-who{background:var(--at-band) !important;border-radius:18px 0 0 18px !important;z-index:3}
+/* a name on the sheet opens that person's month as a card */
+html:not(#_):not(#__) .dsh-row .dsh-who[data-card]{cursor:pointer;transition:background .2s,box-shadow .2s}
+html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:hover,html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:focus-visible{background:color-mix(in srgb,var(--accent) 22%,var(--card-2)) !important;outline:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
+html:not(#_):not(#__) .dsh-row .dsh-who[data-card]::after{content:'';margin-left:auto;width:16px;height:16px;flex:none;opacity:0;transition:opacity .2s;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:hover::after{opacity:.7}
+/* the export's two ways out, side by side along the bottom: the spreadsheet, and the same thing as a picture */
+html:not(#_):not(#__) .xp .xp-out{grid-template-columns:1fr auto !important}
+html:not(#_):not(#__) .xp .xp-out span{grid-column:1/-1}
+html:not(#_):not(#__) .xp #xls{border-radius:0 0 0 23px !important}
+html:not(#_):not(#__) .xp #xpng{height:54px;border-radius:0 0 23px 0 !important;padding:0 22px !important;border:0 !important;border-left:1px solid color-mix(in srgb,var(--accent-ink) 25%,transparent) !important;
+  background:color-mix(in srgb,var(--accent) 72%,var(--card)) !important;color:var(--accent-ink) !important;font:700 15px 'Hanken Grotesk',sans-serif !important;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+html:not(#_):not(#__) .xp #xpng::before{content:'';width:17px;height:17px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E") center/contain no-repeat}
+/* the picture preview */
+.pic-modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:rgba(10,4,18,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:picIn .25s ease both}
+@keyframes picIn{from{opacity:0}to{opacity:1}}
+.pic-box{width:min(1100px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--card);box-shadow:0 40px 90px -30px rgba(0,0,0,.8);animation:atPop .4s cubic-bezier(.22,.8,.24,1) both}
+.pic-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 16px 22px;color:#fff;background:var(--at-band)}
+.pic-top b{font:800 19px 'Bricolage Grotesque',sans-serif}
+.pic-x{position:relative;width:38px;height:38px;border-radius:50%;cursor:pointer;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:transform .3s,background .2s}
+.pic-x::before,.pic-x::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;margin:-1px 0 0 -7px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.pic-x::after{transform:rotate(-45deg)}
+.pic-x:hover{transform:rotate(90deg);background:rgba(255,255,255,.26)}
+.pic-view{overflow:auto;padding:22px;background:repeating-conic-gradient(color-mix(in srgb,var(--card-2) 70%,transparent) 0 25%,transparent 0 50%) 0 0/22px 22px;text-align:center}
+.pic-view img{max-width:100%;max-height:calc(100vh - 230px);width:auto;height:auto;border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
+.pic-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 14px 22px;border-top:1px solid var(--line);color:var(--muted);font:500 13px 'Hanken Grotesk',sans-serif}
+.pic-dl{display:inline-flex;align-items:center;height:46px;padding:0 22px !important;border-radius:999px !important;text-decoration:none;font-weight:700 !important}
+@media (prefers-reduced-motion:reduce){.pic-modal,.pic-box{animation:none}}
+/* the inbox: the bell's panel lifted out of the page, the way Team Directory and Site Access have it */
+html:not(#_):not(#__) .panel.att-inbox{position:fixed !important;z-index:60;top:72px;right:24px;width:420px;max-width:calc(100vw - 24px);max-height:calc(100vh - 96px);overflow:auto;margin:0 !important;padding:0 !important;
+  border-radius:26px !important;border:0 !important;box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.3) !important;animation:atPop .42s cubic-bezier(.22,.8,.24,1) both}
+html[data-theme="light"]:not(#_):not(#__) .panel.att-inbox{box-shadow:0 30px 70px -18px rgba(60,20,100,.45),0 0 0 1px rgba(60,20,100,.08) !important}
+@keyframes atPop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .panel.att-inbox{animation:none}}
+html:not(#_):not(#__) .ai-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 44px;color:#fff;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),var(--at-band)}
+html:not(#_):not(#__) .ai-top h2{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html:not(#_):not(#__) .ai-x{grid-area:x;justify-self:end;position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;padding:0;font-size:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html:not(#_):not(#__) .ai-x::before,html:not(#_):not(#__) .ai-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .ai-x::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .ai-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html:not(#_):not(#__) .ai-st,html:not(#_):not(#__) .ai-n{display:inline-flex;align-items:center;box-sizing:border-box;height:38px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:500 14px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.92)}
+html:not(#_):not(#__) .ai-st{grid-area:st;justify-self:start;gap:7px;padding:0 14px 0 12px}
+html:not(#_):not(#__) .ai-st i{width:8px;height:8px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html:not(#_):not(#__) .ai-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
+html:not(#_):not(#__) .ai-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#1a0828;font:800 14px 'Hanken Grotesk',sans-serif}
+html:not(#_):not(#__) .ai-body{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:18px 22px 22px;color:var(--text)}
+html:not(#_):not(#__) .ai-body > .kicker{font:700 12.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:.14em;text-transform:uppercase;color:var(--muted) !important;margin:0 0 10px !important}
+html:not(#_):not(#__) .ai-body > .row{display:flex;align-items:center;gap:10px;padding:10px 0 !important;border-top:1px solid var(--line) !important}
+html:not(#_):not(#__) .ai-body > .row .link{height:34px;padding:0 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink) !important;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+html:not(#_):not(#__) .ai-body > .row:last-of-type{border-top:1px solid var(--line) !important;padding-top:14px !important}
+html:not(#_):not(#__) .ai-body .sw{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+html:not(#_):not(#__) .ai-body .sw input{accent-color:var(--accent);width:17px;height:17px}
+
+/* the sheet's still columns (17 Dec): solid, edge to edge, so nothing scrolling shows round them. The names
+   sit on a pill inside a plain block of the card's colour; the head row is one flat band, the day labels
+   and the two still ends all on the same colour, so the ends do not read as separate boxes */
+html:not(#_):not(#__){--at-hd:color-mix(in srgb,var(--accentD) 74%,#1a0040)}
+html[data-theme="light"]:not(#_):not(#__){--at-hd:color-mix(in srgb,var(--accentD) 88%,#4b1f7a)}
+html:not(#_):not(#__) .dsh-hrow{background:var(--at-hd) !important;align-items:stretch}
+html:not(#_):not(#__) .dsh-hrow .dsh-who{background:var(--at-hd) !important;border-radius:18px 0 0 18px !important;align-self:stretch;display:flex;align-items:center;margin:0 !important;box-shadow:12px 0 14px -12px rgba(0,0,0,.45)}
+html:not(#_):not(#__) .dsh-hrow .dsh-tot{background:var(--at-hd) !important;align-self:stretch;align-items:center;padding-bottom:0 !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh{justify-content:center}
+html:not(#_):not(#__) .dsh-row{align-items:stretch}
+html:not(#_):not(#__) .dsh-row .dsh-who{background:var(--card) !important;border:0 !important;border-radius:0 !important;margin:0 !important;padding:3px 10px 3px 0 !important;align-self:stretch;box-shadow:none !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-row .dsh-who{background:#fff !important}
+html:not(#_):not(#__) .dsh-row .dsh-who::after{content:none !important}
+html:not(#_):not(#__) .dsh-pill{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0 12px 0 8px;border-radius:999px;background:var(--card-2);transition:background .2s,box-shadow .2s;overflow:hidden;white-space:nowrap}
+html[data-theme="light"]:not(#_):not(#__) .dsh-pill{background:#f4effa}
+html:not(#_):not(#__) .dsh-pill > span:last-child{overflow:hidden;text-overflow:ellipsis}
+html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:hover,html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:focus-visible{background:var(--card) !important;box-shadow:none !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-row .dsh-who[data-card]:hover{background:#fff !important}
+html:not(#_):not(#__) .dsh-who[data-card]:hover .dsh-pill,html:not(#_):not(#__) .dsh-who[data-card]:focus-visible .dsh-pill{background:color-mix(in srgb,var(--accent) 22%,var(--card-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
+html:not(#_):not(#__) .dsh-pill::after{content:'';margin-left:auto;width:16px;height:16px;flex:none;opacity:0;transition:opacity .2s;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(#_):not(#__) .dsh-who[data-card]:hover .dsh-pill::after{opacity:.7}
+html:not(#_):not(#__) .dsh-row .dsh-tot{border-radius:0 !important;align-self:stretch;align-items:center}
+/* the head row's still ends carry no shadow: the band reads as one piece, the days slide under its ends */
+html:not(#_):not(#__) .dsh-hrow .dsh-who,html:not(#_):not(#__) .dsh-hrow .dsh-tot{box-shadow:none !important}
+/* the head row's ends are its corners, wherever the days have scrolled to: the band colour is on the pieces
+   (the label, each day, the totals), not on the row behind them, so the row never shows a square corner */
+html:not(#_):not(#__) .dsh-hrow{background:transparent !important;border-radius:0 !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh{background:var(--at-hd);align-self:stretch}
+html:not(#_):not(#__) .dsh-hrow .dsh-tot{border-radius:0 18px 18px 0 !important}
+/* the two still ends are square blocks of the card's colour with the rounded band drawn inside them, so
+   the days sliding underneath never show in their corners */
+html:not(#_):not(#__) .dsh-hrow .dsh-who,html:not(#_):not(#__) .dsh-hrow .dsh-tot{background:var(--card) !important;border-radius:0 !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-hrow .dsh-who,html[data-theme="light"]:not(#_):not(#__) .dsh-hrow .dsh-tot{background:#fff !important}
+html:not(#_):not(#__) .dsh-hrow .dsh-who::before,html:not(#_):not(#__) .dsh-hrow .dsh-tot::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--at-hd);pointer-events:none}
+html:not(#_):not(#__) .dsh-hrow .dsh-who::before{border-radius:18px 0 0 18px}
+html:not(#_):not(#__) .dsh-hrow .dsh-tot::before{border-radius:0 18px 18px 0}
+html:not(#_):not(#__) .dsh-hrow .dsh-dh.hol::after{bottom:3px}
+/* the rows' still ends carry no shadow either, and a row under the pointer does not change colour: the
+   still blocks are the card's own colour, so a tinted row would show them as boxes. The name pill lights instead. */
+html:not(#_):not(#__) .dsh-row .dsh-tot,html[data-theme="light"]:not(#_):not(#__) .dsh-row .dsh-tot{box-shadow:none !important}
+html:not(#_):not(#__) .dsh-row:hover,html:not(#_):not(#__) .dsh-row:nth-child(n):hover{background:transparent !important}
+html:not(#_):not(#__) .dsh-row .dsh-who,html:not(#_):not(#__) .dsh-row .dsh-who:focus-visible{outline:0 !important}
+
+/* the names on the sheet: N4 ringed avatar (chosen 17 Dec) - the avatar in a ring, the pill fading from its colour */
+html:not(#_):not(#__) .dsh-pill{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,var(--card-2)),var(--card-2) 55%) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-pill{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,#f4effa),#f4effa 55%) !important}
+html:not(#_):not(#__) .dsh-pill .av{box-shadow:0 0 0 2px var(--card),0 0 0 4px color-mix(in srgb,var(--accent) 60%,transparent);transition:box-shadow .25s,transform .25s}
+html:not(#_):not(#__) .dsh-who[data-card]:hover .dsh-pill .av{transform:scale(1.08);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent),0 0 14px 2px color-mix(in srgb,var(--accent) 50%,transparent)}
+html:not(#_):not(#__) .dsh-pill{overflow:visible !important;padding-left:10px !important}
+
+/* the month: H7 ringed arrows (chosen 17 Dec) - the month large between two outlined purple circles */
+html:not(#_):not(#__) .dsh-nav{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:flex;align-items:center;gap:14px}
+html:not(#_):not(#__) .dsh-nav b{font:800 24px 'Bricolage Grotesque',sans-serif !important;color:var(--text) !important;letter-spacing:-.01em}
+html:not(#_):not(#__) .dsh-mv{width:36px;height:36px;border-radius:50% !important;border:1.5px solid var(--accent) !important;color:var(--accent) !important;background:transparent !important;display:grid;place-items:center;font-size:18px !important;transition:background .2s,color .2s}
+html:not(#_):not(#__) .dsh-mv:hover{background:var(--accent) !important;color:var(--accent-ink) !important}
+
+/* Clock in & out: K5 status edge + K6 time pills (chosen 17 Dec) */
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row{position:relative;border-radius:14px}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:4px;background:transparent}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-ok::before,html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-os::before{background:#3fbf7f}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-lt::before{background:#f2b84b}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-ab::before{background:#e2607a}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-lv::before{background:#c25b7a}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-ab{background:color-mix(in srgb,#e2607a 7%,transparent)}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row.st-lt{background:color-mix(in srgb,#f2b84b 7%,transparent)}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-when .t{font-size:17px !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-st{padding:6px 14px !important;font-weight:800 !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-st.ok,html[data-att-tab="day"]:not(#_):not(#__) .lg-st.os{background:#3fbf7f !important;color:#06210f !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-st.lt{background:#f2b84b !important;color:#2a1a00 !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-st.ab,html[data-att-tab="day"]:not(#_):not(#__) .lg-st.lv{background:#e2607a !important;color:#2a0510 !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-when .t{width:auto !important;padding:5px 11px;border-radius:999px;background:color-mix(in srgb,#3fbf7f 18%,transparent);color:#3fbf7f !important;font-size:14px !important}
+html[data-theme="light"][data-att-tab="day"]:not(#_):not(#__) .lg-when .t{color:#1f8a4c !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-when:nth-of-type(3) .t{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent) !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-when .t.late{background:color-mix(in srgb,#f2b84b 22%,transparent);color:#e8a33d !important}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-h{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-h::before{content:'';width:14px;height:14px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row{border-radius:14px}
+html[data-att-tab="day"]:not(#_):not(#__) .lg-row:nth-child(even){background:color-mix(in srgb,var(--card-2) 55%,transparent)}
+/* the day picker: a week (or the month) on one card, the arrows stacked up and down at its left */
+html:not(#_):not(#__) .lg-week{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px 16px 16px;margin:0 0 18px;box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html[data-theme="light"]:not(#_):not(#__) .lg-week{background:#fff;border-color:transparent;box-shadow:0 2px 6px -3px rgba(60,20,100,.12),0 14px 30px -22px rgba(60,20,100,.35)}
+html:not(#_):not(#__) .lw-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+html:not(#_):not(#__) .lw-nav{display:flex;flex-direction:column;gap:4px}
+html:not(#_):not(#__) .lw-arrow{width:34px;height:22px;border-radius:9px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:10px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .2s,color .2s}
+html:not(#_):not(#__) .lw-arrow:hover:not([disabled]){background:var(--accent);color:var(--accent-ink)}
+html:not(#_):not(#__) .lw-arrow[disabled]{opacity:.3;cursor:default}
+html:not(#_):not(#__) .lw-mon{font:800 24px 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;color:var(--text)}
+html:not(#_):not(#__) .lw-range{font:600 13px 'Hanken Grotesk',sans-serif;color:var(--muted);padding:5px 12px;border-radius:999px;background:var(--card-2)}
+html[data-theme="light"]:not(#_):not(#__) .lw-range{background:#f4effa}
+html:not(#_):not(#__) .lw-span{margin-left:auto;display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--card-2);border:1px solid var(--line)}
+html[data-theme="light"]:not(#_):not(#__) .lw-span{background:#f4effa;border-color:transparent}
+html:not(#_):not(#__) .lw-sw{border:0;background:transparent;color:var(--muted);font:600 14px 'Hanken Grotesk',sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
+html:not(#_):not(#__) .lw-sw.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+html:not(#_):not(#__) .lw-go{display:flex;align-items:center;gap:8px;font:600 13px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html:not(#_):not(#__) .lw-go input{height:38px;padding:0 12px;border-radius:12px;background:var(--card-2);border:1px solid var(--line);color:var(--text);font:600 14px 'Hanken Grotesk',sans-serif}
+html[data-theme="light"]:not(#_):not(#__) .lw-go input{background:#f4effa;border-color:transparent}
+html:not(#_):not(#__) .lw-go input::-webkit-calendar-picker-indicator{filter:invert(.6)}
+html:not(#_):not(#__) .lw-today{height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font:700 13px 'Hanken Grotesk',sans-serif;cursor:pointer}
+html:not(#_):not(#__) .lw-today:hover{background:var(--accent);color:var(--accent-ink)}
+html:not(#_):not(#__) .lw-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+html:not(#_):not(#__) .lw-days .lg-day{width:auto !important;height:64px;display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px !important;cursor:pointer;transition:transform .2s,background .2s}
+html:not(#_):not(#__) .lw-days .lg-day:not(.on):hover:not([disabled]){transform:translateY(-2px);border-color:var(--accent) !important}
+html:not(#_):not(#__) .lw-days .lg-day .n{font-size:22px !important}
+html:not(#_):not(#__) .lw-days .lg-day.sun:not(.on) .n,html:not(#_):not(#__) .lw-days .lg-day.sun:not(.on) .wd{color:var(--badT,#e2607a) !important}
+html:not(#_):not(#__) .lw-days .lg-day.today:not(.on){box-shadow:inset 0 0 0 2px var(--accent)}
+html:not(#_):not(#__) .lw-days .lg-day[disabled]{opacity:.35;cursor:default;border-style:dashed !important;background:transparent !important}
+html:not(#_):not(#__) .lg-week.month .lw-days{gap:6px}
+html:not(#_):not(#__) .lg-week.month .lg-day{height:46px}
+html:not(#_):not(#__) .lg-week.month .lg-day .n{font-size:17px !important}
+html:not(#_):not(#__) .lw-wd{text-align:center;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;padding-bottom:2px}
+
+/* the tool's own date, month and time pickers (see #att-pick) */
+html:not(#_):not(#__) input[type="date"]::-webkit-calendar-picker-indicator,html:not(#_):not(#__) input[type="month"]::-webkit-calendar-picker-indicator,html:not(#_):not(#__) input[type="time"]::-webkit-calendar-picker-indicator{display:none !important}
+html:not(#_):not(#__) input[type="date"],html:not(#_):not(#__) input[type="month"],html:not(#_):not(#__) input[type="time"]{cursor:pointer;padding-right:38px !important;background-repeat:no-repeat !important;background-position:right 12px center !important;background-size:17px !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B98FF6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") !important}
+html:not(#_):not(#__) input[type="time"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B98FF6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") !important}
+html[data-theme="light"]:not(#_):not(#__) input[type="date"],html[data-theme="light"]:not(#_):not(#__) input[type="month"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23240046' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") !important}
+html[data-theme="light"]:not(#_):not(#__) input[type="time"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23240046' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") !important}
+html:not(#_):not(#__) input.pk-open{border-color:var(--accent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent) !important}
+.pk{position:fixed;z-index:2147483000;width:316px;box-sizing:border-box;padding:14px;border-radius:22px;background:var(--card);color:var(--text);border:1px solid var(--line3);
+  box-shadow:0 26px 60px -18px rgba(0,0,0,.75);font-family:'Hanken Grotesk',sans-serif;animation:pkIn .22s cubic-bezier(.22,.8,.24,1) both}
+html[data-theme="light"] .pk{background:#fff;border-color:transparent;box-shadow:0 26px 60px -18px rgba(60,20,100,.45),0 0 0 1px rgba(60,20,100,.08)}
+@keyframes pkIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pk{animation:none}}
+.pk button{font-family:inherit;cursor:pointer}
+.pk button[disabled]{cursor:default}
+.pk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}
+.pk-title{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--text);font:800 18px 'Bricolage Grotesque',sans-serif;padding:6px 10px;margin-left:-10px;border-radius:12px}
+.pk-title:not(.plain):hover{background:var(--card-2)}
+.pk-title i{width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg)}
+.pk-big{font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.pk-arrows{display:flex;gap:6px}
+.pk-ar{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:18px;line-height:1;display:grid;place-items:center;transition:background .2s,color .2s}
+.pk-ar:hover:not([disabled]){background:var(--accent);color:var(--accent-ink)}
+.pk-ar[disabled]{opacity:.3}
+.pk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.pk-wd{text-align:center;font:700 11px 'Space Mono',monospace;color:var(--muted);padding:4px 0 6px}
+.pk-wd.sun{color:#e2607a}
+.pk-d{height:36px;border:0;border-radius:12px;background:transparent;color:var(--text);font-weight:700;font-size:14px;transition:background .15s,transform .15s}
+.pk-d:hover:not([disabled]):not(.on){background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.pk-d.sun{color:#e2607a}
+.pk-d.now{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pk-d.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--accent) 80%,transparent)}
+.pk-d[disabled]{opacity:.28}
+.pk-months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pk-m{height:44px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--text);font-weight:700;font-size:14px}
+html[data-theme="light"] .pk-m{border-color:#ece6f4}
+.pk-m:hover:not([disabled]):not(.on){border-color:var(--accent)}
+.pk-m.now{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pk-m.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pk-m[disabled]{opacity:.28}
+.pk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+html[data-theme="light"] .pk-foot{border-top-color:#efe9f6}
+.pk-link{border:0;background:none;color:var(--accent);font-weight:700;font-size:13.5px;padding:6px 8px;border-radius:10px}
+.pk-link:hover:not([disabled]){background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.pk-link[disabled]{opacity:.35}
+.pk-sel{font-size:12.5px;color:var(--muted);font-weight:600}
+.pk-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pk-col{display:flex;flex-direction:column;gap:6px}
+.pk-cl{font:700 10.5px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center}
+.pk-wheel{height:216px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--card-2);scrollbar-width:thin;scroll-behavior:smooth}
+html[data-theme="light"] .pk-wheel{background:#f6f2fb}
+.pk-t{height:34px;border:0;border-radius:10px;background:transparent;color:var(--text);font:700 14px 'Space Mono',monospace;transition:background .15s}
+.pk-t:hover:not(.on){background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.pk-t.on{background:var(--accent);color:var(--accent-ink)}
+.pk-done{height:40px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:14px}
+
+/* the day picker as one line (17 Dec): the month, its range and the controls on top; under them every day of
+   the week or the month as a circle with its weekday, the earlier arrow at the left end and the later at the right */
+html:not(#_):not(#__) .lw-top{margin-bottom:14px}
+html:not(#_):not(#__) .lw-row{display:flex;align-items:center;gap:12px}
+html:not(#_):not(#__) .lw-row .lw-arrow{flex:none;width:40px;height:40px;border-radius:50%;font-size:13px}
+html:not(#_):not(#__) .lw-row .lw-arrow[disabled]{opacity:.35;border-style:dashed}
+html:not(#_):not(#__) .lw-days{flex:1;min-width:0;display:flex !important;gap:6px;justify-content:space-between}
+html:not(#_):not(#__) .lw-days .lg-day{flex:1 1 0;min-width:0;max-width:64px;width:auto !important;height:auto !important;aspect-ratio:1;border-radius:50% !important;padding:0 !important;gap:0 !important}
+html:not(#_):not(#__) .lw-days .lg-day .wd{font-size:9px !important;letter-spacing:.04em}
+html:not(#_):not(#__) .lw-days .lg-day .n{font-size:18px !important;line-height:1.1}
+html:not(#_):not(#__) .lg-week.month .lw-days{gap:4px}
+html:not(#_):not(#__) .lg-week.month .lw-days .lg-day .wd{font-size:7.5px !important;letter-spacing:0}
+html:not(#_):not(#__) .lg-week.month .lw-days .lg-day .n{font-size:14px !important}
+html:not(#_):not(#__) .lg-week:not(.month) .lw-days{justify-content:center;gap:14px}
+html:not(#_):not(#__) .lg-week:not(.month) .lw-days .lg-day{max-width:72px}
+html:not(#_):not(#__) .lw-days .lg-day.today:not(.on){box-shadow:inset 0 0 0 2px var(--accent)}
+html:not(#_):not(#__) .lw-today.here{visibility:hidden}
+/* one size of day for both views: a 31st of the line (as a month needs), so a week is the same circles, centred */
+html:not(#_):not(#__) .lw-days{container-type:inline-size;gap:4px !important;justify-content:center !important}
+html:not(#_):not(#__) .lw-days .lg-day,html:not(#_):not(#__) .lg-week:not(.month) .lw-days .lg-day{flex:0 0 auto !important;width:min(56px,calc((100cqw - 120px) / 31)) !important;max-width:none !important}
+html:not(#_):not(#__) .lw-days .lg-day .wd,html:not(#_):not(#__) .lg-week.month .lw-days .lg-day .wd{font-size:7.5px !important;letter-spacing:0}
+html:not(#_):not(#__) .lw-days .lg-day .n,html:not(#_):not(#__) .lg-week.month .lw-days .lg-day .n{font-size:14px !important}
+
+/* the day in words and its counts, under the day picker */
+html:not(#_):not(#__) .lg-daysum{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 30px -22px rgba(0,0,0,.8)}
+html[data-theme="light"]:not(#_):not(#__) .lg-daysum{background:#fff;border-color:transparent;box-shadow:0 2px 6px -3px rgba(60,20,100,.12),0 14px 30px -22px rgba(60,20,100,.35)}
+html:not(#_):not(#__) .ds-date{display:flex;flex-direction:column;gap:1px}
+html:not(#_):not(#__) .ds-date b{font:800 20px 'Bricolage Grotesque',sans-serif;color:var(--text);display:flex;align-items:center;gap:8px}
+html:not(#_):not(#__) .ds-date b i{font:700 10.5px 'Space Mono',monospace;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
+html:not(#_):not(#__) .ds-date span{font:500 13.5px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html:not(#_):not(#__) .ds-hol{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font:700 13px 'Hanken Grotesk',sans-serif;background:color-mix(in srgb,#e2607a 16%,transparent);color:#e2607a;border:1px solid color-mix(in srgb,#e2607a 40%,transparent)}
+html:not(#_):not(#__) .lg-daysum.poya .ds-hol{background:color-mix(in srgb,#e7c94a 16%,transparent);color:#d8b52b;border-color:color-mix(in srgb,#e7c94a 45%,transparent)}
+html:not(#_):not(#__) .ds-chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+html:not(#_):not(#__) .ds-c{display:inline-flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:999px;background:var(--card-2);font:600 13px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html[data-theme="light"]:not(#_):not(#__) .ds-c{background:#f4effa}
+html:not(#_):not(#__) .ds-c b{font:800 17px 'Bricolage Grotesque',sans-serif;color:var(--k,var(--text))}
+html:not(#_):not(#__) .ds-c.in{--k:#3fbf7f}
+html:not(#_):not(#__) .ds-c.out{--k:#e2607a}
+html:not(#_):not(#__) .ds-c.late{--k:#e8a33d}
+html:not(#_):not(#__) .ds-c.lv{--k:#c25b7a}
+html:not(#_):not(#__) .ds-c.site{--k:var(--accent)}
+
+/* the day summary: Y2 solid chips (chosen 17 Dec) */
+html[data-att-tab="day"]:not(#_):not(#__) .ds-c{background:var(--k) !important;color:rgba(255,255,255,.9) !important}
+html[data-att-tab="day"]:not(#_):not(#__) .ds-c b{color:#fff !important}
+html[data-att-tab="day"]:not(#_):not(#__) .ds-c.site{color:var(--accent-ink) !important}
+html[data-att-tab="day"]:not(#_):not(#__) .ds-c.site b{color:var(--accent-ink) !important}
+/* the search box: a capsule with a magnifier, and a round cross that clears it once something is typed */
+html:not(#_):not(#__) .lg-qw{position:relative;display:inline-flex;align-items:center}
+html:not(#_):not(#__) .lg-qw .lg-q{height:46px;width:280px;box-sizing:border-box;border-radius:999px !important;padding:0 48px 0 42px !important;font:500 14.5px 'Hanken Grotesk',sans-serif !important;
+  background-repeat:no-repeat !important;background-position:16px center !important;background-size:16px !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A5A0B1' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") !important}
+html:not(#_):not(#__) .lg-qx{position:absolute;right:6px;top:50%;width:34px;height:34px;margin-top:-17px;padding:0;border-radius:50%;cursor:pointer;font-size:0;
+  background:var(--card);border:1px solid var(--line3);color:var(--text);transition:background .2s ease,color .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html[data-theme="light"]:not(#_):not(#__) .lg-qx{background:#fff;border-color:transparent;box-shadow:0 2px 8px -3px rgba(60,20,100,.35)}
+html:not(#_):not(#__) .lg-qx::before,html:not(#_):not(#__) .lg-qx::after{content:'';position:absolute;left:50%;top:50%;width:13px;height:2px;margin:-1px 0 0 -6.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html:not(#_):not(#__) .lg-qx::after{transform:rotate(-45deg)}
+html:not(#_):not(#__) .lg-qx:hover{background:var(--accent);color:var(--accent-ink);transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .lg-qx{transition:none}}
+
+/* the time picker as a clock face */
+.pk-time{width:300px}
+.pk-clock-top{display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0 12px;position:relative}
+.pk-clock-top > span{font:800 40px 'Bricolage Grotesque',sans-serif;color:var(--muted);line-height:1}
+.pk-hm{border:0;border-radius:14px;padding:4px 10px;background:transparent;color:var(--muted);font:800 44px/1 'Bricolage Grotesque',sans-serif;font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.pk-hm.on{color:var(--text);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.pk-now{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.pk-face{position:relative;width:240px;height:240px;margin:0 auto;border-radius:50%;background:var(--card-2);touch-action:none;cursor:pointer;user-select:none}
+html[data-theme="light"] .pk-face{background:#f4effa}
+.pk-hand{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pk-hand line{stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.pk-hand .pk-pivot{fill:var(--accent)}
+.pk-hand .pk-tip{fill:var(--accent);opacity:.95}
+.pk-hand .pk-tip.dot{r:6}
+.pk-nums{position:absolute;inset:0;pointer-events:none}
+.pk-num{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border:0;border-radius:50%;background:transparent;color:var(--text);font:700 14px 'Hanken Grotesk',sans-serif;pointer-events:none}
+.pk-num.in{font-size:12px;color:var(--muted);width:28px;height:28px;margin:-14px 0 0 -14px}
+.pk-num.on{color:var(--accent-ink);z-index:1}
+
+/* the search in the tab band (S5, chosen 17 Dec): on glass at the band's right end */
+html:not(#_):not(#__) .tabs > .lg-qw{margin-left:auto;align-self:center;position:relative;z-index:1}
+html:not(#_):not(#__) .tabs > .lg-qw .lg-q{width:260px;height:42px;background-color:rgba(255,255,255,.14) !important;border:1px solid rgba(255,255,255,.28) !important;color:#fff !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") !important}
+html:not(#_):not(#__) .tabs > .lg-qw .lg-q::placeholder{color:rgba(255,255,255,.75)}
+html:not(#_):not(#__) .tabs > .lg-qw .lg-q:focus{border-color:#fff !important;box-shadow:0 0 0 3px rgba(255,255,255,.18) !important;outline:0}
+html:not(#_):not(#__) .tabs > .lg-qw .lg-qx{background:#fff;color:#1a0b2a;border-color:transparent;height:30px;width:30px;margin-top:-15px}
+
+/* the leave list: L4 date blocks (chosen 17 Dec) - each leave a card with a filled date block */
+html:not(#_):not(#__) .lv-row{margin:8px 12px;border:1px solid var(--line) !important;border-radius:18px;background:var(--card-2)}
+html:not(#_):not(#__) .lv-date{width:56px !important;height:56px;justify-content:center;border-radius:16px !important;background:linear-gradient(160deg,#e2607a,#a8314c) !important;border:0 !important;background-image:linear-gradient(160deg,#e2607a,#a8314c) !important}
+html:not(#_):not(#__) .lv-date .m,html:not(#_):not(#__) .lv-date .d{color:#fff !important}
+html:not(#_):not(#__) .lv-date .d{font-size:22px !important}
+html:not(#_):not(#__) .lv-date .e{display:none}
+
+/* one colour per kind of leave, shared by the type chips and the list */
+html:not(#_):not(#__) .k-annual,html:not(#_):not(#__) .t-annual{--lc:#9b6ef0}
+html:not(#_):not(#__) .k-casual,html:not(#_):not(#__) .t-casual{--lc:#2fb3a6}
+html:not(#_):not(#__) .k-medical,html:not(#_):not(#__) .t-medical{--lc:#4f8ff0}
+html:not(#_):not(#__) .k-halfday,html:not(#_):not(#__) .t-halfday{--lc:#e8a33d}
+html:not(#_):not(#__) .k-nopay,html:not(#_):not(#__) .t-nopay{--lc:#e2607a}
+
+/* leave list: B2 by kind (chosen 17 Dec) */
+html:not(#_):not(#__) .lv-row .lv-date{background-image:linear-gradient(160deg,var(--lc,#e2607a),color-mix(in srgb,var(--lc,#e2607a) 62%,black)) !important}
+html:not(#_):not(#__) .lv-row .lv-n{color:var(--lc,#e2607a) !important;font-weight:700}
+/* leave types: C3 one bar (chosen 17 Dec) */
+html:not(#_):not(#__) .lv-chips{display:grid !important;grid-template-columns:repeat(5,1fr);gap:0 !important;padding:4px;border-radius:999px;background:var(--card-2);border:1px solid var(--line)}
+html[data-theme="light"]:not(#_):not(#__) .lv-chips{background:#f4effa;border-color:transparent}
+html:not(#_):not(#__) .lv-chip{border:0 !important;background:transparent !important;height:40px;padding:0 6px !important;font-size:13.5px !important;font-weight:700 !important;color:var(--muted) !important;box-shadow:none !important;text-shadow:none !important;border-radius:999px !important;transition:background .25s,color .25s}
+html:not(#_):not(#__) .lv-chip:hover:not(.on){color:var(--lc) !important}
+html:not(#_):not(#__) .lv-chip.on{background:var(--lc) !important;color:#fff !important;box-shadow:0 6px 14px -8px var(--lc) !important}
+
+/* Team: the directory card (17 Dec) - photo, name and role, phone, birthday, gender, and this year's leave */
+html:not(#_):not(#__) .tm-card.pc{display:grid;grid-template-columns:72px 1fr;grid-template-areas:"ph id" "f f" "lv lv" "ft ft";gap:14px 14px;padding:18px !important;align-items:center}
+html:not(#_):not(#__) .pc-photo{grid-area:ph;width:72px;height:72px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;font:800 26px 'Bricolage Grotesque',sans-serif;box-shadow:0 0 0 3px var(--card),0 0 0 5px color-mix(in srgb,var(--accent) 55%,transparent)}
+html[data-theme="light"]:not(#_):not(#__) .pc-photo{box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--accent) 45%,transparent)}
+html:not(#_):not(#__) .pc-photo img{width:100%;height:100%;object-fit:cover;display:block}
+html:not(#_):not(#__) .pc-photo.sm{width:52px;height:52px;font-size:20px}
+html:not(#_):not(#__) .pc-id{grid-area:id;display:flex;flex-direction:column;gap:3px;min-width:0}
+html:not(#_):not(#__) .pc-id b{font:800 18px 'Bricolage Grotesque',sans-serif;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_):not(#__) .pc-id i{font-style:normal;font-size:13px;color:var(--muted)}
+html:not(#_):not(#__) .pc-facts{grid-area:f;display:flex;flex-direction:column;gap:6px}
+html:not(#_):not(#__) .pc-f{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--card-2);color:var(--text);font:600 13.5px 'Hanken Grotesk',sans-serif;text-decoration:none}
+html[data-theme="light"]:not(#_):not(#__) .pc-f{background:#f6f2fb}
+html:not(#_):not(#__) .pc-f svg{color:var(--accent);flex:none}
+html:not(#_):not(#__) .pc-f.dim{color:var(--muted);font-weight:500}
+html:not(#_):not(#__) a.pc-f:hover{background:color-mix(in srgb,var(--accent) 16%,var(--card-2))}
+html:not(#_):not(#__) .pc-leave{grid-area:lv;display:flex;flex-direction:column;gap:7px}
+html:not(#_):not(#__) .pc-lh{display:flex;align-items:baseline;justify-content:space-between;font:600 12.5px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html:not(#_):not(#__) .pc-lh b{font:800 20px 'Bricolage Grotesque',sans-serif;color:var(--text)}
+html:not(#_):not(#__) .pc-lh b i{font-style:normal;font-size:14px;color:var(--muted)}
+html:not(#_):not(#__) .pc-bar{height:10px;border-radius:999px;background:var(--card-2);overflow:hidden}
+html[data-theme="light"]:not(#_):not(#__) .pc-bar{background:#efe9f6}
+html:not(#_):not(#__) .pc-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9b6ef0,#e2607a)}
+html:not(#_):not(#__) .pc-ln{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+html:not(#_):not(#__) .pc-ln b{color:var(--text);font-weight:800}
+html:not(#_):not(#__) .tm-card.pc .tm-foot{grid-area:ft;margin:0 !important}
+/* the photo button on the edit card, and the leave allowance field */
+html:not(#_):not(#__) .pc-up{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+html:not(#_):not(#__) .pc-up i{font-style:normal;font:700 10.5px 'Space Mono',monospace;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+html:not(#_):not(#__) .pc-up:hover .pc-photo{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent)}
+html:not(#_):not(#__) .pc-lt{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 13px 'Hanken Grotesk',sans-serif;color:var(--muted)}
+html:not(#_):not(#__) .pc-lt input{width:110px}
+html:not(#_):not(#__) .tm-edit select{width:100%}
+
+/* Team: P6 split card (chosen 17 Dec) - a tall photo down the left, the details beside it */
+html:not(#_):not(#__) .tm-grid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr)) !important}
+html:not(#_):not(#__) .tm-card.pc{grid-template-columns:150px 1fr;grid-template-areas:"ph id" "ph f" "ph lv" "ft ft";padding:0 18px 14px 0 !important;overflow:hidden;column-gap:18px}
+html:not(#_):not(#__) .tm-card.pc .pc-photo{width:150px;height:100%;min-height:250px;border-radius:0;box-shadow:none;font-size:54px;align-self:stretch}
+html:not(#_):not(#__) .tm-card.pc .pc-id{padding-top:16px}
+html:not(#_):not(#__) .tm-card.pc .tm-foot{padding-left:18px !important}
+/* the year's leave month by month on the card */
+html:not(#_):not(#__) .pc-months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:64px;margin-top:4px}
+html:not(#_):not(#__) .pc-m{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+html:not(#_):not(#__) .pc-m i{display:block;width:100%;max-width:16px;min-height:3px;border-radius:5px;background:color-mix(in srgb,#9b6ef0 70%,transparent)}
+html:not(#_):not(#__) .pc-m b{font:800 10px 'Hanken Grotesk',sans-serif;color:var(--text);line-height:1}
+html:not(#_):not(#__) .pc-m u{text-decoration:none;font:700 9.5px 'Space Mono',monospace;color:var(--muted)}
+html:not(#_):not(#__) .pc-m.now i{background:linear-gradient(180deg,#e2607a,#9b6ef0)}
+html:not(#_):not(#__) .pc-m.now u{color:var(--accent);font-weight:800}
+html:not(#_):not(#__) .pc-m.fut i{background:var(--card-2)}
+html[data-theme="light"]:not(#_):not(#__) .pc-m.fut i{background:#efe9f6}
+html:not(#_):not(#__) .pc-mn{margin-top:2px}
+html:not(#_):not(#__) .tm-head{margin-bottom:16px !important}
+html:not(#_):not(#__) .tm-chip{height:38px;padding:0 16px !important;font-weight:700 !important}
+</style>
+<script id="att-inbox">
+/* The bell's panel as an Inbox: lifted out of the page to sit under the bell, with a band saying how many
+   photos are waiting. The panel itself is still the page's - drawn by paint(), opened and closed by the
+   bell - this only gives it its band and its place, and closes it the ways a popover closes. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  function close(){ var b = document.getElementById('bell'); if (b && b.classList.contains('on')) b.click(); }
+  function tag(){
+    var bell = document.getElementById('bell');
+    var sw = document.getElementById('swSound'), p = sw && sw.closest('.panel');
+    if (bell){ bell.setAttribute('aria-expanded', p ? 'true' : 'false');
+      bell.classList.toggle('has-n', !!bell.querySelector('.badge')); }
+    if (!p || p.classList.contains('att-inbox')) return;
+    var badge = bell && bell.querySelector('.badge'), n = badge ? +badge.textContent || 0 : 0;
+    var body = document.createElement('div'); body.className = 'ai-body';
+    while (p.firstChild) body.appendChild(p.firstChild);
+    var top = document.createElement('div'); top.className = 'ai-top';
+    top.innerHTML = '<h2>Inbox</h2><button class="ai-x" type="button" aria-label="Close"></button>' +
+      '<span class="ai-st"><i></i>' + (n ? 'Photos to name' : 'All named') + '</span>' +
+      '<span class="ai-n"><b>' + n + '</b>waiting</span>';
+    top.querySelector('.ai-x').onclick = close;
+    p.appendChild(top); p.appendChild(body);
+    p.classList.add('att-inbox'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Inbox');
+  }
+  new MutationObserver(tag).observe(main, { childList: true, subtree: true });
+  new MutationObserver(tag).observe(document.getElementById('hdr'), { childList: true, subtree: true });
+  addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+  addEventListener('click', function(e){
+    if (!e.isTrusted) return;
+    var p = document.querySelector('.panel.att-inbox'); if (!p) return;
+    if (p.contains(e.target) || e.target.closest('#bell')) return;
+    close();
+  }, true);
+  tag();
+})();
+</script>
+<script id="att-tabtag">
+/* which tab is open, on the html element (data-att-tab), so the dashboard's page layout can apply to it alone */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  function mark(){ var on = main.querySelector('.tabs .tab.on'); var t = on ? on.dataset.tab : '';
+    if (document.documentElement.dataset.attTab !== t) document.documentElement.dataset.attTab = t; }
+  new MutationObserver(mark).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); mark();
+})();
+</script>
+<script id="att-xsel">
+/* Every drop-down on the page (the export's person, the leave form's person, the photo housekeeping) opens its list downwards, under the field, the way the other pickers on the
+   site do; a native select chooses its own direction and near the bottom of the page it opened upwards.
+   The select stays the real control - this draws a field and a list for it, sets its value and fires its
+   change event, so the page's own handler is what records the choice. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  function parts(t){ var i = t.indexOf(' \u00b7 '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 3)]; }
+  function enhance(sel){
+    if (sel.dataset.xsel) return; sel.dataset.xsel = '1';
+    var box = document.createElement('div'); box.className = 'xsel';
+    sel.parentNode.insertBefore(box, sel); box.appendChild(sel);
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'xsel-btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    var list = document.createElement('div'); list.className = 'xsel-list'; list.setAttribute('role', 'listbox'); list.hidden = true;
+    box.appendChild(btn); box.appendChild(list);
+    function label(){ var o = sel.options[sel.selectedIndex]; var p = parts(o ? o.text : '');
+      btn.innerHTML = '<span>' + esc(p[0]) + (p[1] ? ' <i>\u00b7 ' + esc(p[1]) + '</i>' : '') + '</span>'; }
+    function draw(){
+      list.innerHTML = Array.prototype.map.call(sel.options, function(o, i){ var p = parts(o.text);
+        return '<button type="button" class="xsel-opt" role="option" data-i="' + i + '" aria-selected="' + (i === sel.selectedIndex) + '">' +
+          esc(p[0]) + (p[1] ? '<i>' + esc(p[1]) + '</i>' : '') + '</button>'; }).join('');
+    }
+    function open(){ draw(); list.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      var on = list.querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+    function close(){ list.hidden = true; box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    function pick(i){ close(); if (i === sel.selectedIndex) return; sel.selectedIndex = i; label();
+      sel.dispatchEvent(new Event('change', { bubbles: true })); btn.focus(); }
+    btn.onclick = function(){ list.hidden ? open() : close(); };
+    list.onclick = function(e){ var b = e.target.closest('.xsel-opt'); if (b) pick(+b.dataset.i); };
+    btn.onkeydown = function(e){
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault();
+        var i = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1))); pick(i); }
+      if (e.key === 'Escape') close(); };
+    box._close = close;
+    label();
+  }
+  document.addEventListener('click', function(e){
+    document.querySelectorAll('.xsel.open').forEach(function(b){ if (!b.contains(e.target) && b._close) b._close(); }); }, true);
+  function scan(){ main.querySelectorAll('select').forEach(enhance); }
+  new MutationObserver(scan).observe(main, { childList: true, subtree: true }); scan();
+})();
+</script>
+<script id="att-pick">
+/* One date, month and time picker for the whole tool, in its own colours. The browser's own pop-ups are
+   grey, square and different on every machine; this opens under the field instead, and writes the value
+   back into the real input in the input's own format, firing input and change the way picking natively
+   would - so every handler on the page goes on reading the field exactly as before. Typing into the field
+   still works; only the pop-up is replaced. */
+(function(){
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+  var ds = function(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var pop = null, cur = null;
+  function close(){ if (pop){ pop.remove(); pop = null; } if (cur){ cur.classList.remove('pk-open'); cur = null; } }
+  function put(inp, v){
+    var set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(inp, v);
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  /* under the field if it fits, else above it, else beside it, else in the middle of the window -
+     the clock is tall, and a field near the bottom of a dialog has room neither above nor below */
+  function place(){
+    if (!pop || !cur) return;
+    var r = cur.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth, m = 8, top, left;
+    var clampY = function(y){ return Math.min(Math.max(m, y), innerHeight - h - m); };
+    var clampX = function(x){ return Math.min(Math.max(m, x), innerWidth - w - m); };
+    if (r.bottom + m + h <= innerHeight - m){ top = r.bottom + m; left = clampX(r.left); }
+    else if (r.top - m - h >= m){ top = r.top - m - h; left = clampX(r.left); }
+    else if (r.right + m + w <= innerWidth - m){ left = r.right + m; top = clampY(r.top + r.height / 2 - h / 2); }
+    else if (r.left - m - w >= m){ left = r.left - m - w; top = clampY(r.top + r.height / 2 - h / 2); }
+    else { left = clampX(innerWidth / 2 - w / 2); top = clampY(innerHeight / 2 - h / 2); }
+    pop.style.top = top + 'px'; pop.style.left = left + 'px';
+  }
+  function shell(inp, cls){
+    close(); cur = inp; inp.classList.add('pk-open');
+    pop = document.createElement('div'); pop.className = 'pk ' + cls; pop.setAttribute('role', 'dialog');
+    document.body.appendChild(pop); return pop;
+  }
+  /* ---- a day */
+  function dateUI(inp, view){
+    var min = inp.min || '', max = inp.max || '', today = ds(new Date());
+    var sel = inp.value || '', base = view || (sel || (max && max < today ? max : today)).slice(0, 7) + '-01';
+    var y = +base.slice(0, 4), m = +base.slice(5, 7) - 1;
+    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    var ok = function(d){ return (!min || d >= min) && (!max || d <= max); };
+    var prev = ds(new Date(y, m - 1, 1)), next = ds(new Date(y, m + 1, 1));
+    var p = shell(inp, 'pk-date');
+    var h = '<div class="pk-head"><button type="button" class="pk-title" data-mode="months">' + MON[m] + ' ' + y + '<i></i></button>' +
+      '<div class="pk-arrows"><button type="button" class="pk-ar" data-go="' + prev + '"' + (min && prev.slice(0, 7) < min.slice(0, 7) ? ' disabled' : '') + ' aria-label="Previous month">&#8249;</button>' +
+      '<button type="button" class="pk-ar" data-go="' + next + '"' + (max && next > max ? ' disabled' : '') + ' aria-label="Next month">&#8250;</button></div></div>' +
+      '<div class="pk-grid">' + ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(d, i){ return '<span class="pk-wd' + (i === 6 ? ' sun' : '') + '">' + d + '</span>'; }).join('') +
+      new Array(lead + 1).join('<span></span>');
+    for (var d = 1; d <= days; d++){
+      var v = y + '-' + pad(m + 1) + '-' + pad(d), wd = (lead + d - 1) % 7;
+      h += '<button type="button" class="pk-d' + (v === sel ? ' on' : '') + (v === today ? ' now' : '') + (wd === 6 ? ' sun' : '') + '"' +
+        (ok(v) ? ' data-d="' + v + '"' : ' disabled') + '>' + d + '</button>';
+    }
+    h += '</div><div class="pk-foot"><button type="button" class="pk-link" data-d="' + today + '"' + (ok(today) ? '' : ' disabled') + '>Today</button>' +
+      (sel ? '<span class="pk-sel">' + new Date(sel + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + '</span>' : '') + '</div>';
+    p.innerHTML = h;
+    p.onclick = function(e){
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.go) return dateUI(inp, b.dataset.go);
+      if (b.dataset.mode) return monthUI(inp, y, function(v){ dateUI(inp, v + '-01'); });
+      if (b.dataset.d){ var keep = inp; close(); put(keep, b.dataset.d); keep.focus(); }
+    };
+    place();
+  }
+  /* ---- a month (its own input, or the title of the day picker) */
+  function monthUI(inp, year, done){
+    var min = inp.min || '', max = inp.max || '', now = ds(new Date()).slice(0, 7);
+    var sel = (inp.type === 'month' ? inp.value : (inp.value || '').slice(0, 7)) || '';
+    var y = year || +(sel || now).slice(0, 4);
+    var p = shell(inp, 'pk-month');
+    var mm = function(i){ return y + '-' + pad(i + 1); };
+    var ok = function(v){ return (!min || v >= min.slice(0, 7)) && (!max || v <= max.slice(0, 7)); };
+    p.innerHTML = '<div class="pk-head"><b class="pk-title plain">' + y + '</b><div class="pk-arrows">' +
+      '<button type="button" class="pk-ar" data-y="' + (y - 1) + '" aria-label="Previous year">&#8249;</button>' +
+      '<button type="button" class="pk-ar" data-y="' + (y + 1) + '"' + (max && String(y + 1) > max.slice(0, 4) ? ' disabled' : '') + ' aria-label="Next year">&#8250;</button></div></div>' +
+      '<div class="pk-months">' + MON.map(function(n, i){ var v = mm(i);
+        return '<button type="button" class="pk-m' + (v === sel ? ' on' : '') + (v === now ? ' now' : '') + '"' + (ok(v) ? ' data-m="' + v + '"' : ' disabled') + '>' + n.slice(0, 3) + '</button>'; }).join('') + '</div>' +
+      '<div class="pk-foot"><button type="button" class="pk-link" data-m="' + now + '"' + (ok(now) ? '' : ' disabled') + '>This month</button></div>';
+    p.onclick = function(e){
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.y) return monthUI(inp, +b.dataset.y, done);
+      if (b.dataset.m){ if (done) return done(b.dataset.m); var keep = inp; close(); put(keep, b.dataset.m); keep.focus(); }
+    };
+    place();
+  }
+  /* ---- a time: a clock face. Hours first - the day's first twelve on the outer ring, the
+     afternoon on the inner - then minutes; tap or drag the hand, or tap the figures at the top. */
+  function timeUI(inp){
+    var v = inp.value || (function(){ var n = new Date(); return pad(n.getHours()) + ':' + pad(n.getMinutes()); })();
+    var hh = +v.slice(0, 2), mi = +v.slice(3, 5), mode = 'h';
+    var p = shell(inp, 'pk-time');
+    var R = 120, RO = 98, RI = 64;
+    p.innerHTML = '<div class="pk-clock-top"><button type="button" class="pk-hm" data-mode="h"></button><span>:</span>' +
+      '<button type="button" class="pk-hm" data-mode="m"></button><button type="button" class="pk-link pk-now" data-now="1">Now</button></div>' +
+      '<div class="pk-face" role="group" aria-label="Clock"><svg class="pk-hand" viewBox="0 0 240 240"><line x1="120" y1="120"/><circle class="pk-pivot" cx="120" cy="120" r="4"/><circle class="pk-tip" r="17"/></svg><div class="pk-nums"></div></div>' +
+      '<div class="pk-foot"><button type="button" class="pk-link" data-cancel="1">Cancel</button><button type="button" class="pk-done">Set <span class="pd"></span></button></div>';
+    var face = p.querySelector('.pk-face'), nums = p.querySelector('.pk-nums'), line = p.querySelector('.pk-hand line'), tip = p.querySelector('.pk-tip');
+    var at = function(i, n, r){ var a = (i / n) * 2 * Math.PI - Math.PI / 2; return [R + r * Math.cos(a), R + r * Math.sin(a)]; };
+    function draw(){
+      var h = '';
+      if (mode === 'h'){
+        for (var i = 0; i < 24; i++){ var inner = i >= 12, xy = at(i % 12, 12, inner ? RI : RO);
+          h += '<button type="button" class="pk-num' + (inner ? ' in' : '') + (i === hh ? ' on' : '') + '" data-hv="' + i + '" style="left:' + xy[0] + 'px;top:' + xy[1] + 'px">' + pad(i) + '</button>'; }
+      } else {
+        for (var m = 0; m < 60; m += 5){ var xy2 = at(m, 60, RO);
+          h += '<button type="button" class="pk-num' + (m === mi ? ' on' : '') + '" data-mv="' + m + '" style="left:' + xy2[0] + 'px;top:' + xy2[1] + 'px">' + pad(m) + '</button>'; }
+      }
+      nums.innerHTML = h;
+      var e = mode === 'h' ? at(hh % 12, 12, hh >= 12 ? RI : RO) : at(mi, 60, RO);
+      line.setAttribute('x2', e[0]); line.setAttribute('y2', e[1]); tip.setAttribute('cx', e[0]); tip.setAttribute('cy', e[1]);
+      tip.classList.toggle('dot', mode === 'm' && mi % 5 !== 0);
+      p.querySelectorAll('.pk-hm').forEach(function(b){ b.textContent = b.dataset.mode === 'h' ? pad(hh) : pad(mi); b.classList.toggle('on', b.dataset.mode === mode); });
+      p.querySelector('.pd').textContent = pad(hh) + ':' + pad(mi);
+      face.classList.toggle('mins', mode === 'm');
+    }
+    /* where on the face the pointer is, as an hour or a minute */
+    function pick(ev, end){
+      var r = face.getBoundingClientRect(), x = ev.clientX - r.left - r.width / 2, y = ev.clientY - r.top - r.height / 2;
+      var ang = (Math.atan2(y, x) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI), dist = Math.sqrt(x * x + y * y) * (240 / r.width);
+      if (mode === 'h'){ var k = Math.round(ang / (2 * Math.PI) * 12) % 12; hh = dist < (RO + RI) / 2 ? k + 12 : k; }
+      else { mi = Math.round(ang / (2 * Math.PI) * 60) % 60; }
+      draw();
+      if (end && mode === 'h'){ mode = 'm'; setTimeout(draw, 160); }
+    }
+    var dragging = false;
+    face.addEventListener('pointerdown', function(e){ dragging = true; try { face.setPointerCapture(e.pointerId); } catch (x){} pick(e); e.preventDefault(); });
+    face.addEventListener('pointermove', function(e){ if (dragging) pick(e); });
+    face.addEventListener('pointerup', function(e){ if (!dragging) return; dragging = false; pick(e, true); });
+    p.onclick = function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.mode){ mode = b.dataset.mode; draw(); }
+      else if (b.dataset.now){ var n = new Date(); hh = n.getHours(); mi = n.getMinutes(); draw(); }
+      else if (b.dataset.cancel){ close(); }
+      else if (b.classList.contains('pk-done')){ var keep = inp; close(); put(keep, pad(hh) + ':' + pad(mi)); keep.focus(); }
+    };
+    draw(); place();
+  }
+  function open(inp){
+    if (inp.disabled || inp.readOnly) return;
+    if (cur === inp){ close(); return; }
+    if (inp.type === 'date') dateUI(inp); else if (inp.type === 'month') monthUI(inp); else if (inp.type === 'time') timeUI(inp);
+  }
+  /* the field opens the picker from anywhere on it; typing into it still edits it */
+  document.addEventListener('click', function(e){
+    var inp = e.target.closest && e.target.closest('input[type="date"],input[type="month"],input[type="time"]');
+    if (inp){ e.preventDefault(); open(inp); return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && pop){ var keep = cur; close(); if (keep) keep.focus(); }
+    var inp = e.target.closest && e.target.closest('input[type="date"],input[type="month"],input[type="time"]');
+    if (inp && ((e.altKey && e.key === 'ArrowDown') || e.key === 'F4')){ e.preventDefault(); open(inp); }
+  }, true);
+  addEventListener('resize', place); addEventListener('scroll', place, true);
+  /* a field the page redrew while its picker was open is gone: the picker goes with it */
+  new MutationObserver(function(){ if (cur && !document.contains(cur)) close(); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>

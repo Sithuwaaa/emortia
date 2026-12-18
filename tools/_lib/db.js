@@ -2484,8 +2484,14 @@
 
   async function attendPeople(){
     const c = await client(); if (!c) return { people: [], error: 'offline' };
-    const { data, error } = await c.from('attend_people')
-      .select('id,name,role,sort,active,crew,phone,site').order('sort').order('name');
+    /* The directory's columns come from migration 081. Until it has been run the wider read
+       fails on the missing column, and a roster that comes back empty is worse than one without
+       photos - so it falls back to the columns every database already has. */
+    let { data, error } = await c.from('attend_people')
+      .select('id,name,role,sort,active,crew,phone,site,photo,dob,gender,leave_total').order('sort').order('name');
+    if (error && /column|schema cache/i.test(error.message))
+      ({ data, error } = await c.from('attend_people')
+        .select('id,name,role,sort,active,crew,phone,site').order('sort').order('name'));
     if (error) return { people: [], error: tidyAttend(error.message) };
     return { people: (data || []).filter(p => p.active !== false), error: null };
   }
@@ -2534,11 +2540,33 @@
     ['name','role','crew','phone','site'].forEach(k => {
       if (fields && fields[k] != null) patch[k] = String(fields[k]).trim();
     });
+    /* The directory's own facts (migration 081). An empty box clears the fact rather than
+       storing an empty string: a birthday of '' is not a date and the column would refuse it. */
+    if (fields && fields.dob != null) patch.dob = String(fields.dob).trim() || null;
+    if (fields && fields.gender != null){
+      const g = String(fields.gender).trim().toLowerCase();
+      patch.gender = g === 'male' || g === 'female' ? g : null;
+    }
+    if (fields && fields.leave_total != null){
+      const n = String(fields.leave_total).trim();
+      patch.leave_total = n === '' ? null : Math.max(0, Math.min(60, Number(n) || 0));
+    }
+    /* the photo is a small JPEG the page has already squared and shrunk (256 px); anything
+       that is not one is refused here rather than stored */
+    if (fields && fields.photo != null){
+      const ph = String(fields.photo);
+      if (ph && !/^data:image\/(jpeg|png|webp);base64,/.test(ph)) throw new Error('That photo could not be read.');
+      if (ph.length > 200000) throw new Error('That photo is too large - try a smaller one.');
+      patch.photo = ph || null;
+    }
     if (patch.name === '') throw new Error('A name, at least.');
     if (!Object.keys(patch).length) return;
     const { error } = await c.from('attend_people').update(patch).eq('id', id);
     if (error) throw new Error(/row-level security|permission/i.test(error.message)
-      ? 'You do not have permission to change the roster.' : tidyAttend(error.message));
+      ? 'You do not have permission to change the roster.'
+      : /column .*(photo|dob|gender|leave_total)|schema cache/i.test(error.message)
+        ? 'The photo, birthday, gender and leave need migration 081 - run it first.'
+        : tidyAttend(error.message));
   }
 
   /* The places the work happens, by name. A record carries coordinates; a
