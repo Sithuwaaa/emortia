@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=15"></script>
+<script src="../_lib/db.js?v=16"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -788,7 +788,7 @@ function renderOffice(){
     day:   'M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18',
     leave: 'M3 5h18v16H3z M3 9h18 M8 3v4 M16 3v4 M9 14l2 2 4-4',
     team:  'M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6 M15.5 5.3a3 3 0 0 1 0 5.4 M18 14.4c1.8.9 3 2.9 3 5.6',
-    links: 'M7 2h10v20H7z M11 18h2',
+    links: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   };
   /* the tab counts today, whichever day is open below it - it is the tab's label, not the day's */
   if (DAY === A.dstr(new Date())) TODAYN = day.length;
@@ -799,7 +799,7 @@ function renderOffice(){
      lost. Everything else on the page already asks CAN_EDIT; this one tab was
      left behind, so the admin could name faces and mark leave but not issue the
      link the faces arrive through. */
-  if (window.CAN_EDIT) tabs.push(['links','Mobile links', DEVICES.length]);
+  if (window.CAN_EDIT) tabs.push(['links','Settings', 0]);
 
   let h = '<div class="tabs">' + tabs.map(t =>
     '<button class="tab' + (TAB===t[0]?' on':'') + '" data-tab="'+t[0]+'">' +
@@ -1488,23 +1488,14 @@ function viewTeamNew(){
 /* What is waiting, and what happens when the next one lands. */
 function bellPanel(day){
   const w = waiting(day);
-  let h = '<div class="panel"><div class="kicker" style="color:var(--accent)">' +
+  let h = '<div class="panel" id="bellp"><div class="kicker" style="color:var(--accent)">' +
     (w.length ? w.length + (w.length>1 ? ' photos are' : ' photo is') + ' waiting to be named'
               : 'Every photo on this day has a name on it') + '</div>';
   h += w.map(u => '<div class="row"><span class="tag ' + (u.kind==='in'?'tag-in':'') + '">' +
       (u.kind==='in'?'Clock in':'Clock out') + '</span>' +
       '<b>' + A.fmt(u.ts) + '</b><span class="geo">' + esc(deviceOf(u)) + '</span>' +
       '<button class="link" data-goto="'+esc(u.id)+'" style="margin-left:auto">Name it</button></div>').join('');
-  h += '<div class="row" style="gap:18px;flex-wrap:wrap">' +
-    '<label class="sw"><input type="checkbox" id="swSound"' + (SOUND?' checked':'') + '> Sound when one arrives</label>' +
-    '<label class="sw"><input type="checkbox" id="swDesk"' + (DESKTOP?' checked':'') + '> Desktop notification</label>' +
-    '</div>';
-  h += '<div class="fine2" style="font-size:11.5px;color:var(--muted);margin-top:6px">' +
-    'A browser will not play a sound until the page has been clicked once, so the first photo of the ' +
-    'morning may arrive quietly if the tab has only been left open.' +
-    (DESKTOP && 'Notification' in window && Notification.permission !== 'granted'
-      ? ' Desktop notifications are switched on here but the browser has not been given permission – tick it again to ask.' : '') +
-    '</div></div>';
+  h += '</div>';
   return h;
 }
 
@@ -1533,10 +1524,8 @@ function viewLinks(){
   const one = MADE || live.slice().sort((x, y) =>
     String(y.last_used || '').localeCompare(String(x.last_used || '')))[0] || null;
 
-  let h = '<div class="lk-head"><div><h2 class="lg-t">Mobile links</h2>' +
-    '<p class="lk-sub">One link for the whole team. Everybody opens it, picks their own name ' +
-    'and clocks in. It files photographs and can read nothing else &#8211; not the sheet, ' +
-    'not a record, not another day.</p></div></div>';
+  let h = '<div class="lk-head"><div><h2 class="lg-t">Settings</h2>' +
+    '<p class="lk-sub">The crews\' link, the stored pictures, and how a new photo reaches you here.</p></div></div>';
 
   if (!one){
     h += '<div class="lk-panel"><div class="empty" style="padding:26px 4px">' +
@@ -1568,7 +1557,10 @@ function viewLinks(){
           'It is how somebody who has left loses access &#8211; and it means every phone on ' +
           'the team has to open the new link again. Clock-ins already filed are not touched.</p>'
         : '<div class="lk-acts"><button class="lk-btn go" id="dcopy">Copy link</button></div>') +
-    '</div></div>';
+    '</div>' +
+    /* how the crews use it, at the foot of the tile, in the office's words */
+    '<ol class="lk-steps"><li><b>1</b>Scan the code or open the link</li><li><b>2</b>Pick your own name</li>' +
+    '<li><b>3</b>Take the photo &#8211; that is the clock-in</li></ol></div>';
 
   /* More than one live token when the model says there is one is worth saying
      out loud: each of the others is a way in that nobody is watching. */
@@ -1600,6 +1592,18 @@ function housekeeping(){
     (BUSY ? 'Working\u2026' : 'Delete them') + '</button></div>';
   h += '<div class="foot"><span>Only the photograph goes. The time, the place, the device and the ' +
     'names ticked on it stay, so a month that has already been read still exports the same figures.</span></div>';
+  /* how a new photo reaches the office - moved here from the bell (20 Dec), with the link and the pictures */
+  h += '<div class="sec ntf-sec">Notifications</div>' +
+    '<div class="ctl ntf-ctl">' +
+    '<label class="sw"><input type="checkbox" id="swSound"' + (SOUND?' checked':'') + '> Sound when one arrives</label>' +
+    '<label class="sw"><input type="checkbox" id="swDesk"' + (DESKTOP?' checked':'') + '> Desktop notification</label>' +
+    '</div>';
+  h += '<div class="foot ntf-foot"><span>' +
+    'A browser will not play a sound until the page has been clicked once, so the first photo of the ' +
+    'morning may arrive quietly if the tab has only been left open.' +
+    (DESKTOP && 'Notification' in window && Notification.permission !== 'granted'
+      ? ' Desktop notifications are switched on here but the browser has not been given permission – tick it again to ask.' : '') +
+    '</span></div>';
   return h;
 }
 /* The crews do not sign in, so what ties a photograph to a phone is the
@@ -2650,6 +2654,7 @@ html:not(#_):not(#__) .dsh-who{background:var(--card-2) !important;border-color:
 html:not(#_):not(#__) .dsh-row:hover .dsh-who{background:color-mix(in srgb,var(--card-2) 80%,var(--accent)) !important}
 html:not(#_):not(#__) .dsh-hrow .dsh-who{background:var(--card-2) !important}
 
+html:not(#_):not(#__){--at-ok:#5fc189;--at-bad:#e2607a;--at-warn:#f2764a;--at-lilac:#B98FF6}
 html:not(#_):not(#__){--at-band:linear-gradient(135deg,color-mix(in srgb,var(--accentD) 78%,#1a0040),color-mix(in srgb,var(--accentD) 34%,black))}
 html[data-theme="light"]:not(#_):not(#__){--at-band:linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black))}
 /* the five numbers: S3 split block (chosen 17 Dec) - the figure on a coloured block at the left, the words beside it */
@@ -2782,13 +2787,72 @@ html:not(#_):not(#__) .ai-st{grid-area:st;justify-self:start;gap:7px;padding:0 1
 html:not(#_):not(#__) .ai-st i{width:8px;height:8px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
 html:not(#_):not(#__) .ai-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
 html:not(#_):not(#__) .ai-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;box-sizing:border-box;background:#fff;color:#1a0828;font:800 14px 'Hanken Grotesk',sans-serif}
-html:not(#_):not(#__) .ai-body{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:18px 22px 22px;color:var(--text)}
-html:not(#_):not(#__) .ai-body > .kicker{font:700 12.5px 'Hanken Grotesk',sans-serif !important;letter-spacing:.14em;text-transform:uppercase;color:var(--muted) !important;margin:0 0 10px !important}
-html:not(#_):not(#__) .ai-body > .row{display:flex;align-items:center;gap:10px;padding:10px 0 !important;border-top:1px solid var(--line) !important}
-html:not(#_):not(#__) .ai-body > .row .link{height:34px;padding:0 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink) !important;font-weight:700;text-decoration:none;border:0;cursor:pointer}
-html:not(#_):not(#__) .ai-body > .row:last-of-type{border-top:1px solid var(--line) !important;padding-top:14px !important}
-html:not(#_):not(#__) .ai-body .sw{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+html:not(#_):not(#__) .panel.att-inbox{display:flex !important;flex-direction:column;overflow:hidden !important;width:440px !important}
+html:not(#_):not(#__) .ai-top{flex:none}
+html:not(#_):not(#__) .ai-st i{animation:aiLive 2s ease-in-out infinite}
+html:not(#_):not(#__) .ai-st.off i{background:#ff7d92;animation:none}
+@keyframes aiLive{50%{box-shadow:0 0 0 6px rgba(63,212,127,.18)}}
+html:not(#_):not(#__) .ai-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--card);padding:0 0 18px;color:var(--text)}
+html:not(#_):not(#__) .ai-chips{position:sticky;top:0;z-index:2;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:16px 16px 12px;background:var(--card)}
+html:not(#_):not(#__) .ai-chips::-webkit-scrollbar{display:none}
+html:not(#_):not(#__) .ai-chips button{flex:none;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:700 12.5px 'Hanken Grotesk',sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+html:not(#_):not(#__) .ai-chips button em{font-style:normal;opacity:.7;margin-left:3px}
+html:not(#_):not(#__) .ai-chips button:hover{border-color:var(--accent);color:var(--text)}
+html:not(#_):not(#__) .ai-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html:not(#_):not(#__) .ai-day{padding:14px 22px 6px;font:700 11.5px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+html:not(#_):not(#__) .ai-need{margin:4px 14px 6px;border-radius:18px;background:color-mix(in srgb,#e8a33d 10%,var(--card-2));border:1px solid color-mix(in srgb,#e8a33d 35%,transparent);padding-bottom:6px}
+html:not(#_):not(#__) .ai-need .ai-day{color:#e8a33d;padding:12px 16px 4px}
+html:not(#_):not(#__) .ai-need > .row{display:flex;align-items:center;gap:10px;padding:8px 16px !important;border:0 !important;font-size:13.5px}
+html:not(#_):not(#__) .ai-need > .row .tag{border-radius:999px;padding:3px 10px;font-size:11.5px}
+html:not(#_):not(#__) .ai-need > .row .geo{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not(#_):not(#__) .ai-need > .row .link{height:32px;padding:0 14px;border-radius:999px;background:#e8a33d;color:#1f1300 !important;font-weight:700;text-decoration:none;border:0;cursor:pointer;flex:none}
+html:not(#_):not(#__) .ai-it{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:13px;align-items:center;padding:10px 22px;transition:background .3s}
+html:not(#_):not(#__) .ai-it + .ai-it::before{content:'';position:absolute;left:75px;right:0;top:0;height:1px;background:var(--line)}
+html:not(#_):not(#__) .ai-it.new{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+html:not(#_):not(#__) .ai-it.new::after{content:'';position:absolute;left:10px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--accent)}
+html:not(#_):not(#__) .ai-it.pop{animation:aiIn .55s cubic-bezier(.22,.8,.24,1)}
+@keyframes aiIn{from{opacity:0;transform:translateY(-8px);background:color-mix(in srgb,var(--accent) 22%,transparent)}}
+html:not(#_):not(#__) .ai-ic{--ic:var(--accent);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ic);background:color-mix(in srgb,var(--ic) 16%,transparent)}
+html:not(#_):not(#__) .ai-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+html:not(#_):not(#__) .ai-it.c-arrive .ai-ic{--ic:#4f8ff0}
+html:not(#_):not(#__) .ai-it.c-ok .ai-ic,html:not(#_):not(#__) .ai-it.c-add .ai-ic{--ic:#3fd47f}
+html:not(#_):not(#__) .ai-it.c-edit .ai-ic{--ic:#ffc634}
+html:not(#_):not(#__) .ai-it.c-del .ai-ic{--ic:#ff7d92}
+html:not(#_):not(#__) .ai-it.c-leave .ai-ic{--ic:#9b6ef0}
+html:not(#_):not(#__) .ai-it.c-hol .ai-ic{--ic:#e6c84a}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-arrive .ai-ic{--ic:#2f6fd0}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-ok .ai-ic,html[data-theme="light"]:not(#_):not(#__) .ai-it.c-add .ai-ic{--ic:#1f9a68}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-edit .ai-ic{--ic:#9a6c00}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-del .ai-ic{--ic:#c2405c}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-leave .ai-ic{--ic:#7445d6}
+html[data-theme="light"]:not(#_):not(#__) .ai-it.c-hol .ai-ic{--ic:#9a7d00}
+html:not(#_):not(#__) .ai-tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+html:not(#_):not(#__) .ai-tx b{font:700 14.5px/1.25 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_):not(#__) .ai-tx i{font:400 13px/1.35 'Hanken Grotesk',sans-serif;font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html:not(#_):not(#__) .ai-w{align-self:start;padding-top:2px;font:600 12px 'Space Mono',monospace;color:var(--muted);white-space:nowrap}
+html:not(#_):not(#__) .ai-none,html:not(#_):not(#__) .ai-end{padding:18px 22px;color:var(--muted);font-size:13px;line-height:1.5}
+html:not(#_):not(#__) .ai-end{text-align:center;font-size:12px}
+html:not(#_):not(#__) .ai-more{display:block;margin:12px auto 4px;height:38px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--card-2);color:var(--text);font:700 13px 'Hanken Grotesk',sans-serif;cursor:pointer}
+html:not(#_):not(#__) .ai-more:hover{border-color:var(--accent)}
+html:not(#_):not(#__) .ai-alerts{margin:8px 14px 0;padding:0 8px 4px;border-top:1px solid var(--line)}
+html:not(#_):not(#__) .ai-alerts .ai-day{padding:14px 8px 6px}
+html:not(#_):not(#__) .ai-alerts > .row{display:flex;flex-wrap:wrap;gap:16px;padding:4px 8px !important;border:0 !important}
+html:not(#_):not(#__) .ai-alerts .fine2{padding:8px 8px 0;line-height:1.5}
+html:not(#_):not(#__) .ai-body .sw{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
 html:not(#_):not(#__) .ai-body .sw input{accent-color:var(--accent);width:17px;height:17px}
+/* a new line since this browser last looked: a dot on the bell when nothing is waiting to be named */
+html:not(#_):not(#__) #bell.has-new:not(.has-n)::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2px var(--card)}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .ai-st i,html:not(#_):not(#__) .ai-it.pop{animation:none}}
+/* modern scrollbars: thin, rounded, in the accent, no arrow buttons - the sheet, the inbox and the drop-down lists */
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar,html:not(#_):not(#__) .ai-body::-webkit-scrollbar,html:not(#_):not(#__) .xsel-list::-webkit-scrollbar,html:not(#_):not(#__) .tm-grid::-webkit-scrollbar{width:10px;height:10px}
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar-button,html:not(#_):not(#__) .ai-body::-webkit-scrollbar-button,html:not(#_):not(#__) .xsel-list::-webkit-scrollbar-button{display:none;width:0;height:0}
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar-track{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:99px;margin:0 18px}
+html:not(#_):not(#__) .ai-body::-webkit-scrollbar-track,html:not(#_):not(#__) .xsel-list::-webkit-scrollbar-track{background:transparent;margin:16px 0}
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar-thumb,html:not(#_):not(#__) .ai-body::-webkit-scrollbar-thumb,html:not(#_):not(#__) .xsel-list::-webkit-scrollbar-thumb{border-radius:99px;border:2px solid transparent;background-clip:padding-box;background-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+html:not(#_):not(#__) .dsh-wrap:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) .ai-body:hover::-webkit-scrollbar-thumb,html:not(#_):not(#__) .xsel-list:hover::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--accent) 70%,transparent)}
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar-thumb:active{background-color:var(--accent)}
+html:not(#_):not(#__) .dsh-wrap::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){html:not(#_):not(#__) .dsh-wrap,html:not(#_):not(#__) .ai-body,html:not(#_):not(#__) .xsel-list{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 55%,transparent) transparent}}
 
 /* the sheet's still columns (17 Dec): solid, edge to edge, so nothing scrolling shows round them. The names
    sit on a pill inside a plain block of the card's colour; the head row is one flat band, the day labels
@@ -3122,30 +3186,316 @@ html[data-theme="light"]:not(#_):not(#__) .pc-m.fut i{background:#efe9f6}
 html:not(#_):not(#__) .pc-mn{margin-top:2px}
 html:not(#_):not(#__) .tm-head{margin-bottom:16px !important}
 html:not(#_):not(#__) .tm-chip{height:38px;padding:0 16px !important;font-weight:700 !important}
+
+/* Mobile links: the stored-pictures housekeeping as one card, the delete in red */
+html:not(#_):not(#__) .lk-panel ~ .ctl,html:not(#_):not(#__) .ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);max-width:620px}
+html[data-theme="light"]:not(#_):not(#__) .ctl{background:#fff;border-color:transparent;box-shadow:0 14px 30px -22px rgba(60,20,100,.35)}
+html:not(#_):not(#__) .ctl .xsel{flex:1;min-width:220px}
+html:not(#_):not(#__) #pclear{height:46px;padding:0 20px !important;border-radius:999px !important;border:0 !important;background:#e2607a !important;color:#2a0510 !important;font:700 14px 'Hanken Grotesk',sans-serif !important;cursor:pointer}
+html[data-theme="light"]:not(#_):not(#__) #pclear{background:#c4405a !important;color:#fff !important}
+html:not(#_):not(#__) #pclear:hover{filter:brightness(1.07)}
+/* the leave-type bar's gliding colour (see #att-lvbub) */
+html:not(#_):not(#__) .lv-chips{position:relative}
+html:not(#_):not(#__) .lv-chips > .lv-chip{position:relative;z-index:1}
+html:not(#_):not(#__) .lv-bub{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;
+  box-shadow:0 6px 14px -8px rgba(0,0,0,.6);transition:transform .45s cubic-bezier(.22,.8,.24,1),width .45s cubic-bezier(.22,.8,.24,1),background-color .45s ease}
+html.lv-glide:not(#_):not(#__) .lv-chips > .lv-chip.on{background:transparent !important;box-shadow:none !important;border-color:transparent !important}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .lv-bub{transition:none}}
+html[data-att-tab="links"]:not(#_):not(#__) main{display:grid !important;align-items:stretch;column-gap:16px;row-gap:0}
+html[data-att-tab="links"]:not(#_):not(#__) main > .tabs,html[data-att-tab="links"]:not(#_):not(#__) main > .lk-head{grid-column:1/-1}
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-head{margin-bottom:16px}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec,html[data-att-tab="links"]:not(#_):not(#__) main > .ctl,html[data-att-tab="links"]:not(#_):not(#__) main > .foot{margin:0 !important;background:var(--card);border:1px solid var(--line);max-width:none !important;box-shadow:none !important}
+html[data-theme="light"][data-att-tab="links"]:not(#_):not(#__) main > .sec,html[data-theme="light"][data-att-tab="links"]:not(#_):not(#__) main > .ctl,html[data-theme="light"][data-att-tab="links"]:not(#_):not(#__) main > .foot{background:#fff;border-color:transparent}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec{border-bottom:0;border-radius:24px 24px 0 0;padding:22px 22px 6px !important;display:flex;align-items:center;gap:10px;font-size:11px}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec::before{content:'';width:34px;height:34px;border-radius:11px;flex:none;background:color-mix(in srgb,var(--accent) 18%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b48cff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='m21 17-5-5-9 8'/%3E%3C/svg%3E") center/18px no-repeat}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl{border-top:0;border-bottom:0;border-radius:0 !important;padding:10px 22px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .foot{border-top:0;border-radius:0 0 24px 24px;padding:4px 22px 22px !important;font-size:12.5px;line-height:1.55;color:var(--muted)}
+@media (max-width:900px){html[data-att-tab="links"]:not(#_):not(#__) main{display:block !important}}
+/* Mobile links page: two equal tiles with purple bands - the link on the left, stored pictures on the right (L2) */
+html[data-att-tab="links"]:not(#_):not(#__) main{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto auto auto auto 1fr}
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-panel{grid-column:1;grid-row:3/9;position:relative;padding-top:78px !important;overflow:hidden;flex-wrap:wrap}
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-panel::before{content:'Mobile links';position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;padding:0 24px;background:var(--at-band);color:#fff;font:800 16px 'Bricolage Grotesque',sans-serif}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec{grid-column:2;grid-row:3;padding:0 !important;overflow:hidden;height:56px;background:var(--at-band) !important;color:#fff !important;font:800 16px 'Bricolage Grotesque',sans-serif !important;letter-spacing:0 !important;text-transform:none !important;border:0 !important;padding-left:14px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec::before{background-color:rgba(255,255,255,.16)}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl{grid-column:2;grid-row:4;padding-top:22px !important}html[data-att-tab="links"]:not(#_):not(#__) main > .foot{grid-column:2;grid-row:5}
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-qr{width:200px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl{flex-direction:column;align-items:stretch !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl .xsel{min-width:0 !important;width:100%}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl #pclear{width:100%;height:46px;justify-content:center}
+@media (max-width:900px){html[data-att-tab="links"]:not(#_):not(#__) main{display:block !important}}
+/* the link part: the link and both buttons on one row, the date and the note under it (D1) */
+html:not(#_):not(#__) .lk-side{display:grid !important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:8px;align-items:center}
+html:not(#_):not(#__) .lk-side > *{grid-column:1/-1}
+html:not(#_):not(#__) .lk-side .url{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 !important}
+html:not(#_):not(#__) .lk-side .lk-acts{grid-column:2;grid-row:2;margin:0 !important}
+html:not(#_):not(#__) .lk-side .lk-lab{grid-row:1}html:not(#_):not(#__) .lk-side .url{grid-row:2}html:not(#_):not(#__) .lk-side .lk-when{grid-row:3}html:not(#_):not(#__) .lk-side .lk-note{grid-row:4}
+/* the role chips on Team: each role keeps its own colour, and the chosen colour glides to the chip picked (see #att-tmbub) */
+html:not(#_):not(#__) .tm-chips{position:relative}
+html:not(#_):not(#__) .tm-chips > .tm-chip{position:relative;z-index:1;--rc:var(--accent);transition:color .3s,border-color .3s}
+html:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+2){--rc:#2fb3a6}
+html:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+3){--rc:#4f8ff0}
+html:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+4){--rc:#e8a33d}
+html:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+5){--rc:#e2607a}
+html:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+6){--rc:#3ddc97}
+html:not(#_):not(#__) .tm-chips > .tm-chip:not(.on):hover{border-color:var(--rc) !important;color:var(--rc) !important}
+html:not(#_):not(#__) .tm-bub{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;
+  box-shadow:0 8px 18px -8px var(--bc,rgba(0,0,0,.6));transition:transform .45s cubic-bezier(.22,.8,.24,1),width .45s cubic-bezier(.22,.8,.24,1),background-color .45s ease}
+html.tm-glide:not(#_):not(#__) .tm-chips > .tm-chip.on{background:transparent !important;box-shadow:none !important;border-color:transparent !important;color:#120c1a !important}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .tm-bub{transition:none}}
+/* Grid and Tiles keep the dark mode's colours in light mode too: the same light purple, the same greens and reds,
+   the same band - only the card behind them turns white. The Sunday and not-yet squares, drawn for a dark card,
+   are given a tint that shows on white. */
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap,html[data-theme="light"]:not(#_):not(#__) .dsh-tiles,html[data-theme="light"]:not(#_):not(#__) .dsh-key,html[data-theme="light"]:not(#_):not(#__) .dsh-shape{
+  --at-band:linear-gradient(135deg,color-mix(in srgb,#7F61A9 78%,#1a0040),color-mix(in srgb,#7F61A9 34%,black));--at-hd:color-mix(in srgb,#7F61A9 74%,#1a0040)}
+/* the squares and the key are drawn with inline var(--ok) / var(--bad) / var(--warn) and the holiday colours; in light
+   mode they take the dark mode's values here, square by square, rather than by redefining the theme's tokens */
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="background:var(--ok)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="background:var(--ok)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="background:var(--ok)"]{background-color:var(--at-ok) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="background:var(--bad)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="background:var(--bad)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="background:var(--bad)"]{background-color:var(--at-bad) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="solid var(--bad)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="solid var(--bad)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="solid var(--bad)"]{border-color:var(--at-bad) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="-4px 0 var(--warn)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="-4px 0 var(--warn)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="-4px 0 var(--warn)"]{box-shadow:inset 0 -4px 0 var(--at-warn) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="-3px 0 var(--warn)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="-3px 0 var(--warn)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="-3px 0 var(--warn)"]{box-shadow:inset 0 -3px 0 var(--at-warn) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="solid var(--holPoya)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="solid var(--holPoya)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="solid var(--holPoya)"]{border-color:#c9bd2c !important;color:#9a8f12 !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="solid var(--holPub)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="solid var(--holPub)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="solid var(--holPub)"]{border-color:#f06d8c !important;color:#c4405a !important}
+/* the avatars and the Grid/Tiles switch in the dark mode's light purple, with dark writing */
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap .av,html[data-theme="light"]:not(#_):not(#__) .dsh-tiles .av,html[data-theme="light"]:not(#_):not(#__) .dsh-key .av{background:var(--at-lilac) !important;color:#120C1A !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-pill .av{box-shadow:0 0 0 2px var(--card),0 0 0 4px color-mix(in srgb,var(--at-lilac) 60%,transparent) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-shape > .att-bub-el{background:var(--at-lilac) !important;box-shadow:0 4px 12px -6px color-mix(in srgb,var(--at-lilac) 60%,transparent) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-shape > .on{color:#120C1A !important}
+html:not(.att-bub)[data-theme="light"]:not(#_):not(#__) .dsh-shape > .on{background:var(--at-lilac) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap [style*="background:rgba(255,255,255,.05)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles [style*="background:rgba(255,255,255,.05)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key [style*="background:rgba(255,255,255,.05)"]{background:#ebe5f3 !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-wrap span[style*="dashed rgba(255,255,255,.07)"],html[data-theme="light"]:not(#_):not(#__) .dsh-tiles span[style*="dashed rgba(255,255,255,.07)"],html[data-theme="light"]:not(#_):not(#__) .dsh-key span[style*="dashed rgba(255,255,255,.07)"]{border-color:rgba(70,30,120,.18) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-key i[style*="rgba(255,255,255,.06)"]{background:#ebe5f3 !important}
+/* the side numbers keep the dark mode's look in light mode: no coloured cap, the same greens, orange and red */
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat[style*="--sc:var(--ok)"]{--sc:var(--at-ok) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat[style*="--sc:var(--bad)"]{--sc:var(--at-bad) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat[style*="--sc:var(--warn)"]{--sc:var(--at-warn) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat[style*="--sc:var(--accent)"]{--sc:var(--at-lilac) !important}
+/* on white the label keeps the tile's colour a shade deeper, so it can be read */
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat .l{color:color-mix(in srgb,var(--sc) 62%,black) !important}
+html[data-theme="light"]:not(#_):not(#__) .dsh-stat{box-shadow:0 2px 6px -3px rgba(60,20,100,.12),0 14px 30px -22px rgba(60,20,100,.35) !important}
+/* the tiles have the dark mode's thin edge in light mode too, so a white tile does not melt into the white panel */
+html[data-theme="light"]:not(#_):not(#__) .dsh-tile{border:1px solid rgba(70,30,120,.13) !important;box-shadow:0 10px 24px -20px rgba(60,20,100,.45) !important}
+/* the role chips' "All" is the dark mode's light purple in light mode too, with dark writing on it */
+html[data-theme="light"]:not(#_):not(#__) .tm-chips > .tm-chip:nth-of-type(5n+1){--rc:var(--at-lilac)}
+/* Settings: the alert switches as a third tile, under Stored pictures, with a band of its own */
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec.ntf-sec{grid-row:6;margin-top:16px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .ctl.ntf-ctl{grid-row:7;display:flex;flex-direction:column;align-items:flex-start !important;gap:12px;padding-top:20px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .foot.ntf-foot{grid-row:8}
+html[data-att-tab="links"]:not(#_):not(#__) main > .foot:not(.ntf-foot){padding-bottom:22px !important}
+html[data-att-tab="links"]:not(#_):not(#__) main > .sec.ntf-sec::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b48cff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z'/%3E%3Cpath d='M10 20.5a2 2 0 0 0 4 0'/%3E%3C/svg%3E") !important}
+html:not(#_):not(#__) .ntf-ctl .sw{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;cursor:pointer}
+html:not(#_):not(#__) .ntf-ctl .sw input{accent-color:var(--accent);width:18px;height:18px}
+/* the Mobile links band carries an icon chip like the other two (drawn into the band, so ::after stays free) */
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-panel::before{padding-left:62px !important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='11' fill='white' fill-opacity='.16'/%3E%3Cg transform='translate(8 8) scale(.75)' fill='none' stroke='%23b48cff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/g%3E%3C/svg%3E") 14px 11px/34px 34px no-repeat,var(--at-band) !important}
+/* the link tile's foot: how the crews use it, three numbered steps on a soft box (F2) */
+html[data-att-tab="links"]:not(#_):not(#__) main > .lk-panel{align-content:space-between}
+html:not(#_):not(#__) .lk-steps{flex:1 1 100%;align-self:flex-end;list-style:none;margin:22px 0 0;padding:14px 18px;border-radius:18px;background:var(--card-2);display:flex;flex-direction:column;gap:10px}
+html[data-theme="light"]:not(#_):not(#__) .lk-steps{background:#f4effa}
+html:not(#_):not(#__) .lk-steps li{display:flex;align-items:center;gap:12px;font:700 14px 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_):not(#__) .lk-steps b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);font:800 13px 'Hanken Grotesk',sans-serif}
+/* the inbox filters: each kind has the colour of its lines' icons; the chosen one's capsule glides to the chip picked */
+html:not(#_):not(#__) .ai-chips{position:sticky}
+html:not(#_):not(#__) .ai-chips button{position:relative;z-index:1;--fc:#B98FF6}
+html:not(#_):not(#__) .ai-chips button.f-photos{--fc:#4f8ff0}
+html:not(#_):not(#__) .ai-chips button.f-leave{--fc:#9b6ef0}
+html:not(#_):not(#__) .ai-chips button.f-roster{--fc:#3fd47f}
+html:not(#_):not(#__) .ai-chips button.f-setup{--fc:#e6c84a}
+html:not(#_):not(#__) .ai-chips button:not(.on):hover{border-color:var(--fc) !important;color:var(--fc) !important}
+html:not(#_):not(#__) .ai-chips button.on{background:transparent !important;border-color:transparent !important;color:#120c1a !important}
+html:not(#_):not(#__) .ai-bub{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;box-shadow:0 6px 16px -8px var(--bc,rgba(0,0,0,.5));
+  transition:transform .42s cubic-bezier(.22,.8,.24,1),width .42s cubic-bezier(.22,.8,.24,1),background-color .42s ease}
+html:not(#_):not(#__) .ai-chips em.bump{display:inline-block;animation:aiBump .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes aiBump{0%{transform:scale(1.5)}100%{transform:none}}
+html:not(#_):not(#__) .ai-feed.refilter .ai-it,html:not(#_):not(#__) .ai-feed.refilter .ai-day{animation:aiRise .4s cubic-bezier(.22,.8,.24,1) both}
+html:not(#_):not(#__) .ai-feed.refilter > :nth-child(2){animation-delay:.03s}html:not(#_):not(#__) .ai-feed.refilter > :nth-child(3){animation-delay:.06s}
+html:not(#_):not(#__) .ai-feed.refilter > :nth-child(4){animation-delay:.09s}html:not(#_):not(#__) .ai-feed.refilter > :nth-child(5){animation-delay:.12s}
+html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}html:not(#_):not(#__) .ai-feed.refilter > :nth-child(n+7){animation-delay:.18s}
+@keyframes aiRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .ai-bub{transition:none}html:not(#_):not(#__) .ai-chips em.bump,html:not(#_):not(#__) .ai-feed.refilter *{animation:none !important}}
 </style>
 <script id="att-inbox">
-/* The bell's panel as an Inbox: lifted out of the page to sit under the bell, with a band saying how many
-   photos are waiting. The panel itself is still the page's - drawn by paint(), opened and closed by the
-   bell - this only gives it its band and its place, and closes it the ways a popover closes. */
+/* The bell's panel as an Inbox. The band says it is live and how much is new; under it, anything that needs a
+   person (photos with nobody named on them, from the page's own panel), then the whole history of the tool,
+   newest first - every photo that arrived, every name ticked, time corrected, picture cleared, leave booked,
+   roster change, link rotated, holiday or site added. The history comes from attend_activity (migration 082),
+   which triggers fill and which keeps every line for good, so nothing is ever taken out of this list: it only
+   grows, and "Show older" reaches back as far as it goes. New lines arrive live. What counts as "new" is
+   remembered per browser - everything after the newest line this browser has already shown. */
 (function(){
   var main = document.getElementById('main'); if (!main) return;
+  var LOG = [], MORE = false, ERR = '', FILTER = 'all', LIVE = false, LOADING = false, SEEN = null, JUST = false, BUB = null;
+  /* the chosen filter's capsule glides to the chip picked and takes that kind's colour on the way; the chips
+     are redrawn on every change, so where it was is remembered here */
+  function glide(ch){
+    var on = ch.querySelector('button.on'); if (!on) return;
+    var b = document.createElement('span'); b.className = 'ai-bub'; ch.prepend(b);
+    var to = { x: on.offsetLeft, w: on.offsetWidth, h: on.offsetHeight, y: on.offsetTop, c: getComputedStyle(on).getPropertyValue('--fc').trim() };
+    var from = BUB || to;
+    b.style.cssText = 'transition:none;width:' + from.w + 'px;height:' + from.h + 'px;transform:translate(' + from.x + 'px,' + from.y + 'px);background:' + from.c;
+    void b.offsetWidth; b.style.transition = '';
+    b.style.width = to.w + 'px'; b.style.height = to.h + 'px'; b.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)'; b.style.background = to.c;
+    b.style.setProperty('--bc', 'color-mix(in srgb,' + to.c + ' 55%,transparent)');
+    BUB = to;
+  }
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var pad = function(n){ return String(n).padStart(2, '0'); };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  try { var s0 = localStorage.getItem('att.inbox.seen'); if (s0) SEEN = +s0; } catch(e){}
+  function remember(id){ SEEN = id; try { localStorage.setItem('att.inbox.seen', String(id)); } catch(e){} }
+  var ICON = {
+    cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    tick:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    bin:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+    cal:'<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>',
+    user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
+    link:'<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    star:'<svg viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/></svg>',
+    pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>' };
+  var CAT = { photo:'photos', leave:'leave', person:'roster', link:'setup', holiday:'setup', site:'setup' };
+  var CHIPS = [['all','All'],['photos','Photos'],['leave','Leave'],['roster','Roster'],['setup','Link & days']];
+  function look(a, n){
+    var k = a.kind, x = a.action, many = n > 1;
+    if (k === 'photo'){
+      if (x === 'arrive') return { ic:'cam', c:'arrive', t: many ? n + ' photos arrived' : (a.detail || 'Photo') + ' photo arrived' };
+      if (x === 'name')   return { ic:'tick', c:'ok', t: many ? 'Names ticked on ' + n + ' photos' : 'Names ticked' };
+      if (x === 'retime') return { ic:'clock', c:'edit', t: many ? n + ' times corrected' : 'Time corrected' };
+      if (x === 'clear')  return { ic:'bin', c:'del', t: many ? n + ' photos cleared' : 'Photo cleared' };
+      return { ic:'bin', c:'del', t: many ? n + ' records removed' : 'Record removed' };
+    }
+    if (k === 'leave') return { ic:'cal', c: x === 'remove' ? 'del' : 'leave',
+      t: (x === 'add' ? 'Leave booked' : x === 'edit' ? 'Leave changed' : 'Leave taken off') + (many ? ' · ' + n + ' days' : '') };
+    if (k === 'person') return { ic:'user', c: x === 'add' ? 'add' : x === 'remove' ? 'del' : 'edit',
+      t: x === 'add' ? 'Added to the roster' : x === 'remove' ? 'Taken off the roster' : 'Details changed' };
+    if (k === 'link') return { ic:'link', c: x === 'rotate' || x === 'stop' || x === 'remove' ? 'del' : 'add',
+      t: x === 'rotate' ? 'Link rotated' : x === 'stop' ? 'Link stopped' : x === 'remove' ? 'Link removed' : x === 'edit' ? 'Link changed' : 'Link made' };
+    if (k === 'holiday') return { ic:'star', c:'hol', t: x === 'add' ? 'Holiday added' : x === 'remove' ? 'Holiday removed' : 'Holiday changed' };
+    return { ic:'pin', c: x === 'remove' ? 'del' : 'add', t: x === 'add' ? 'Site added' : x === 'remove' ? 'Site removed' : 'Site changed' };
+  }
+  function dlabel(d){ var t = new Date(); t.setHours(0,0,0,0); var x = new Date(d); x.setHours(0,0,0,0);
+    var diff = Math.round((t - x) / 864e5);
+    return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : WD[x.getDay()] + ' ' + x.getDate() + ' ' + MON[x.getMonth()] + (x.getFullYear() !== t.getFullYear() ? ' ' + x.getFullYear() : ''); }
+  function dd(s){ if (!s) return ''; var p = String(s).slice(0,10).split('-'); return +p[2] + ' ' + MON[+p[1]-1]; }
+  function ago(t){ var m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : dd(new Date(t).toISOString()); }
+  /* a burst - a booking of several days, a clear-out of old photos - reads as one line with a count */
+  function groups(rows){
+    var out = [];
+    rows.forEach(function(a){
+      var g = out[out.length - 1], t = Date.parse(a.at);
+      var same = g && g.a.action === a.action && g.a.kind === a.kind && g.a.by === a.by &&
+        Math.abs(g.t0 - t) < 5 * 60000 && dlabel(g.t0) === dlabel(t) &&
+        ((a.kind === 'leave' && a.ref && a.ref === g.a.ref) || (a.kind === 'photo' && (a.action === 'clear' || a.action === 'remove')));
+      if (same){ g.n++; g.rows.push(a); g.t1 = t; } else out.push({ a:a, n:1, rows:[a], t0:t, t1:t });
+    });
+    return out;
+  }
+  function sub(g){
+    var a = g.a, bits = [];
+    if (a.kind === 'leave'){
+      var days = g.rows.map(function(r){ return r.day; }).filter(Boolean).sort();
+      bits.push(a.name, a.detail, days.length > 1 ? dd(days[0]) + ' – ' + dd(days[days.length-1]) : dd(days[0]));
+    } else if (a.kind === 'photo'){
+      if (g.n > 1){ var ds_ = g.rows.map(function(r){ return r.day; }).filter(Boolean).sort(); if (ds_.length) bits.push(ds_[0] === ds_[ds_.length-1] ? dd(ds_[0]) : dd(ds_[0]) + ' – ' + dd(ds_[ds_.length-1])); }
+      else if (a.action === 'arrive') bits.push(a.name || 'nobody named yet');
+      else if (a.action === 'name') bits.push(a.detail || a.name);
+      else bits.push(a.name, a.action === 'retime' ? a.detail : (a.detail || ''));
+      if (a.day && g.n === 1 && a.action !== 'arrive') bits.push(dd(a.day));
+    } else if (a.kind === 'holiday') bits.push(a.name, dd(a.day));
+    else bits.push(a.name, a.detail);
+    if (a.by) bits.push((a.kind === 'photo' && a.action === 'arrive' ? 'from ' : 'by ') + a.by);
+    return bits.filter(Boolean).join(' · ');
+  }
+  function feedHtml(){
+    if (!LOG.length) return '<div class="ai-none">' + esc(ERR || 'Nothing has happened yet. Every photo, name, change and booking will be listed here as it happens, and kept.') + '</div>';
+    var rows = LOG.filter(function(a){ return FILTER === 'all' || CAT[a.kind] === FILTER; });
+    if (!rows.length) return '<div class="ai-none">Nothing of this kind yet.</div>';
+    var h = '', last = '';
+    groups(rows).forEach(function(g){
+      var day = dlabel(g.t0), L = look(g.a, g.n), d = new Date(g.t0);
+      var isNew = SEEN != null && g.rows.some(function(r){ return r.id > SEEN; });
+      if (day !== last){ h += '<div class="ai-day">' + esc(day) + '</div>'; last = day; }
+      h += '<div class="ai-it c-' + L.c + (isNew ? ' new' : '') + '"><span class="ai-ic">' + ICON[L.ic] + '</span>' +
+        '<span class="ai-tx"><b>' + esc(L.t) + '</b><i>' + esc(sub(g)) + '</i></span>' +
+        '<span class="ai-w">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>';
+    });
+    if (MORE) h += '<button class="ai-more" type="button">' + (LOADING ? 'Loading…' : 'Show older') + '</button>';
+    else h += '<div class="ai-end">That is everything since the inbox was switched on. Nothing here is ever deleted.</div>';
+    return h;
+  }
+  function newCount(){ return SEEN == null ? 0 : LOG.filter(function(a){ return a.id > SEEN; }).length; }
+  function counts(){ var c = { all: LOG.length }; LOG.forEach(function(a){ var k = CAT[a.kind]; c[k] = (c[k] || 0) + 1; }); return c; }
+  function draw(){
+    var bell = document.getElementById('bell'), nn = newCount();
+    if (bell) bell.classList.toggle('has-new', nn > 0);
+    var p = document.querySelector('.panel.att-inbox'); if (!p) return;
+    var top = p.querySelector('.ai-top'), feed = p.querySelector('.ai-feed'), ch = p.querySelector('.ai-chips');
+    if (top){
+      top.querySelector('.ai-st span').textContent = ERR ? 'Not connected' : (LIVE ? 'Live' : 'Updated') + (LOG[0] ? ' · latest ' + ago(Date.parse(LOG[0].at)) : '');
+      top.querySelector('.ai-st').classList.toggle('off', !!ERR);
+      top.querySelector('.ai-n b').textContent = nn;
+    }
+    if (ch){ var c = counts(), prevN = ch._n || {};
+      ch.innerHTML = CHIPS.map(function(x){ return '<button type="button" data-f="' + x[0] + '" class="f-' + x[0] + (FILTER === x[0] ? ' on' : '') +
+        (FILTER === x[0] && JUST ? ' just' : '') + '">' + x[1] + (c[x[0]] ? ' <em' + (prevN[x[0]] != null && prevN[x[0]] !== c[x[0]] ? ' class="bump"' : '') + '>' + c[x[0]] + '</em>' : '') + '</button>'; }).join('');
+      ch._n = c; glide(ch); }
+    if (feed){ feed.innerHTML = feedHtml(); if (JUST){ feed.classList.remove('refilter'); void feed.offsetWidth; feed.classList.add('refilter'); } }
+    JUST = false;
+  }
+  function load(older){
+    if (!window.DB || !DB.attendActivity) { ERR = ''; draw(); return; }
+    LOADING = true; if (older) draw();
+    var before = older && LOG.length ? LOG[LOG.length - 1].id : null;
+    DB.attendActivity({ before: before, limit: 60 }).then(function(r){
+      LOADING = false; ERR = (r && r.error) || '';
+      var rows = (r && r.rows) || [];
+      LOG = older ? LOG.concat(rows) : rows; MORE = !!(r && r.more);
+      if (SEEN == null && LOG.length){ var today = new Date(); today.setHours(0,0,0,0);
+        var old = LOG.filter(function(a){ return Date.parse(a.at) < today; })[0]; remember(old ? old.id : 0); }
+      draw();
+    }).catch(function(e){ LOADING = false; ERR = e.message; draw(); });
+  }
+  function live(){
+    if (!window.DB || !DB.attendActivitySubscribe) return;
+    DB.attendActivitySubscribe(function(a){
+      if (!a || LOG.some(function(x){ return x.id === a.id; })) return;
+      LOG.unshift(a); LIVE = true; draw();
+      var it = document.querySelector('.panel.att-inbox .ai-feed .ai-it'); if (it) it.classList.add('pop');
+    }).then(function(ok){ if (ok !== false){ LIVE = true; draw(); } }, function(){});
+  }
   function close(){ var b = document.getElementById('bell'); if (b && b.classList.contains('on')) b.click(); }
+  var seenT = 0;
   function tag(){
     var bell = document.getElementById('bell');
-    var sw = document.getElementById('swSound'), p = sw && sw.closest('.panel');
+    var p = document.getElementById('bellp');
     if (bell){ bell.setAttribute('aria-expanded', p ? 'true' : 'false');
-      bell.classList.toggle('has-n', !!bell.querySelector('.badge')); }
+      bell.classList.toggle('has-n', !!bell.querySelector('.badge')); bell.classList.toggle('has-new', newCount() > 0); }
     if (!p || p.classList.contains('att-inbox')) return;
-    var badge = bell && bell.querySelector('.badge'), n = badge ? +badge.textContent || 0 : 0;
+    /* the page's own panel: its "Name it" rows become "Needs you" (the alert switches live on the Settings tab) */
+    var waits = [].slice.call(p.querySelectorAll(':scope > .row'));
     var body = document.createElement('div'); body.className = 'ai-body';
-    while (p.firstChild) body.appendChild(p.firstChild);
+    body.innerHTML = '<div class="ai-chips" role="tablist"></div>';
+    if (waits.length){
+      var need = document.createElement('div'); need.className = 'ai-need';
+      need.innerHTML = '<div class="ai-day">Needs you · ' + waits.length + '</div>';
+      waits.forEach(function(r){ need.appendChild(r); }); body.appendChild(need);
+    }
+    var feed = document.createElement('div'); feed.className = 'ai-feed'; body.appendChild(feed);
+    while (p.firstChild) p.removeChild(p.firstChild);
     var top = document.createElement('div'); top.className = 'ai-top';
     top.innerHTML = '<h2>Inbox</h2><button class="ai-x" type="button" aria-label="Close"></button>' +
-      '<span class="ai-st"><i></i>' + (n ? 'Photos to name' : 'All named') + '</span>' +
-      '<span class="ai-n"><b>' + n + '</b>waiting</span>';
+      '<span class="ai-st"><i></i><span></span></span><span class="ai-n"><b>0</b>new</span>';
     top.querySelector('.ai-x').onclick = close;
     p.appendChild(top); p.appendChild(body);
-    p.classList.add('att-inbox'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Inbox');
+    p.classList.add('att-inbox'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Inbox'); BUB = null;
+    body.addEventListener('click', function(e){
+      var f = e.target.closest('[data-f]'); if (f){ if (FILTER !== f.dataset.f){ FILTER = f.dataset.f; JUST = true; } draw(); return; }
+      if (e.target.closest('.ai-more') && !LOADING) load(true);
+    });
+    draw();
+    /* what is on screen now counts as seen - the "new" marks stay until the inbox is closed */
+    clearTimeout(seenT); seenT = setTimeout(function(){ if (LOG[0] && document.querySelector('.panel.att-inbox')) remember(LOG[0].id); }, 1800);
   }
   new MutationObserver(tag).observe(main, { childList: true, subtree: true });
   new MutationObserver(tag).observe(document.getElementById('hdr'), { childList: true, subtree: true });
@@ -3153,10 +3503,11 @@ html:not(#_):not(#__) .tm-chip{height:38px;padding:0 16px !important;font-weight
   addEventListener('click', function(e){
     if (!e.isTrusted) return;
     var p = document.querySelector('.panel.att-inbox'); if (!p) return;
-    if (p.contains(e.target) || e.target.closest('#bell')) return;
+    if (p.contains(e.target) || e.target.closest('#bell') || !document.contains(e.target)) return;
     close();
   }, true);
-  tag();
+  setInterval(function(){ if (document.querySelector('.panel.att-inbox')) draw(); }, 60000);
+  tag(); load(false); live();
 })();
 </script>
 <script id="att-tabtag">
@@ -3370,6 +3721,68 @@ html:not(#_):not(#__) .tm-chip{height:38px;padding:0 16px !important;font-weight
   addEventListener('resize', place); addEventListener('scroll', place, true);
   /* a field the page redrew while its picker was open is gone: the picker goes with it */
   new MutationObserver(function(){ if (cur && !document.contains(cur)) close(); }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<script id="att-lvbub">
+/* The leave-type bar's chosen colour glides to the type picked, and turns into that type's colour on the
+   way. The bar is redrawn on every change to the form, so the capsule remembers where it was; the newly
+   picked type is marked "just" for one moment, which is what the small arrival effects key on - so typing
+   a note, which also redraws the form, does not replay them. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  var last = null, lastKind = '', reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function place(){
+    var bar = main.querySelector('.lv-chips'); if (!bar) { last = null; return; }
+    var on = bar.querySelector('.lv-chip.on'); if (!on) return;
+    var b = bar.querySelector(':scope > .lv-bub');
+    var to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, c: getComputedStyle(on).getPropertyValue('--lc').trim() };
+    var kind = on.dataset.lvtype || '';
+    if (!b){
+      b = document.createElement('span'); b.className = 'lv-bub'; bar.prepend(b);
+      var from = last || to;
+      Object.assign(b.style, { transition: 'none', width: from.w + 'px', height: from.h + 'px', transform: 'translate(' + from.x + 'px,' + from.y + 'px)', background: from.c });
+      void b.offsetWidth;
+    }
+    if (kind !== lastKind && lastKind){ on.classList.add('just'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+      setTimeout(function(){ on.classList.remove('just'); }, 700); }
+    b.style.transition = reduce ? 'none' : '';
+    Object.assign(b.style, { width: to.w + 'px', height: to.h + 'px', transform: 'translate(' + to.x + 'px,' + to.y + 'px)', background: to.c });
+    document.documentElement.classList.add('lv-glide');
+    last = to; lastKind = kind;
+  }
+  var q = 0; new MutationObserver(function(){ cancelAnimationFrame(q); q = requestAnimationFrame(place); }).observe(main, { childList: true, subtree: true });
+  addEventListener('resize', place); place();
+})();
+</script>
+<script id="att-tmbub">
+/* Team's role chips: the chosen colour glides to the role picked and turns into that role's colour on the way.
+   The list is redrawn on every pick, so the capsule remembers where it was; the newly picked chip is marked
+   "just" for a moment, which is what the small arrival effects key on. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  var last = null, lastRole = null, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function place(){
+    var bar = main.querySelector('.tm-chips'); if (!bar) { last = null; lastRole = null; return; }
+    var on = bar.querySelector('.tm-chip.on') || bar.querySelector('.tm-chip'); if (!on) return;
+    var b = bar.querySelector(':scope > .tm-bub');
+    var c = getComputedStyle(on).getPropertyValue('--rc').trim();
+    var to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, c: c };
+    var role = on.dataset.role || '';
+    if (!b){
+      b = document.createElement('span'); b.className = 'tm-bub'; bar.prepend(b);
+      var from = last || to;
+      Object.assign(b.style, { transition: 'none', width: from.w + 'px', height: from.h + 'px', transform: 'translate(' + from.x + 'px,' + from.y + 'px)', background: from.c });
+      void b.offsetWidth;
+    }
+    if (lastRole !== null && role !== lastRole){ on.classList.add('just'); setTimeout(function(){ on.classList.remove('just'); }, 750); }
+    b.style.transition = reduce ? 'none' : '';
+    Object.assign(b.style, { width: to.w + 'px', height: to.h + 'px', transform: 'translate(' + to.x + 'px,' + to.y + 'px)', background: to.c });
+    b.style.setProperty('--bc', 'color-mix(in srgb,' + to.c + ' 55%,transparent)');
+    document.documentElement.classList.add('tm-glide');
+    last = to; lastRole = role;
+  }
+  var q = 0; new MutationObserver(function(){ cancelAnimationFrame(q); q = requestAnimationFrame(place); }).observe(main, { childList: true, subtree: true });
+  addEventListener('resize', place); place();
 })();
 </script>
 </body>

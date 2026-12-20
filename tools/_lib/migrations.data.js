@@ -243,6 +243,11 @@
         "file": "081_attend_people_directory.sql",
         "table": "attend_people",
         "col": "photo"
+      },
+      {
+        "file": "082_attend_activity.sql",
+        "table": "attend_activity",
+        "col": null
       }
     ],
     "unverifiable": [

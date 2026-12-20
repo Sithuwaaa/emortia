@@ -498,8 +498,11 @@ console.log('\n--- no ungoverned chrome anywhere ---');
        ground Team Directory declares (three gradients, not a colour); --at-band is the deep band
        the tabs, the inbox and the export sit on, and --at-hd the flat shade of it the month sheet's
        head row and its two still ends share, so the ends never read as separate boxes. Accent,
-       cards, lines and text all come from category.css. */
-    attendance: ['pw-g', 'at-band', 'at-hd']
+       cards, lines and text all come from category.css.
+       --ic (20 Dec 2026) is the Inbox's icon colour, one per kind of line - a photo arriving, a name
+       ticked, a correction, a removal, leave, a holiday - set on each line's round icon, the same
+       way Team Directory's inbox colours its .tf-ic. */
+    attendance: ['pw-g', 'at-band', 'at-hd', 'ic']
   };
   for (const [tool, list] of Object.entries(DECLARED))
     for (const p of list)

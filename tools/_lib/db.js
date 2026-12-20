@@ -2936,6 +2936,32 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attend_records' }, p => fn(p))
       .subscribe();
   }
+  /* The Inbox's history (migration 082): one line per change, written by triggers on the attendance
+     tables, never updated or deleted. Newest first, a page at a time; "before" is the id of the oldest
+     line already shown. */
+  function actRow(r){ return { id: Number(r.id), at: r.at, action: r.action, kind: r.kind, name: r.name || '',
+    detail: r.detail || '', day: r.day || '', ref: r.ref || '', by: r.actor_name || '' }; }
+  async function attendActivity(o){
+    const c = await client(); if (!c) return { rows: [], more: false, error: 'offline' };
+    const lim = Math.min(Math.max(+((o && o.limit) || 60), 1), 200), before = o && o.before;
+    let q = c.from('attend_activity').select('id,at,actor_name,action,kind,name,detail,day,ref')
+      .order('id', { ascending: false }).limit(lim + 1);
+    if (before) q = q.lt('id', before);
+    const { data, error } = await q;
+    if (error) return { rows: [], more: false, error: /does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'The inbox history is not switched on yet \u2013 run migration 082.' : tidyAttend(error.message) };
+    const rows = (data || []).map(actRow);
+    return { rows: rows.slice(0, lim), more: rows.length > lim, error: null };
+  }
+  /* New lines as they are written. Every insert is handed on as it comes - one line each, nothing to
+     coalesce - which is why this is a plain channel like attendSubscribe and not liveChannel. */
+  async function attendActivitySubscribe(fn){
+    const c = await client(); if (!c) return false;
+    c.channel('attend_activity_live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'attend_activity' }, p => { if (p && p.new) fn(actRow(p.new)); })
+      .subscribe();
+    return true;
+  }
   function tidyAttend(m){
     return /does not exist|schema cache|could not find the table/i.test(m)
         ? 'Attendance is not switched on yet – run migration 018.'
@@ -3160,7 +3186,7 @@
                 attendSites, attendSiteSave, attendSiteRemove,
                 attendHolidays, attendHolidaySave, attendHolidayRemove,
                 attendEditPerson,
-                attendFile, attendName, attendSubscribe,
+                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe,
                 attendSubmit, attendDeviceToday, attendDevices, attendMakeDevice, attendDropDevice,
                 attendRotateDevice,
                 attendLeave, attendSetLeave, attendRange, attendLeaveRange,
