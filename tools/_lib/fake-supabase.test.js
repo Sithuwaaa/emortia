@@ -306,6 +306,74 @@ console.log('\n  the record');
   is('a delete that did not ask for a count gets none', r.count, null);
 }
 
+/* ----------------------------------------------------------------- or()
+   ADDED WITH THE datasetWipe FIX. The wipe had to delete every row
+   INCLUDING those with a null keycol, and .not(keycol,'is',null) does not:
+   it leaves them behind while the count that fed the confirm box counted
+   them. The replacement is an or-group that is true of every row. A fake
+   that did not model or() would have made that change untestable; a fake
+   that modelled it loosely would be worse, because 'matches everything' is
+   precisely the bug being fixed and the double would agree with any
+   implementation at all. So the group is parsed, and checked here first. */
+console.log('\n  or() groups');
+{
+  const rows = () => [{ id: 1, k: 'a' }, { id: 2, k: null }, { id: 3, k: 'c' }, { id: 4, k: null }];
+
+  {
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').select('id').or('k.is.null,k.not.is.null');
+    is('is.null OR not.is.null is every row', r.data.map(x => x.id), [1, 2, 3, 4]);
+  }
+  {
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').select('id').or('k.is.null');
+    is('a one-branch group still filters', r.data.map(x => x.id), [2, 4]);
+  }
+  {
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').select('id').or('k.eq.a,k.eq.c');
+    is('either value', r.data.map(x => x.id), [1, 3]);
+  }
+  {
+    /* THE ONE THAT MATTERS. The whole point is that the nulls go too. */
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').delete({ count: 'exact' }).or('k.is.null,k.not.is.null');
+    is('a delete over the group removes the null-key rows as well', r.count, 4);
+    const after = await db.from('t').select('id');
+    is('and nothing is left behind', after.data, []);
+  }
+  {
+    /* the shape it replaces, for contrast, on the same rows */
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').delete({ count: 'exact' }).not('k', 'is', null);
+    is('while not(is,null) removes only the two that have a value', r.count, 2);
+    const after = await db.from('t').select('id');
+    is('and leaves the null-key rows sitting there', after.data.map(x => x.id), [2, 4]);
+  }
+  {
+    const db = Fake.client({ t: rows() });
+    const r = await db.from('t').select('id', { count: 'exact', head: true }).or('k.is.null,k.not.is.null');
+    is('a counted head read over the group counts them all', r.count, 4);
+    is('and brings no rows back at all', r.data, null);
+  }
+  {
+    const db = Fake.client({ t: rows() });
+    let threw = '';
+    try { await db.from('t').select('id').or('k.wat.1'); }
+    catch (e) { threw = e.message; }
+    is('an operator it does not know still throws inside a group',
+       /does not know the operator "wat"/.test(threw), true);
+  }
+  {
+    const db = Fake.client({ t: rows() });
+    let threw = '';
+    try { await db.from('t').select('id').or('nonsense'); }
+    catch (e) { threw = e.message; }
+    is('and a branch it cannot read at all throws rather than matching',
+       /cannot read the or\(\) branch/.test(threw), true);
+  }
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
 

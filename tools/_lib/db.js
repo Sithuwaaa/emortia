@@ -448,10 +448,28 @@
      every open tab is told through the same live channel a publish uses. Owner only - the policies on the
      table and on datasets are "for all using (is_owner())", so anybody else deletes nothing and the count
      that comes back says so. */
+  /* ONE PREDICATE, SHARED BY THE COUNT AND THE DELETE.
+
+     The delete used to read .not(keycol,'is',null) while the count read the
+     whole table. A row with a null keycol therefore survived the delete and
+     was never in the number the confirm box showed - and row_count was then
+     written as a flat 0, so the heading said the list was empty over rows
+     that were still there. The tool reporting success for work it did not
+     do is the shape being removed everywhere else in this repo.
+
+     "is null OR is not null" is true of every row, nulls included. It is
+     spelled out rather than left as an unfiltered delete because PostgREST
+     treats a delete with no filter as a mistake worth refusing, and because
+     the count has to be able to ask for exactly the same set. Proved on a
+     throwaway table with two null-keycol rows among five: the old predicate
+     took 3, this one takes 5. */
+  const everyRow = k => k + '.is.null,' + k + '.not.is.null';
+
   async function datasetCount(key){
     const c = await client(); if (!c) return { n: null, error: 'offline' };
     const table = TABLE[key]; if (!table) return { n: null, error: 'No table mapped for "' + key + '"' };
-    const { count, error } = await c.from(table).select(KEYCOL[key], { count: 'exact', head: true });
+    const { count, error } = await c.from(table)
+      .select(KEYCOL[key], { count: 'exact', head: true }).or(everyRow(KEYCOL[key]));
     if (error) return { n: null, error: /jwt|not authenticated|row-level security|permission/i.test(error.message)
       ? 'Your sign-in has run out. Reload the page and sign in again.' : error.message };
     return { n: count || 0, error: null };
@@ -460,13 +478,30 @@
     const c = await client(); if (!c) throw noClient();
     const s = await session(); if (!s) throw new Error('Sign in first.');
     const table = TABLE[key]; if (!table) throw new Error('No table mapped for "' + key + '"');
-    const { error, count } = await c.from(table).delete({ count: 'exact' }).not(KEYCOL[key], 'is', null);
+    const { error, count } = await c.from(table)
+      .delete({ count: 'exact' }).or(everyRow(KEYCOL[key]));
     if (error) throw new Error(/row-level security|permission/i.test(error.message) ? 'Only Sithara can empty this list.' : error.message);
+    const removed = count || 0;
+
+    /* THE HEADING IS NOT ALLOWED TO GUESS. row_count is no longer the
+       constant 0 it used to be: it is what the delete left behind, read
+       back through the same predicate the delete used. If anything
+       survived - a policy that stopped short, a row written between the
+       two calls - this throws with the real number instead of writing a 0
+       over it. The read is a post-condition on the delete, not a second
+       opinion about how many rows there were: it is the only way the two
+       can be stopped from silently disagreeing. */
+    const { count: left, error: lErr } = await c.from(table)
+      .select(KEYCOL[key], { count: 'exact', head: true }).or(everyRow(KEYCOL[key]));
+    if (lErr) throw new Error('Removed ' + removed + ' row(s), but could not confirm the list is empty: ' + lErr.message);
+    if (left) throw new Error('Removed ' + removed + ' row(s), but ' + left +
+      ' are still there. The list has not been marked empty.');
+
     const { error: mErr } = await c.from('datasets').update(
-      { row_count: 0, updated_at: new Date().toISOString(), updated_by: s.user.id }).eq('key', key);
+      { row_count: left, updated_at: new Date().toISOString(), updated_by: s.user.id }).eq('key', key);
     if (mErr) throw new Error(mErr.message);
     await cacheSet(key, { cols: [], rows: [], savedAt: '', source: 'server' });
-    return count || 0;
+    return removed;
   }
 
   /* Another device published; refresh without a reload. */

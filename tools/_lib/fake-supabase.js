@@ -49,8 +49,35 @@
          becoming a filter that silently matches everything - which is the
          exact failure .not('code','is',null) would have caused: a DELETE
          that looked filtered and was not. */
+      /* .or('a.is.null,a.not.is.null') is a GROUP: true when any branch is.
+         Each branch still goes through one(), so an operator the fake does
+         not know throws from inside an or() exactly as it would outside it.
+         Without that, the group would be the same trap as .not('is',null)
+         one level down - a filter that reads as restrictive and matches
+         everything. */
+      if (f.group) return f.group.some(g => {
+        const hit = one(row, g);
+        return g.neg ? !hit : hit;
+      });
       const hit = one(row, f);
       return f.neg ? !hit : hit;
+    });
+  }
+
+/* PostgREST spells an or-group as a string: "col.op.val,col.not.op.val".
+   Parsed here rather than pattern-matched, so a branch the fake cannot
+   read is an error and not a silent pass. null/true/false are the three
+   bare words PostgREST understands; everything else is a string, which is
+   all this fake is ever given. */
+  function parseOr(expr) {
+    return String(expr).split(',').map(part => {
+      const bits = part.trim().split('.');
+      const neg = bits[1] === 'not';
+      if (neg) bits.splice(1, 1);
+      if (bits.length < 3) throw new Error('the fake cannot read the or() branch "' + part + '"');
+      const col = bits[0], op = bits[1], raw = bits.slice(2).join('.');
+      const val = raw === 'null' ? null : raw === 'true' ? true : raw === 'false' ? false : raw;
+      return { col, op, val, neg };
     });
   }
 
@@ -128,6 +155,8 @@
       api.match = (obj) => { Object.keys(obj).forEach(c =>
         st.filters.push({ col: c, op: 'eq', val: obj[c] })); return self(); };
       api.not = (col, op, val) => { st.filters.push({ col, op, val, neg: true });
+        return self(); };
+      api.or = (expr) => { st.filters.push({ or: expr, group: parseOr(expr) });
         return self(); };
       api.order = (col, o2) => { st.order = { col, asc: !(o2 && o2.ascending === false) }; return self(); };
       api.limit = (n) => { st.limit = n; return self(); };
