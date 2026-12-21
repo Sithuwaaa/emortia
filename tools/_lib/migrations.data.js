@@ -248,6 +248,11 @@
         "file": "082_attend_activity.sql",
         "table": "attend_activity",
         "col": null
+      },
+      {
+        "file": "083_attend_work_notes.sql",
+        "table": "attend_work",
+        "col": null
       }
     ],
     "unverifiable": [

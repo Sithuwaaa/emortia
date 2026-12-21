@@ -3037,6 +3037,30 @@
       .subscribe();
     return true;
   }
+  /* Work notes (migration 083): what each person did, one note per person per day. Read for a span of
+     days - the day being shown, or an export's range - and written one at a time; an empty note takes
+     it off. Every change is also kept in the Inbox's history by a trigger. */
+  async function attendWork(from, to){
+    const c = await client(); if (!c) return { notes: [], error: 'offline' };
+    const { data, error } = await c.from('attend_work').select('day,person,note,updated_at')
+      .gte('day', from).lte('day', to || from).order('day', { ascending: true });
+    if (error) return { notes: [], error: /does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'Work notes are not switched on yet \u2013 run migration 083.' : tidyAttend(error.message) };
+    return { notes: (data || []).map(r => ({ day: r.day, person: r.person, note: r.note || '', at: r.updated_at })), error: null };
+  }
+  async function attendSetWork(day, person, note){
+    const c = await client(); if (!c) throw new Error('Not connected just now.');
+    const t = String(note == null ? '' : note).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) throw new Error('That is not a day.');
+    if (!person) throw new Error('Whose note is it?');
+    if (t.length > 1000) throw new Error('A work note is at most 1000 characters.');
+    const q = t
+      ? c.from('attend_work').upsert({ day, person, note: t, updated_at: new Date().toISOString() }, { onConflict: 'day,person' })
+      : c.from('attend_work').delete().eq('day', day).eq('person', person);
+    const { error } = await q;
+    if (error) throw new Error(/does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'Work notes are not switched on yet \u2013 run migration 083.' : tidyAttend(error.message));
+  }
   function tidyAttend(m){
     return /does not exist|schema cache|could not find the table/i.test(m)
         ? 'Attendance is not switched on yet – run migration 018.'
@@ -3261,7 +3285,7 @@
                 attendSites, attendSiteSave, attendSiteRemove,
                 attendHolidays, attendHolidaySave, attendHolidayRemove,
                 attendEditPerson,
-                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe,
+                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork,
                 attendSubmit, attendDeviceToday, attendDevices, attendMakeDevice, attendDropDevice,
                 attendRotateDevice,
                 attendLeave, attendSetLeave, attendRange, attendLeaveRange,

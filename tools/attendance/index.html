@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=18"></script>
+<script src="../_lib/db.js?v=19"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -630,6 +630,9 @@ let TAB = 'dash';                               // dash | day | leave | team | l
 /* the month view: which month, which shape, and the month itself once it
    has been fetched - kept so flipping grid/tiles does not re-query */
 let DYM = A.dstr(new Date()).slice(0, 7), DDAYS = null, DSHAPE = 'grid', DBUSY = false, DERR = '';
+/* Work notes (migration 083): what each person did, by day. WORK holds the day being read, by person;
+   WEDIT is the note being written, kept here so a repaint mid-sentence does not lose it. */
+let WORK = {}, WORKDAY = '', WEDIT = null, RMENU = '';
 let Q = '';                                     // the name search, shared by the log and the team
 let ROLEF = '';                                 // which role chip is on
 let SITES = [];                                 // the places, for naming a photograph's coordinates
@@ -1151,6 +1154,35 @@ function mapHref(geo){
    What it never does is hide which is which. A typed stamp carries M: in its
    ref and the row says so; correcting a photographed time leaves the ref
    alone, so it goes on being a photographed stamp with a corrected clock. */
+/* The row's own menu: write what the person did that day, and take a stamp off - its picture alone, or the
+   time and picture together. The taking-off goes through the same two questions as everywhere else. */
+function rowMenu(r){
+  if (!window.CAN_EDIT) return '<span></span>';
+  const recOf = id => RECS.find(x => x.id === id) || null;
+  const it = (attr, id, label, cls) => '<button type="button" class="rm-it' + (cls ? ' ' + cls : '') + '" ' + attr + '="' + esc(id) + '">' + label + '</button>';
+  const part = (kind, id) => { if (!id) return ''; const rec = recOf(id), t = rec ? A.fmt(rec.ts) : '';
+    return '<div class="rm-h">' + (kind === 'in' ? 'Clock in' : 'Clock out') + (t ? ' \u00b7 ' + esc(t) : '') + '</div>' +
+      (rec && rec.hasPhoto ? it('data-delpic', id, 'Delete the photo only', 'del') : '') +
+      it('data-delrec', id, 'Delete the time and photo', 'del'); };
+  const open = RMENU === r.id, note = WORK[r.id];
+  return '<span class="lg-rm"><button type="button" class="lg-rmb' + (open ? ' on' : '') + '" data-rmenu="' + esc(r.id) + '" aria-haspopup="menu" aria-expanded="' + open + '" title="More for ' + esc(r.name) + '">' +
+    '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>' +
+    (open ? '<div class="lg-menu" role="menu">' +
+      it('data-wnote', r.id, note ? 'Edit the work note' : 'Add a work note', 'note') +
+      (note ? it('data-wdel', r.id, 'Remove the work note', 'del') : '') +
+      part('in', r.present ? r.inId : '') + part('out', r.closed ? r.outId : '') +
+      (!r.present ? '<div class="rm-h">Nothing filed to delete</div>' : '') + '</div>' : '') + '</span>';
+}
+/* What the person did that day, under the row; or the box to write it in. */
+function workLine(r){
+  const n = WORK[r.id];
+  if (WEDIT && WEDIT.person === r.id && WEDIT.day === DAY)
+    return '<div class="lg-work ed"><span class="wk-ic"></span><textarea id="wkText" rows="2" maxlength="1000" placeholder="What did ' + esc(String(r.name).split(' ')[0]) + ' do today? Sites, jobs, anything worth keeping">' + esc(WEDIT.text) + '</textarea>' +
+      '<span class="wk-acts"><button type="button" class="wk-save" data-wsave="' + esc(r.id) + '">Save</button><button type="button" class="wk-can" data-wcan="1">Cancel</button></span></div>';
+  if (!n) return '';
+  return '<div class="lg-work"><span class="wk-ic"></span><span class="wk-t">' + esc(n.note) + '</span>' +
+    (window.CAN_EDIT ? '<button type="button" class="wk-ed" data-wnote="' + esc(r.id) + '">Edit</button>' : '') + '</div>';
+}
 function timeCtl(r, kind){
   if (!window.CAN_EDIT) return '';
   const has = kind === 'in' ? r.present : r.closed;
@@ -1336,7 +1368,7 @@ function viewDayNew(sheet, day, st, late){
 
   h += '<div class="panel lg-panel"><div class="wrap-x"><div class="lg-grid">' +
     '<div class="lg-hrow"><span>Person</span><span>Clock in &#183; location</span>' +
-    '<span>Clock out &#183; location</span><span>Hours</span><span>Status</span><span>Record</span></div>';
+    '<span>Clock out &#183; location</span><span>Hours</span><span>Status</span><span>Record</span><span></span></div>';
 
   if (!rows.length){
     h += '<div class="empty">' + (q ? 'Nobody by that name.' : 'Nobody on the roster yet.') + '</div>';
@@ -1361,6 +1393,7 @@ function viewDayNew(sheet, day, st, late){
       '<span class="lg-h">' + (r.hours === '—' ? '&#8212;' : esc(r.hours) + 'h') + '</span>' +
       '<span class="lg-st ' + sk + '">' + status + '</span>' +
       '<span class="lg-ref">' + (esc(refOf(r.inId)) || '&#8212;') + '</span>' +
+      rowMenu(r) + workLine(r) +
       '</div>';
   });
   return h + '</div></div></div>';
@@ -1481,7 +1514,9 @@ function viewTeamNew(){
   PEOPLE.forEach(p => { const r = p.role || 'Team'; roles[r] = (roles[r] || 0) + 1; });
   const chips = [['', 'All', PEOPLE.length]].concat(Object.keys(roles).map(r => [r, r, roles[r]]));
   const list = PEOPLE.filter(p => (!ROLEF || (p.role || 'Team') === ROLEF) &&
-                                  (!q || String(p.name).toLowerCase().indexOf(q) > -1));
+                                  (!q || String(p.name).toLowerCase().indexOf(q) > -1))
+    /* A to Z by name, the way the office looks somebody up */
+    .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }));
   /* this year's leave, read once: the cards show what is used of what each person is owed. No pay
      is not taken from the allowance, and a half day is half of one. */
   const yr = new Date().getFullYear();
@@ -1723,6 +1758,31 @@ function tile(k, v, colour){
 }
 
 function wireOffice(sheet, late){
+  /* the row menu and the work notes */
+  document.querySelectorAll('[data-rmenu]').forEach(b => b.onclick = e => { e.stopPropagation(); RMENU = RMENU === b.dataset.rmenu ? '' : b.dataset.rmenu; paint(); });
+  document.querySelectorAll('[data-wnote]').forEach(b => b.onclick = () => {
+    const n = WORK[b.dataset.wnote]; RMENU = ''; WEDIT = { person: b.dataset.wnote, day: DAY, text: n ? n.note : '' }; paint();
+    const t = $('wkText'); if (t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
+  const wt = $('wkText');
+  if (wt){ wt.oninput = () => { if (WEDIT) WEDIT.text = wt.value; };
+    wt.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); const s = document.querySelector('[data-wsave]'); if (s) s.click(); }
+                          if (e.key === 'Escape'){ WEDIT = null; paint(); } }; }
+  document.querySelectorAll('[data-wcan]').forEach(b => b.onclick = () => { WEDIT = null; paint(); });
+  document.querySelectorAll('[data-wsave]').forEach(b => b.onclick = async () => {
+    if (!WEDIT) return; const text = WEDIT.text.trim(), p = personOf(WEDIT.person) || {};
+    b.disabled = true;
+    try { await window.DB.attendSetWork(WEDIT.day, WEDIT.person, text);
+      if (text) WORK[WEDIT.person] = { day: WEDIT.day, person: WEDIT.person, note: text }; else delete WORK[WEDIT.person];
+      WEDIT = null; paint(); toast(text ? 'Work note saved for ' + (p.name || '') : 'Work note removed'); }
+    catch (e){ b.disabled = false; toast(e.message, 5000); }
+  });
+  document.querySelectorAll('[data-wdel]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.wdel, p = personOf(id) || {}; RMENU = '';
+    const ok = await ask([{ title: 'Remove ' + (p.name || 'this') + '\u2019s work note for this day?', body: 'The note is taken off the day. The Inbox keeps a line saying it was there.', no: 'Cancel', yes: 'Remove it' }]);
+    if (!ok){ paint(); return; }
+    try { await window.DB.attendSetWork(DAY, id, ''); delete WORK[id]; paint(); toast('Work note removed'); }
+    catch (e){ toast(e.message, 5000); }
+  });
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     TAB = b.dataset.tab; BELL = false; paint();
     /* the month is only fetched when somebody asks to see it */
@@ -2349,6 +2409,10 @@ async function exportXlsx(asImage){
     if (!who){ toast('Nobody on the roster yet'); return; }
     const x = A.rangePersonRows(who, r.records, leave, span.from, span.to,
       late, today, hols, 'Daily attendance \u2013 ' + who.name + ' \u2013 ' + span.words);
+    /* what they did each day goes in the Note column, after anything already there (a holiday, a leave note) */
+    if (window.DB.attendWork){ try { const w = await window.DB.attendWork(span.from, span.to); const by = {};
+      (w.notes || []).forEach(n => { if (n.person === who.id) by[n.day] = n.note; });
+      x.rows.forEach(row => { const wn = by[row[0]]; if (wn) row[8] = row[8] ? row[8] + ' \u00b7 ' + wn : wn; }); } catch (e){} }
     if (asImage){ showPicture(tablePicture(x), tidy('Attendance – ' + who.name + ' – ' + span.words) + '.png', x.title); return; }
     writeXlsx(x, [{wch:12},{wch:6},{wch:11},{wch:22},{wch:11},{wch:22},{wch:8},{wch:15},{wch:26}],
       'Attendance', tidy('Attendance – ' + who.name + ' – ' + span.words) + '.xlsx');
@@ -2570,6 +2634,8 @@ async function openCard(id){
 
 /* ------------------------------------------------------------------ wiring */
 function paint(){ renderHead(); renderOffice(); }
+document.addEventListener('click', e => { if (RMENU && e.isTrusted && !e.target.closest('.lg-rm')){ RMENU = ''; paint(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && RMENU){ RMENU = ''; paint(); } });
 
 async function refresh(){
   const today = A.dstr(new Date());
@@ -2589,6 +2655,9 @@ async function refresh(){
   LEAVE = l.leave || [];
   AHEAD = a.leave || [];
   SITES = si.sites || [];
+  WORK = {}; WORKDAY = DAY;
+  if (window.DB.attendWork){ try { const w = await window.DB.attendWork(DAY, DAY);
+    (w.notes || []).forEach(n => { WORK[n.person] = n; }); } catch (e){} }
 
   /* The true first and last day of every booking on screen. Without it the
      list can only draw the part of a booking that falls inside the month. */
@@ -3488,9 +3557,10 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
     user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
     link:'<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
     star:'<svg viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/></svg>',
-    pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>' };
-  var CAT = { photo:'photos', leave:'leave', person:'roster', link:'setup', holiday:'setup', site:'setup' };
-  var CHIPS = [['all','All'],['photos','Photos'],['leave','Leave'],['roster','Roster'],['setup','Link & days']];
+    pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    note:'<svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5h4M9 12h6M9 15.5h6"/></svg>' };
+  var CAT = { photo:'photos', leave:'leave', person:'roster', work:'roster', link:'setup', holiday:'setup', site:'setup' };
+  var CHIPS = [['all','All'],['photos','Photos'],['leave','Leave'],['roster','People'],['setup','Link & days']];
   function look(a, n){
     var k = a.kind, x = a.action, many = n > 1;
     if (k === 'photo'){
@@ -3502,6 +3572,8 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
     }
     if (k === 'leave') return { ic:'cal', c: x === 'remove' ? 'del' : 'leave',
       t: (x === 'add' ? 'Leave booked' : x === 'edit' ? 'Leave changed' : 'Leave taken off') + (many ? ' · ' + n + ' days' : '') };
+    if (k === 'work') return { ic:'note', c: x === 'remove' ? 'del' : 'work',
+      t: (x === 'add' ? 'Work note added' : x === 'edit' ? 'Work note changed' : 'Work note removed') + (many ? ' \u00b7 ' + n : '') };
     if (k === 'person') return { ic:'user', c: x === 'add' ? 'add' : x === 'remove' ? 'del' : 'edit',
       t: x === 'add' ? 'Added to the roster' : x === 'remove' ? 'Taken off the roster' : 'Details changed' };
     if (k === 'link') return { ic:'link', c: x === 'rotate' || x === 'stop' || x === 'remove' ? 'del' : 'add',
@@ -3539,6 +3611,7 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
       else bits.push(a.name, a.action === 'retime' ? a.detail : (a.detail || ''));
       if (a.day && g.n === 1 && a.action !== 'arrive') bits.push(dd(a.day));
     } else if (a.kind === 'holiday') bits.push(a.name, dd(a.day));
+    else if (a.kind === 'work') bits.push(a.name, dd(a.day), a.detail);
     else bits.push(a.name, a.detail);
     if (a.by) bits.push((a.kind === 'photo' && a.action === 'arrive' ? 'from ' : 'by ') + a.by);
     return bits.filter(Boolean).join(' · ');
@@ -3675,13 +3748,28 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
     box.appendChild(btn); box.appendChild(list);
     function label(){ var o = sel.options[sel.selectedIndex]; var p = parts(o ? o.text : '');
       btn.innerHTML = '<span>' + esc(p[0]) + (p[1] ? ' <i>\u00b7 ' + esc(p[1]) + '</i>' : '') + '</span>'; }
+    /* a long list (the team) gets a search box at its top: type part of a name or a role */
+    var Q = '', SEARCH = sel.options.length > 8;
     function draw(){
-      list.innerHTML = Array.prototype.map.call(sel.options, function(o, i){ var p = parts(o.text);
+      var q = Q.trim().toLowerCase(), n = 0;
+      var opts = Array.prototype.map.call(sel.options, function(o, i){ var p = parts(o.text);
+        if (q && o.text.toLowerCase().indexOf(q) < 0) return ''; n++;
         return '<button type="button" class="xsel-opt" role="option" data-i="' + i + '" aria-selected="' + (i === sel.selectedIndex) + '">' +
           esc(p[0]) + (p[1] ? '<i>' + esc(p[1]) + '</i>' : '') + '</button>'; }).join('');
+      var body = opts + (n ? '' : '<div class="xsel-none">Nobody by that name</div>');
+      if (!SEARCH){ list.innerHTML = body; return; }
+      if (!list.querySelector('.xsel-q')){
+        list.innerHTML = '<div class="xsel-qw"><input class="xsel-q" type="text" placeholder="Search a name" autocomplete="off" spellcheck="false"></div><div class="xsel-opts"></div>';
+        var inp = list.querySelector('.xsel-q');
+        inp.oninput = function(){ Q = inp.value; draw(); };
+        inp.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); var f = list.querySelector('.xsel-opt'); if (f) pick(+f.dataset.i); }
+          if (e.key === 'Escape'){ close(); btn.focus(); } };
+      }
+      list.querySelector('.xsel-opts').innerHTML = body;
     }
-    function open(){ draw(); list.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
-      var on = list.querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+    function open(){ Q = ''; if (SEARCH) list.innerHTML = ''; draw(); list.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      var on = list.querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' });
+      var qi = list.querySelector('.xsel-q'); if (qi) setTimeout(function(){ qi.focus(); }, 0); }
     function close(){ list.hidden = true; box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
     function pick(i){ close(); if (i === sel.selectedIndex) return; sel.selectedIndex = i; label();
       sel.dispatchEvent(new Event('change', { bubbles: true })); btn.focus(); }
@@ -3919,6 +4007,84 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
   }
   var q = 0; new MutationObserver(function(){ cancelAnimationFrame(q); q = requestAnimationFrame(place); }).observe(main, { childList: true, subtree: true });
   addEventListener('resize', place); place();
+})();
+</script>
+<style id="att-r3">
+/* Clock in/out, 21 Dec: a menu at the end of each row (the work note, and deleting a stamp or its photo), and the
+   person's work note for the day under the row */
+html:not(#_):not(#__) .lg-hrow,html:not(#_):not(#__) .lg-row{grid-template-columns:230px minmax(230px,1fr) minmax(230px,1fr) 70px 100px 150px 44px !important}
+html:not(#_):not(#__) .lg-row{position:relative}
+html:not(#_):not(#__) .lg-rm{position:relative;justify-self:end}
+html:not(#_):not(#__) .lg-rmb{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;color:var(--muted);
+  background:transparent;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s}
+html:not(#_):not(#__) .lg-rmb svg{fill:currentColor}
+html:not(#_):not(#__) .lg-rmb:hover,html:not(#_):not(#__) .lg-rmb.on{background:var(--card-2);color:var(--text);border-color:var(--line3)}
+html:not(#_):not(#__) .lg-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:250px;padding:8px;border-radius:18px;background:var(--card);
+  border:1px solid var(--line3);box-shadow:0 24px 50px -18px rgba(0,0,0,.7);animation:rmIn .22s cubic-bezier(.22,.8,.24,1) both}
+html[data-theme="light"]:not(#_):not(#__) .lg-menu{box-shadow:0 24px 50px -18px rgba(60,20,100,.4),0 0 0 1px rgba(60,20,100,.06);border-color:transparent}
+@keyframes rmIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+html:not(#_):not(#__) .rm-h{padding:10px 10px 4px;font:700 10.5px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+html:not(#_):not(#__) .rm-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:var(--text);
+  font:600 14px 'Hanken Grotesk',sans-serif;cursor:pointer}
+html:not(#_):not(#__) .rm-it::before{content:'';width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--rmi) center/contain no-repeat;mask:var(--rmi) center/contain no-repeat}
+html:not(#_):not(#__) .rm-it:hover{background:var(--card-2)}
+html:not(#_):not(#__) .rm-it.note{color:var(--accent);--rmi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .rm-it.del{color:#ff7d92;--rmi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3C/svg%3E")}
+html[data-theme="light"]:not(#_):not(#__) .rm-it.del{color:#c2405c}
+html:not(#_):not(#__) .rm-it.del:hover{background:color-mix(in srgb,#ff7d92 12%,transparent)}
+/* the work note */
+html:not(#_):not(#__) .lg-work{grid-column:1/-1;display:flex;align-items:flex-start;gap:12px;margin:-2px 0 4px 62px;padding:10px 14px;border-radius:14px;
+  background:color-mix(in srgb,var(--accent) 8%,var(--card-2));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);font:500 13.5px/1.5 'Hanken Grotesk',sans-serif;color:var(--text)}
+html:not(#_):not(#__) .wk-ic{width:18px;height:18px;flex:none;margin-top:1px;background:var(--accent);-webkit-mask:var(--wki) center/contain no-repeat;mask:var(--wki) center/contain no-repeat;
+  --wki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h9l3.5 3.5v13.5H6z'/%3E%3Cpath d='M14.5 3.5V7.5h4M9 12h6M9 15.5h6'/%3E%3C/svg%3E")}
+html:not(#_):not(#__) .wk-t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+html:not(#_):not(#__) .wk-ed{flex:none;border:0;background:transparent;color:var(--accent);font:700 12.5px 'Hanken Grotesk',sans-serif;cursor:pointer;padding:2px 6px;border-radius:8px}
+html:not(#_):not(#__) .wk-ed:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+html:not(#_):not(#__) .lg-work.ed{align-items:stretch;border-color:var(--accent)}
+html:not(#_):not(#__) .lg-work.ed textarea{flex:1;min-height:46px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:500 14px/1.5 'Hanken Grotesk',sans-serif;padding:0}
+html:not(#_):not(#__) .wk-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+html:not(#_):not(#__) .wk-save,html:not(#_):not(#__) .wk-can{height:34px;padding:0 16px;border-radius:999px;font:700 13px 'Hanken Grotesk',sans-serif;cursor:pointer}
+html:not(#_):not(#__) .wk-save{background:var(--accent);color:var(--accent-ink);border:0}
+html:not(#_):not(#__) .wk-can{background:transparent;color:var(--muted);border:1px solid var(--line3)}
+/* the Inbox line for a work note */
+html:not(#_):not(#__) .ai-it.c-work .ai-ic{--ic:#2fb3a6}
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .lg-menu{animation:none}}
+/* near the foot of the sheet the menu opens upwards, so the sheet's own scroll box does not cut it off */
+html:not(#_):not(#__) .lg-row:nth-last-child(-n+3) .lg-menu{top:auto;bottom:calc(100% + 6px)}
+/* the export's Image button: as solid as the Excel one beside it - it read as switched off */
+html:not(#_):not(#__) .xp #xpng{background:var(--accent) !important;color:var(--accent-ink) !important;border-left:2px solid color-mix(in srgb,var(--accent-ink) 30%,transparent) !important}
+html:not(#_):not(#__) .xp #xpng:hover,html:not(#_):not(#__) .xp #xls:hover{filter:brightness(1.08)}
+/* the search box at the top of a long drop-down */
+html:not(#_):not(#__) .xsel-qw{position:sticky;top:-6px;z-index:2;margin:-6px -6px 6px;padding:8px 8px 6px;background:inherit;background:var(--card)}
+html[data-theme="light"]:not(#_):not(#__) .xsel-qw{background:#fff}
+html:not(#_):not(#__) .xsel-q{width:100%;box-sizing:border-box;height:40px;border-radius:999px;border:1px solid var(--line3);background:var(--card-2);color:var(--text);
+  padding:0 14px 0 38px;font:500 14px 'Hanken Grotesk',sans-serif;outline:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23998fb0' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center;background-size:16px}
+html:not(#_):not(#__) .xsel-q:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+html:not(#_):not(#__) .xsel-none{padding:12px 14px;color:var(--muted);font-size:13.5px}
+</style>
+<script id="att-sheetpos">
+/* The month sheet is redrawn on every change, and a redrawn sheet opened scrolled to the 1st - so on the 21st
+   today sat off the right-hand edge. It now opens with today in the middle (a past month at its last day), and
+   after that keeps wherever the office scrolled it to, through every redraw, until the month changes. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  var KEY = '', POS = null;
+  function key(){ var b = main.querySelector('.dsh-nav b'); return b ? b.textContent : ''; }
+  function place(){
+    var w = main.querySelector('.dsh-wrap'); if (!w || w._placed) return; w._placed = 1;
+    var k = key();
+    if (k === KEY && POS != null) w.scrollLeft = POS;
+    else {
+      KEY = k;
+      var now = w.querySelector('.dsh-dh.now');
+      w.scrollLeft = now ? Math.max(0, now.offsetLeft + now.offsetWidth / 2 - w.clientWidth / 2) : w.scrollWidth;
+      POS = w.scrollLeft;
+    }
+    w.addEventListener('scroll', function(){ POS = w.scrollLeft; }, { passive: true });
+  }
+  new MutationObserver(function(){ requestAnimationFrame(place); }).observe(main, { childList: true, subtree: true });
+  place();
 })();
 </script>
 </body>
