@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=17"></script>
+<script src="../_lib/db.js?v=18"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -155,12 +155,29 @@
   .av{width:32px;height:32px;border-radius:50%;color:#130a12;font:700 11px/1 'Space Mono',monospace;
     display:flex;align-items:center;justify-content:center;flex:none}
   .av.lg{width:44px;height:44px;font-size:14px}
+  /* .av never held an image before - the photo only reached the people card,
+     whose .pc-photo already clipped. Without these the face spills out of
+     the circle as a square. */
+  .av{overflow:hidden}
+  .av img{width:100%;height:100%;object-fit:cover;display:block}
   .lg-who .nm,.tm-top .nm{display:flex;flex-direction:column;min-width:0}
   .lg-who .nm b{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lg-who .nm i{font-style:normal;font-size:11.5px;color:var(--muted)}
   .lg-when{display:flex;align-items:center;gap:10px;min-width:0}
   .lg-when .t{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;width:48px;flex:none}
   .lg-when .t.late{color:var(--warnT)}
+  /* the clock photo, beside the time it belongs to */
+  .lg-shot{width:30px;height:30px;flex:none;padding:0;border-radius:8px;overflow:hidden;
+    border:1px solid var(--line3);background:var(--card-2);cursor:pointer;display:grid;place-items:center;
+    transition:transform .18s,border-color .18s}
+  .lg-shot img{width:100%;height:100%;object-fit:cover;display:block}
+  .lg-shot.has{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .lg-shot.busy{opacity:.55;cursor:progress}
+  .lg-shot:hover{transform:scale(1.08);border-color:var(--accent)}
+  .lg-shot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* a stamp with no picture: present, and plainly empty - not a face */
+  .lg-shot.none{cursor:default;color:var(--muted);border-style:dashed;background:transparent}
+  .lg-shot.none:hover{transform:none;border-color:var(--line3)}
   .lg-geo{display:flex;flex-direction:column;min-width:0;color:var(--text);text-decoration:none}
   .lg-geo .pl{font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lg-geo .pl i{font-style:normal;color:var(--muted)}
@@ -591,6 +608,9 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
    screen and in the exports reads this, rather than repeating the time. */
 const SHIFT = '09:00', GRACE = 15;
 let PEOPLE = [], RECS = [], DAY = A.dstr(new Date()), BUSY = false, ERR = '';
+/* Clock photos already fetched, by record id. They are never edited, so one
+   fetch a visit is enough and reopening is instant. */
+const SHOTS = {};
 let DEVICES = [], MADE = null, LEAVE = [];      // MADE: a link just created, shown once in full
 let TODAYN = null;           // today's clock-ins, held so the tab's count stays put while other days are read
 let LASTDASH = null;         // the month sheet as last drawn, so a name on it can open that person's card
@@ -1019,7 +1039,7 @@ function viewDash(){
     h += '<div class="panel">' + legend + '<div class="dsh-tiles">' + rows.map(r => {
       const pad = new Array(days.length ? days[0].dow : 0).fill('<span></span>').join('');
       return '<div class="dsh-tile"><div class="hd">' +
-        '<span class="av">' + esc(((r.who.name || '?').trim()[0] || '?').toUpperCase()) + '</span>' +
+        avatarHtml(r.who, { tint: false }) +
         '<span class="nm"><b>' + esc(r.who.name) + '</b><i>' + esc(r.who.role || '—') + '</i></span>' +
         '<span class="rate">' + (r.rate == null ? '—' : r.rate + '%') + '</span></div>' +
         '<div class="mini">' + pad + r.cells.map(c =>
@@ -1050,7 +1070,7 @@ function viewDash(){
     byRole[role].forEach(r => {
       h += '<div class="dsh-row"><div class="dsh-who" data-card="' + esc(r.who.id) + '" role="button" tabindex="0" ' +
         'title="' + esc(r.who.name) + "'s month as a card" + '"><span class="dsh-pill">' +
-        '<span class="av">' + esc(((r.who.name || '?').trim()[0] || '?').toUpperCase()) + '</span>' +
+        avatarHtml(r.who, { tint: false }) +
         '<span>' + esc(r.who.name) + '</span></span></div>' +
         r.cells.map(c => '<div class="dsh-c"><span title="' + esc(c.tip) + '" style="' + c.st + '">' + c.t + '</span></div>').join('') +
         '<div class="dsh-tot"><span style="color:var(--okT)">' + r.p + '</span>' +
@@ -1079,9 +1099,43 @@ function avatarOf(id){
   let n = 0; String(id || '').split('').forEach(c => { n = (n * 31 + c.charCodeAt(0)) >>> 0; });
   return P[n % P.length];
 }
+/* ONE AVATAR, FIVE PLACES.
+
+   The photo test lived at two of the five call sites and the other three
+   emitted the initial unconditionally, so a person with a picture showed
+   their face on the people card and a letter everywhere else. Two of those
+   three did not even call initialOf() - they inlined a copy of its
+   expression, which is why a grep for the function found only three of the
+   five. Two code paths is how they drifted; now there is one.
+
+   tint is not a style flag for its own sake. The roster and the people card
+   paint their own background from avatarOf(id), and it has to survive a
+   photo being present - that is the "either way" part. The month grid and
+   the month tiles do NOT: .dsh-who .av and .dsh-tile .av set the background
+   from the theme, and in light mode they do it with !important, which an
+   inline style cannot outrank. Passing a colour there would paint a stripe
+   that the light theme then half-overrode, so those two ask for none and
+   keep the look they have. */
+function avatarHtml(person, opts){
+  const o = opts || {};
+  const tag = o.tag || 'span';
+  const cls = o.cls || 'av';
+  const p = person || {};
+  const bg = o.tint === false ? '' : ' style="background:' + avatarOf(p.id) + '"';
+  /* The profile photo, and only ever the profile photo. A clock stamp's
+     picture is a different thing and belongs on the time, not on the name. */
+  const inner = p.photo
+    ? '<img alt="" src="' + esc(p.photo) + '">'
+    : '<span>' + esc(initialOf(p.name)) + '</span>';
+  return '<' + tag + ' class="' + cls + '"' + bg + '>' + inner + '</' + tag + '>';
+}
+
 /* the sheet row carries neither of these: the crew is a fact about the
    person, and the reference is stamped on the photograph. */
 function crewOf(id){ const p = PEOPLE.find(x => x.id === id); return p ? (p.crew || '') : ''; }
+/* The roster row is a SHEET row - name, times, status - and carries no
+   profile photo, so the avatar has to go back to the person for one. */
+function personOf(id){ return PEOPLE.find(x => x.id === id) || null; }
 function refOf(recId){ const u = RECS.find(x => x.id === recId); return u ? (u.ref || '') : ''; }
 function mapHref(geo){
   const p = A.parseGeo(geo);
@@ -1118,6 +1172,50 @@ function timeCtl(r, kind){
     (typed ? '<button class="lg-ct off" data-untime="' + esc(id) +
       '" title="Take this typed stamp off">&#215;</button>' : '') +
     '</span>';
+}
+
+/* THE PICTURE THE CREW PHONE TOOK.
+
+   It was captured, sent, stored and logged in the Inbox, and then shown
+   nowhere: this page had no reference to it at all.
+
+   Three states, and they are not allowed to blur into each other:
+     a stamp with a picture   a button that opens it full size
+     a stamp without one      said plainly - most stamps have none
+     no stamp at all          nothing; the time already reads an em dash
+
+   There is no fallback to the profile photo. If there were, eleven of the
+   fourteen stamps filed so far would show a face the camera never took,
+   and the roster would read as though everyone photographed themselves.
+
+   WHY THE BUTTON IS NOT A THUMBNAIL OF THE PICTURE. The stored images are
+   ~35 kB of base64 each. Measured on this very template with a roster of
+   twenty clocking both ends: 55.6 kB of day view without them, 1,450.9 kB
+   with all forty inline - twenty-six times the weight, and that is before
+   the browser decodes forty JPEGs to draw them at 30 pixels. So the row
+   carries only the fact that a picture exists, and the picture is fetched
+   one at a time when somebody asks for it. */
+function shotCell(r, kind){
+  const has = kind === 'in' ? r.present : r.closed;
+  if (!has) return '';
+  const yes = kind === 'in' ? r.inHasPhoto : r.outHasPhoto;
+  const id = kind === 'in' ? r.inId : r.outId;
+  const when = kind === 'in' ? 'Clock in' : 'Clock out';
+  if (!yes || !id)
+    return '<span class="lg-shot none" title="No photo with this ' +
+      (kind === 'in' ? 'clock-in' : 'clock-out') + '" aria-label="No photo">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/>' +
+      '<path d="M21 16V8a2 2 0 0 0-2-2h-3l-1.2-1.8A2 2 0 0 0 13.1 3h-2.2a2 2 0 0 0-1.5.8"/>' +
+      '<path d="M3 7.5V18a2 2 0 0 0 2 2h12"/></svg></span>';
+  return '<button type="button" class="lg-shot has" data-shot="' + esc(id) + '" ' +
+    'data-who="' + esc(r.name) + '" data-when="' + esc(when) + '" ' +
+    'title="' + esc(when + ' photo \u00b7 ' + r.name + ' \u00b7 click to open') + '" ' +
+    'aria-label="' + esc(when + ' photo of ' + r.name) + '">' +
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M21 17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2.5l1.3-2h6.4l1.3 2H19a2 2 0 0 1 2 2z"/>' +
+    '<circle cx="12" cy="13" r="3.2"/></svg></button>';
 }
 
 function geoCell(geo, colour){
@@ -1248,13 +1346,14 @@ function viewDayNew(sheet, day, st, late){
                  : on ? 'On site' : (r.late ? 'Late' : 'On time');
     const sk = !r.present ? (r.leave ? 'lv' : 'ab') : on ? 'os' : (r.late ? 'lt' : 'ok');
     h += '<div class="lg-row st-' + sk + '">' +
-      '<div class="lg-who"><span class="av" style="background:' + avatarOf(r.id) + '">' +
-        esc(initialOf(r.name)) + '</span>' +
+      '<div class="lg-who">' + avatarHtml(personOf(r.id) || r) +
         '<span class="nm"><b>' + esc(r.name) + '</b><i>' + (esc([r.role, crewOf(r.id)].filter(Boolean).join(' \u00b7 ')) || '&#8212;') + '</i></span></div>' +
       '<div class="lg-when"><span class="t' + (r.late ? ' late' : '') + '">' + (esc(r.in) || '&#8212;') + '</span>' +
+        shotCell(r, 'in') +
         (r.present ? geoCell(r.inGeo, 'var(--accent)') : '<span class="lg-geo"><span class="gg">&#8212;</span></span>') +
         timeCtl(r, 'in') + '</div>' +
       '<div class="lg-when"><span class="t">' + (esc(r.out) || '&#8212;') + '</span>' +
+        shotCell(r, 'out') +
         (r.closed ? geoCell(r.outGeo, 'var(--accent)')
          : '<span class="lg-geo"><span class="pl" style="color:var(--okT)">' + (on ? 'Still on site' : '&#8212;') + '</span>' +
            '<span class="gg">' + (on ? 'No clock-out photo yet' : '') + '</span></span>') +
@@ -1424,8 +1523,8 @@ function viewTeamNew(){
        changing. */
     if (EDITP === p.id){
       h += '<div class="tm-card tm-edit">' +
-        '<div class="tm-top"><label class="pc-up" title="Change the photo"><span class="pc-photo sm" style="background:' + avatarOf(p.id) + '">' +
-          (p.photo ? '<img alt="" src="' + esc(p.photo) + '">' : '<span>' + esc(initialOf(p.name)) + '</span>') + '</span>' +
+        '<div class="tm-top"><label class="pc-up" title="Change the photo">' +
+          avatarHtml(p, { cls: 'pc-photo sm' }) +
           '<input type="file" accept="image/*" data-photo="' + esc(p.id) + '" hidden><i>Photo</i></label>' +
           '<b style="font-size:14px">Edit these details</b></div>' +
         '<input type="text" id="e-name" placeholder="Name" value="' + esc(p.name || '') + '">' +
@@ -1450,8 +1549,7 @@ function viewTeamNew(){
       user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7' };
     const ic = k => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICO[k] + '"></path></svg>';
     h += '<div class="tm-card pc" style="--lp:' + lpct + '">' +
-      '<div class="pc-photo" style="background:' + avatarOf(p.id) + '">' +
-        (p.photo ? '<img alt="" src="' + esc(p.photo) + '">' : '<span>' + esc(initialOf(p.name)) + '</span>') + '</div>' +
+      avatarHtml(p, { cls: 'pc-photo', tag: 'div' }) +
       '<div class="pc-id"><b>' + esc(p.name) + '</b><i>' + (esc(p.role) || '&#8212;') + (p.crew ? ' &#183; ' + esc(p.crew) : '') + '</i></div>' +
       '<div class="pc-facts">' +
         (p.phone ? '<a class="pc-f" href="tel:' + esc(p.phone.replace(/\s+/g, '')) + '">' + ic('phone') + '<span class="mono">' + esc(p.phone) + '</span></a>'
@@ -1784,6 +1882,27 @@ function wireOffice(sheet, late){
   const wh = $('xwho'); if (wh) wh.onchange = () => { XWHO = wh.value; };
   const x = $('xls'); if (x) x.onclick = () => exportXlsx();
   const xp = $('xpng'); if (xp) xp.onclick = () => exportXlsx(true);
+  /* One picture, fetched when it is asked for and kept for the rest of the
+     visit. The button says it is working, because a 35 kB row over a phone
+     connection is long enough for a second press otherwise. */
+  document.querySelectorAll('[data-shot]').forEach(el => {
+    el.onclick = async () => {
+      const id = el.dataset.shot;
+      const title = (el.dataset.when || 'Photo') + ' \u00b7 ' + (el.dataset.who || '');
+      if (SHOTS[id]) { showImage(SHOTS[id], title); return; }
+      if (el.dataset.busy) return;
+      el.dataset.busy = '1'; el.classList.add('busy');
+      try {
+        const { photo, error } = await DB.attendPhoto(id);
+        if (error) { toast(error); return; }
+        if (!photo) { toast('That stamp has no photo after all.'); return; }
+        SHOTS[id] = photo;
+        showImage(photo, title);
+      } catch (e) {
+        toast('Could not open that photo.');
+      } finally { delete el.dataset.busy; el.classList.remove('busy'); }
+    };
+  });
   document.querySelectorAll('[data-card]').forEach(el => {
     el.onclick = () => openCard(el.dataset.card);
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openCard(el.dataset.card); } };
@@ -2423,6 +2542,23 @@ function showPicture(canvas, file, title){
   addEventListener('keydown', key);
   document.body.appendChild(m);
 }
+/* The same modal the month card uses, given a picture instead of a canvas.
+   A second viewer would have been a second set of close handlers to keep
+   in step with this one. */
+function showImage(src, title){
+  const old = document.querySelector('.pic-modal'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'pic-modal';
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', title);
+  m.innerHTML = '<div class="pic-box"><div class="pic-top"><b>' + esc(title) + '</b>' +
+    '<button type="button" class="pic-x" aria-label="Close"></button></div>' +
+    '<div class="pic-view"><img alt="' + esc(title) + '" src="' + esc(src) + '"></div></div>';
+  const close = () => { m.remove(); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  m.onclick = e => { if (e.target === m || e.target.closest('.pic-x')) close(); };
+  addEventListener('keydown', key);
+  document.body.appendChild(m);
+}
+
 async function openCard(id){
   if (!LASTDASH) return;
   const r = LASTDASH.rows.find(x => x.who.id === id); if (!r) return;

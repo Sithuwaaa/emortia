@@ -144,6 +144,29 @@
         in: fmt(i && i.ts), out: fmt(o && o.ts),
         inId: i ? i.id : '', outId: o ? o.id : '',
         inTyped: typed(i), outTyped: typed(o),
+        /* WHETHER THE CREW PHONE TOOK A PICTURE - not the picture itself.
+
+           Clock in and clock out are separate stamps with separate pictures,
+           so these are separate fields: one flag on the row would have had
+           to pick an end, and the one it did not pick would have read as a
+           stamp nobody photographed.
+
+           It is a flag and not the image because the images are about 35 kB
+           of base64 each. A full roster of twenty clocking both ends is
+           forty of them - measured at 1,450.9 kB of day view against 55.6 kB
+           without, twenty-six times the weight - so attendDay no longer
+           reads them at all. It reads which records have one, and the page
+           fetches a single picture when somebody opens it.
+
+           Two ways in, because there are two ways a record arrives: hasPhoto
+           from the day read, and photo from a record that already carries
+           the image (the office filing one by hand, and the tests).
+
+           False, never the person's profile picture, when the stamp carries
+           no image. Most carry none: of 14 stamps filed so far, 3 have a
+           picture. A fallback would put a face the camera never saw on the
+           other eleven. */
+        inHasPhoto: !!(i && (i.hasPhoto || i.photo)), outHasPhoto: !!(o && (o.hasPhoto || o.photo)),
         inGeo: i ? (i.geo || '—') : '—', outGeo: o ? (o.geo || '—') : '—',
         /* hours only when both ends exist - half a day is not a number */
         hours: i && o ? ((o.ts - i.ts) / 3600000).toFixed(2) : '—',

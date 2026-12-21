@@ -85,6 +85,44 @@ console.log('\nthe sheet');
   is('a name in no photo is absent', [sunil.status, sunil.present, sunil.in], ['Absent', false, '—']);
 }
 
+console.log('\nthe photograph reaches the row, per end of the shift');
+{
+  /* WHY THIS IS HERE. The crew phone captures a picture, the RPC stores it,
+     the Inbox logs it - and until now the row the office reads dropped it,
+     so it was shown nowhere. Each end of the shift carries its own: one
+     field would have had to choose an end, and the other would have looked
+     like a stamp nobody photographed.
+
+     Tiny data URIs, invented here. A real one is about 35,000 characters. */
+  const IN_PIC = 'data:image/jpeg;base64,aW4=';
+  const OUT_PIC = 'data:image/jpeg;base64,b3V0';
+  const shot = [
+    { id:'s1', date:DAY, kind:'in',  ts:at(8,2),  geo:'', members:['p1'], photo: IN_PIC },
+    { id:'s2', date:DAY, kind:'out', ts:at(17,0), geo:'', members:['p1'], photo: OUT_PIC },
+    /* p2 clocked both ends with no picture either time */
+    { id:'s3', date:DAY, kind:'in',  ts:at(8,3),  geo:'', members:['p2'] },
+    { id:'s4', date:DAY, kind:'out', ts:at(17,1), geo:'', members:['p2'], photo: '' }
+  ];
+  const sheet = A.buildSheet(PEOPLE, shot, DAY, LATE);
+  const p1 = sheet.find(r => r.id === 'p1');
+  const p2 = sheet.find(r => r.id === 'p2');
+
+  is('the clock-in picture is flagged on the row', p1.inHasPhoto, true);
+  is('the clock-out picture is its own flag',      p1.outHasPhoto, true);
+  is('and neither is the image itself',            [p1.inPhoto, p1.outPhoto], [undefined, undefined]);
+
+  /* THE ABSENCE HAS TO BE AN ABSENCE. Most stamps carry no picture, so a
+     fallback here would put a face on a row the camera never saw. */
+  is('a stamp with no picture says so',            p2.inHasPhoto, false);
+  is('an empty string is not a picture',           p2.outHasPhoto, false);
+  is('and nothing borrows the profile photo',
+     [p2.inHasPhoto, p2.outHasPhoto].some(v => v === true), false);
+
+  /* A person who never clocked in has no end to hang one on. */
+  const p3 = sheet.find(r => r.id === 'p3');
+  is('an absent person has neither',               [p3.inHasPhoto, p3.outHasPhoto], [false, false]);
+}
+
 console.log('\ntwo photos at the start of one shift');
 {
   const twice = RECS.concat([
