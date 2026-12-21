@@ -1106,7 +1106,19 @@ html:not(#_) .ibx-syncbox .nact .btn{width:100%;height:44px;font-weight:700}
 html:not(#_) .ibx-st{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font:500 14.5px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.9);border-radius:999px;padding:2px 0}
 html:not(#_) .ibx-st:focus-visible{outline:2px solid #fff;outline-offset:3px}
 html:not(#_) .ibx-car{display:none;transition:transform .25s ease}
-html:not(#_) .ibx-tb{display:flex;gap:8px;flex:none}
+html:not(#_) .ibx-tb{display:flex;gap:8px;flex:none;align-items:center}
+/* The inbox top is dark in both themes - .ibx-x is white on translucent
+   white and has no light-mode rule - so this follows it rather than the
+   page accent, which would go unreadable there. */
+html:not(#_) .ibx-win{flex:none;display:flex;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+html:not(#_) .ibx-win button{appearance:none;cursor:pointer;border:0;border-radius:999px;
+  padding:5px 10px;font:700 12px 'Space Mono',monospace;letter-spacing:.02em;
+  color:rgba(255,255,255,.72);background:transparent;transition:background .18s ease,color .18s ease}
+html:not(#_) .ibx-win button:hover{color:#fff;background:rgba(255,255,255,.16)}
+html:not(#_) .ibx-win button.on{color:#15121c;background:#fff}
+html:not(#_) .ibx-win button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:560px){ html:not(#_) .ibx-win button{padding:5px 8px;font-size:11px} }
 html:not(#_) .ibx-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 /* everything optional starts hidden; each layout shows its own */
 html:not(#_) :is(.ibx-info,.ibx-chipr,.ibx-stats,.ibx-acc,.ibx-quick,.ibx-tabs,.ibx-ready,.ibx-pane,.ibx-foot,.ibx-readycta){display:none}
@@ -1373,6 +1385,11 @@ html:not(#_) .sv-row:not(:has(.sv-files)) .sv-chev{visibility:hidden}
       </button>
     </div>
     <div class="ibx-tb">
+      <div class="ibx-win" id="newsWin" role="group" aria-label="How far back the inbox looks">
+        <button type="button" data-win="7">7d</button>
+        <button type="button" data-win="30">30d</button>
+        <button type="button" data-win="90">90d</button>
+      </div>
       <button type="button" class="ibx-x" id="newsX" aria-label="Close the inbox">&times;</button>
     </div>
     <button type="button" class="ibx-chipr" data-ibx="ready"><b class="ibx-rd-n">0</b><span class="ibx-cl">to collect</span></button>
@@ -2468,9 +2485,31 @@ function drawNews(f){
 const SEEN_KEY = 'wh24.newsSeen';
 const seenAt  = () => { try { return localStorage.getItem(SEEN_KEY); } catch(e){ return null; } };
 const markSeen = () => { try { localStorage.setItem(SEEN_KEY, new Date().toISOString()); } catch(e){} };
+/* HOW FAR BACK THE INBOX LOOKS, and it is a question the person asks, not
+   a constant. W.news has taken opt.days since it was written; the page was
+   the only thing passing {} and pinning it to the library's seven.
+
+   Seven is still the default, because the badge counts what is in the
+   window and a ninety-day badge on first open would be a number nobody
+   asked for. The other two are there for the question this came from -
+   "a short list must not read as nothing happened" - which the heading
+   half-answered by saying "last 7 days". Now the heading can be acted on.
+
+   Kept per browser, like SEEN_KEY and for the same reason: three of us
+   read these rows on three laptops and one of us widening the window says
+   nothing about the other two. */
+const WIN_KEY = 'wh24.newsDays';
+const WINDOWS = [7, 30, 90];
+const storedWin = () => {
+  try {
+    const n = parseInt(localStorage.getItem(WIN_KEY), 10);
+    return WINDOWS.indexOf(n) > -1 ? n : null;
+  } catch(e){ return null; }
+};
+let NEWS_WIN = storedWin() || W.NEWS_DAYS;
 let FEED = [], DIGEST = { syncs: [], byHand: [] }, SEEN_BEFORE = null, SHEET = null;
 function drawFeed(){
-  FEED = W.news(TICKETS, MARKS, {});
+  FEED = W.news(TICKETS, MARKS, { days: NEWS_WIN });
   DIGEST = W.newsDigest(FEED);
   const unseen = W.newsUnseen(FEED, seenAt());
   const n = $('newsN');
@@ -2483,7 +2522,12 @@ function drawFeed(){
     b.setAttribute('aria-label', b.getAttribute('aria-label') + ', ' +
       unseen + ' unread change' + (unseen === 1 ? '' : 's'));
   }
-  $('newsSpan').textContent = 'last ' + W.NEWS_DAYS + ' days';
+  $('newsSpan').textContent = 'last ' + NEWS_WIN + ' days';
+  document.querySelectorAll('#newsWin [data-win]').forEach(b => {
+    const on = Number(b.dataset.win) === NEWS_WIN;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
   $('newsList').innerHTML = inboxHTML(DIGEST);
 }
 
@@ -2556,7 +2600,7 @@ function inboxHTML(d){
   lines.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   if (!lines.length)
     return `<li class="ibx-empty"><span class="ibx-ic">${'<svg viewBox="0 0 24 24" aria-hidden="true">' + IBX_ICON.ok + '</svg>'}</span>` +
-      `<b>You're all caught up</b><span>Nothing has changed in the last ${W.NEWS_DAYS} days.</span></li>`;
+      `<b>You're all caught up</b><span>Nothing has changed in the last ${NEWS_WIN} days.</span></li>`;
   const seen = SEEN_BEFORE ? Date.parse(SEEN_BEFORE) : NaN;
   let last = '';
   return lines.map(L => {
@@ -2639,6 +2683,20 @@ $('newsPop').addEventListener('click', ev => {
   if (it){ const L = IBX[it.dataset.k]; if (L) openSheet(L); return; }
   if (ev.target.closest('.ibx-sh-x') || ev.target.closest('.ibx-later')){ closeSheet(); return; }
   if (ev.target.closest('#newsX')){ closeNews(); return; }
+  /* WIDENING THE WINDOW IS NOT READING THE ITEMS. drawFeed() recomputes the
+     unseen badge from the same seen-at stamp, so pulling ninety days in
+     shows everything that happened and marks none of it read - which is the
+     point: the older lines are there to be looked at, not to be cleared. */
+  const win = ev.target.closest('#newsWin [data-win]');
+  if (win){
+    const n = Number(win.dataset.win);
+    if (n !== NEWS_WIN){
+      NEWS_WIN = n;
+      try { localStorage.setItem(WIN_KEY, String(n)); } catch(e){}
+      drawFeed();
+    }
+    return;
+  }
   const act = ev.target.closest('[data-ibx]');
   if (act){
     const a = act.dataset.ibx;

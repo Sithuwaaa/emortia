@@ -622,5 +622,54 @@ is('localDay still lets it through',   W.localDay('2026-09-31'), '2026-09-31');
   is('every selected site is in the one sheet, downwards', two, ['ZZ0100', 'ZZ0002']);
 }
 
+/* ---- the inbox window is the page's to choose, not a constant ---------
+
+   W.news has taken opt.days since it was written and the suite covers it
+   above. The page was the thing pinning it: it called W.news(..., {}),
+   so NEWS_DAYS was the only window there had ever been and a short list
+   read as "nothing happened" with no way to look further back.
+
+   These are assertions about the wiring, because that is what broke. The
+   behaviour they protect - a ticket older than the window is left out -
+   is already proved against the library itself. */
+{
+  const fs = require('fs'), path = require('path');
+  const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+  is('the page no longer asks for the default window',
+     /W\.news\(TICKETS, MARKS, \{\}\)/.test(page), false);
+  is('it passes the window it is showing',
+     /W\.news\(TICKETS, MARKS, \{ days: NEWS_WIN \}\)/.test(page), true);
+
+  /* Both captions have to move with it, or the heading says seven while
+     the list shows ninety - which is worse than no selector at all. */
+  is('no caption is still hard-wired to the library constant',
+     /last.{0,3}\$?\{?W\.NEWS_DAYS/.test(page), false);
+  is('the sync heading reads the chosen window',
+     /'last ' \+ NEWS_WIN \+ ' days'/.test(page), true);
+  is('and so does the empty state',
+     /in the last \$\{NEWS_WIN\} days/.test(page), true);
+
+  /* The offered windows, and the default among them. Seven stays the
+     default because the badge counts what is inside the window. */
+  const wins = (page.match(/data-win="(\d+)"/g) || []).map(m => Number(m.match(/\d+/)[0]));
+  is('three windows are offered', wins, [7, 30, 90]);
+  is('and the list in the script matches the buttons',
+     /const WINDOWS = \[7, 30, 90\];/.test(page), true);
+  is('the default is the library default', /NEWS_WIN = storedWin\(\) \|\| W\.NEWS_DAYS/.test(page), true);
+
+  /* A STORED WINDOW IS NOT TRUSTED. localStorage is editable, so anything
+     outside the three falls back rather than being handed to W.news. */
+  is('a stored window is checked against the list',
+     /WINDOWS\.indexOf\(n\) > -1 \? n : null/.test(page), true);
+
+  /* WIDENING MUST NOT CLEAR ANYTHING. The badge is recomputed from the
+     seen-at stamp; the handler must not write one. */
+  const handler = (page.match(/const win = ev\.target\.closest\('#newsWin[\s\S]*?\n  \}/) || [''])[0];
+  is('the window handler was found', handler.length > 80, true);
+  is('and it does not mark anything seen', /markSeen|SEEN_KEY/.test(handler), false);
+  is('it redraws instead', /drawFeed\(\)/.test(handler), true);
+}
+
 console.log(pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
