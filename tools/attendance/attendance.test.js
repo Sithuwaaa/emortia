@@ -68,7 +68,7 @@ console.log('\nthe sheet');
   is('in at the photo he is in',    nimal.in, '08:25');
   is('out at the photo he is in',   nimal.out, '17:05');
   is('before the grace runs out is on time', nimal.status, 'On time');
-  is('the hours are the difference', nimal.hours, '8.67');
+  is('the hours are the difference', nimal.hours, '8:40');
   is('and the location came off the photo', nimal.inGeo, '6.9271, 79.8612');
 
   const ajith = sheet.find(r => r.id === 'p3');
@@ -169,7 +169,7 @@ console.log('\nthe device, and the day it remembers');
   /* a phone left on a shelf is ready for tomorrow, not stuck on yesterday */
   is('an expired day is a fresh one', A.deviceState({in:at(8,0), out:at(17,0), expires:now-1}, now),
      {in:null, out:null, next:'in', done:false});
-  is('the hours it shows',          A.hoursBetween(at(8,0), at(17,0)), '9.00');
+  is('the hours it shows',          A.hoursBetween(at(8,0), at(17,0)), '9:00');
   is('and none until both ends',    A.hoursBetween(at(8,0), null), '');
 }
 
@@ -267,9 +267,9 @@ console.log('\nthe team, a month across');
   is('Nimal was there that day',    x.rows[0][13], 'P');
   is('Ajith was late',              x.rows[2][13], 'L');
   is('Sunil was on leave',          x.rows[3][13], 'LV');
-  is('Nimal: one day present',      x.rows[0].slice(-5), [1, 0, 0, 11, 8.67]);
-  is('Sunil: one on leave, no hours', x.rows[3].slice(-5), [0, 0, 1, 11, 0]);
-  is('Kasun has no hours, being still in', x.rows[1].slice(-1), [0]);
+  is('Nimal: one day present',      x.rows[0].slice(-5), [1, 0, 0, 11, '8:40']);
+  is('Sunil: one on leave, no hours', x.rows[3].slice(-5), [0, 0, 1, 11, '0:00']);
+  is('Kasun has no hours, being still in', x.rows[1].slice(-1), ['0:00']);
   is('the legend explains the dot', /a dot means no clock-out/.test(x.note), true);
   is('nothing before the month leaks in',
      A.monthTeamRows(PEOPLE, RECS, [], '2026-04', LATE, '2026-05-12').rows[0][2], 'A');
@@ -283,7 +283,7 @@ console.log('\none person, a month down');
   is('the day he worked',           x.rows[11].slice(0, 3), ['2026-05-12', A.weekdayOf('2026-05-12'), '08:25']);
   is('the day before he was off',   x.rows[10][7], 'Leave');
   is('and the note came with it',   x.rows[10][8], 'Wedding');
-  is('the total is his hours',      x.rows[13][6], 8.67);
+  is('the total is his hours',      x.rows[13][6], '8:40');
   is('and counts the month',        x.rows[13][7], '1 present · 0 late · 1 on leave · 10 absent');
   is('his name is on it',           /Nimal/.test(x.title), true);
   is('and his role',                /^Rigger · /.test(x.note), true);
@@ -301,7 +301,7 @@ console.log('\nwhat the office typed, and what the camera saw');
   const sheet = A.buildSheet(PEOPLE, typed, DAY, LATE);
   const sunil = sheet[3], nimal = sheet[0];
   is('a typed stamp counts as present',   [sunil.present, sunil.status], [true, 'On time']);
-  is('and its hours add up like any other', sunil.hours, '8.00');
+  is('and its hours add up like any other', sunil.hours, '8:00');
   is('the sheet says it was typed',       [sunil.inTyped, sunil.outTyped], [true, true]);
   is('a photographed one says it was not',[nimal.inTyped, nimal.outTyped], [false, false]);
   is('and each stamp names its record',   [sunil.inId, sunil.outId], ['m1','m2']);
@@ -484,7 +484,7 @@ console.log('\nleave marked in advance');
   const w = A.rangePersonRows(PPL[0], RECS, [], '2026-09-21', '2026-09-27', 555, '2026-09-27');
   is('a week is seven days plus a blank and a total', w.rows.length, 9);
   is('the columns are the day columns', w.head[0] + '/' + w.head[6], 'Date/Hours');
-  is('the hours add up',                w.rows[8][6], 8.17);
+  is('the hours add up',                w.rows[8][6], '8:10');
   is('and the day worked is counted',   /1 present/.test(w.rows[8][7]), true);
   is('Sunday is not an absence',        /0 absent/.test(w.rows[8][7]), true);
 
@@ -633,6 +633,124 @@ console.log('\nleave marked in advance');
   const half = A.clearPlan('zz5', halfDay, day);
   is('one stamp is a plan of one', half.length, 1);
   is('and it is the clock-in', [half[0].kind, half[0].drop], ['in', true]);
+}
+
+/* ---- hours are a length of time, not a decimal ------------------------
+
+   09:00 to 20:10 is eleven hours and ten minutes. It used to print 11.17,
+   which is the same length written as a fraction - and sitting in a column
+   between two clock times it was read as 11:17 and was wrong by seven
+   minutes. 08:00 to 18:30 printed 10.50 for ten and a half hours.
+
+   Both of those are below, with the values the sheet actually showed. */
+{
+  is('a whole hour',            A.dur(60),   '1:00');
+  is('half of one',             A.dur(30),   '0:30');
+  is('the ten-past case',       A.dur(670),  '11:10');
+  is('the half-ten case',       A.dur(630),  '10:30');
+  is('three quarters',          A.dur(645),  '10:45');
+  is('nothing at all',          A.dur(0),    '0:00');
+
+  /* PAST A DAY IT KEEPS COUNTING. A month total is 139 hours, not 19 -
+     this is the one that would break if it went through a clock. */
+  is('a month of them does not wrap', A.dur(8365), '139:25');
+
+  /* HOURS ARE NOT PADDED, MINUTES ALWAYS ARE, so a length cannot be read
+     as a time of day: 8:30 is eight and a half hours, 08:30 is morning. */
+  is('the hour is not padded',  A.dur(510),  '8:30');
+  is('the minute is',           A.dur(605),  '10:05');
+
+  is('a missing end has no length', A.hoursBetween(0, 0), '');
+  const t = (h, m) => new Date('2026-12-12T' + String(h).padStart(2,'0') + ':' +
+                               String(m).padStart(2,'0') + ':00').getTime();
+  is('and two real ends do',    A.hoursBetween(t(9,0), t(20,10)), '11:10');
+}
+
+{
+  /* THE SHEET THE OFFICE WAS LOOKING AT, to the minute. Fifteen days,
+     two of them days off, and the two values that were being misread. */
+  const person = { id: 'zz1', name: 'Test One', role: 'Field' };
+  const spec = [['2026-12-07',7,30,18,30], ['2026-12-08',7,30,18,30], ['2026-12-09',7,30,18,30],
+                ['2026-12-10',8,0,18,30],  ['2026-12-11',7,30,18,30], ['2026-12-12',9,0,20,10],
+                ['2026-12-14',7,30,18,30], ['2026-12-15',7,30,17,30], ['2026-12-16',7,30,17,30],
+                ['2026-12-17',7,30,17,30], ['2026-12-18',7,30,19,30], ['2026-12-19',7,30,17,30],
+                ['2026-12-21',7,30,18,15]];
+  const recs = [];
+  spec.forEach(function (x, i) {
+    var day = x[0];
+    var at = function (h, m) { return new Date(day + 'T' + String(h).padStart(2,'0') + ':' +
+                                               String(m).padStart(2,'0') + ':00').getTime(); };
+    recs.push({ id: 'i' + i, date: day, kind: 'in',  ts: at(x[1], x[2]), members: ['zz1'], geo: '', ref: '' });
+    recs.push({ id: 'o' + i, date: day, kind: 'out', ts: at(x[3], x[4]), members: ['zz1'], geo: '', ref: '' });
+  });
+  const out = A.rangePersonRows(person, recs, [], '2026-12-07', '2026-12-21',
+                                A.lateAfter('09:00', 15), '2026-12-21', []);
+  const body = out.rows.slice(0, -2);
+  const hoursOf = d => (body.filter(r => r[0] === d)[0] || [])[6];
+
+  is('fifteen days are listed',      body.length, 15);
+  is('9:00 to 20:10 is eleven ten',  hoursOf('2026-12-12'), '11:10');
+  is('8:00 to 18:30 is ten thirty',  hoursOf('2026-12-10'), '10:30');
+  is('7:30 to 18:15 is ten forty-five', hoursOf('2026-12-21'), '10:45');
+  is('7:30 to 18:30 is eleven',      hoursOf('2026-12-07'), '11:00');
+  is('a day off has no hours',       hoursOf('2026-12-13'), '—');
+
+  const total = out.rows[out.rows.length - 1];
+  /* THE TOTAL USED TO SAY FIFTEEN DAYS beside the hours, which made the
+     day look like 9:17 when thirteen days of work make it 10:43. The two
+     Sundays are days off, not days with something missing. */
+  is('the total counts the days the hours came from', total[1], '13 of 15 days');
+  is('and the hours are to the minute',               total[6], '139:25');
+  is('the day breakdown is unchanged',                total[7],
+     '13 present · 0 late · 0 on leave · 0 absent');
+
+  /* no rounding drift: the minutes add up to what the days hold */
+  const mins = body.map(r => r[6]).filter(h => h !== '—')
+    .reduce((a, h) => a + (+h.split(':')[0]) * 60 + (+h.split(':')[1]), 0);
+  is('the total is the sum of the rows', A.dur(mins), total[6]);
+
+  /* and when nothing is skipped it says one number, not two */
+  const solid = A.rangePersonRows(person, recs, [], '2026-12-15', '2026-12-17',
+                                  A.lateAfter('09:00', 15), '2026-12-21', []);
+  is('three of three reads as three', solid.rows[solid.rows.length - 1][1], '3 days');
+}
+
+/* ---- the month grid is read by name, so it is ordered by name ---------
+
+   PEOPLE comes back from sortPeople, which puts the manual sort field
+   first. Those values are 18, 19, 401, 402, 403, 406 on the live roster,
+   so the Field group came out in an order that is real but invisible -
+   you cannot scan twenty-five names for one unless they are alphabetical.
+
+   The day sheet keeps the manual order, because somebody arranged it and
+   it is short enough to read. Only the month grid is re-sorted, and these
+   assert the page does it rather than the library, because that is where
+   the choice is made. */
+{
+  const fs = require('fs'), path = require('path');
+  const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+  is('the dashboard sorts its rows by name',
+     /const rows = PEOPLE\.map\(p => dashRow\(p, days\)\)\s*\n\s*\.sort\(\(x, y\) => String\(x\.who\.name\)\.localeCompare/.test(page), true);
+  is('case does not split the alphabet',
+     /sensitivity: 'base'/.test(page), true);
+  is('and the role headings are ordered too',
+     /Object\.keys\(byRole\)\.sort\(\(x, y\) => x\.localeCompare\(y\)\)/.test(page), true);
+  is('the unsorted form is gone',
+     /const rows = PEOPLE\.map\(p => dashRow\(p, days\)\);/.test(page), false);
+
+  /* THE SUFFIX HAD TO GO WITH THE FORMAT. '11:10h' invites exactly the
+     decimal reading that h:mm exists to stop. */
+  is('the sheet no longer writes an h after the hours',
+     /esc\(r\.hours\) \+ 'h'/.test(page), false);
+
+  /* the comparator itself, over the shape the live roster has: a manual
+     order that is not the alphabet */
+  const byName = (a, b) => String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
+  is('it sorts regardless of case', ['bravo','Alpha','charlie'].sort(byName),
+     ['Alpha', 'bravo', 'charlie']);
+  is('and leaves an already-sorted list alone', ['Alpha','Bravo','Charlie'].sort(byName),
+     ['Alpha', 'Bravo', 'Charlie']);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');

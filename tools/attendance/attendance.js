@@ -32,6 +32,23 @@
   }
   function hm(mins) { return pad(Math.floor(mins / 60)) + ':' + pad(mins % 60); }
   function minsOf(ts) { var d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); }
+  /* A LENGTH OF TIME, WRITTEN THE WAY THE CLOCKS ABOVE IT ARE.
+
+     Hours used to be decimal: 09:00 to 20:10 came out as 11.17, which is
+     eleven hours and ten minutes written as a fraction. Sat in a column
+     between two clock times it read as 11:17 and was wrong by seven
+     minutes; 08:00 to 18:30 read 10.50 for ten and a half hours. Nobody
+     converts .17 back to :10 in their head, and the sheet never said it
+     should be.
+
+     Hours are NOT zero-padded, so a duration cannot be mistaken for a time
+     of day - 8:30 is eight and a half hours, 08:30 is half past eight in
+     the morning. Minutes always are. It carries past 24 without wrapping,
+     because a month's total is 139:25 and not 19:25. */
+  function dur(mins) {
+    var m = Math.max(0, Math.round(mins || 0));
+    return Math.floor(m / 60) + ':' + pad(m % 60);
+  }
   function fmt(ts) { return ts ? hm(minsOf(ts)) : '—'; }
 
   /* Late is the shift start plus whatever grace is allowed. Both are settings
@@ -168,8 +185,10 @@
            other eleven. */
         inHasPhoto: !!(i && (i.hasPhoto || i.photo)), outHasPhoto: !!(o && (o.hasPhoto || o.photo)),
         inGeo: i ? (i.geo || '—') : '—', outGeo: o ? (o.geo || '—') : '—',
-        /* hours only when both ends exist - half a day is not a number */
-        hours: i && o ? ((o.ts - i.ts) / 3600000).toFixed(2) : '—',
+        /* hours only when both ends exist - half a day is not a number.
+           mins is the one that is added up; hours is the one that is read. */
+        mins: i && o ? Math.round((o.ts - i.ts) / 60000) : null,
+        hours: i && o ? dur(Math.round((o.ts - i.ts) / 60000)) : '—',
         status: status, tagClass: tag, late: late, present: !!i, closed: !!(i && o),
         /* on leave and not here: the one case an empty row is accounted for */
         leave: !!(mark && !i), note: mark ? (mark.note || '') : '',
@@ -283,7 +302,7 @@
     return out;
   }
   function hoursBetween(a, b) {
-    return (a && b) ? ((b - a) / 3600000).toFixed(2) : '';
+    return (a && b) ? dur(Math.round((b - a) / 60000)) : '';
   }
 
   /* Ticking a face on or off. Returns a new record rather than editing the one
@@ -481,7 +500,13 @@
   function tallyInto(t, row, day) {
     if (!row || day.fut) return '';
     if (row.present) { t.present++; if (row.late) t.late++;
-      if (row.hours !== '—') t.hours += parseFloat(row.hours);
+      /* counted is the DENOMINATOR OF THE HOURS, and nothing else. A day
+         clocked in and never out is present and contributes no hours, so
+         present would be the wrong number to put beside a total.
+
+         Minutes are what accumulate. Adding the printed strings back up
+         would round every day to a fraction and then total the rounding. */
+      if (row.hours !== '—') { t.mins += (row.mins || 0); t.counted++; }
       return dayCode(row); }
     if (row.noData) { t.nodata++; return ''; }
     if (row.leave)  { t.leave++;  return dayCode(row); }
@@ -489,8 +514,25 @@
     if (day.sun)    { t.off++;    return ''; }
     t.absent++; return dayCode(row);
   }
+  /* WHAT THE HOURS BESIDE IT WERE ADDED UP FROM.
+
+     This cell sits next to the hours total, so it is read as the number of
+     days that made it. It used to be the length of the range: fifteen
+     calendar days against 139.42 hours, which reads as a 9.29-hour day when
+     the thirteen days worked make it 10.72. The two Sundays in between are
+     days off, not days with something missing.
+
+     Both numbers are kept, because the span is worth seeing and because
+     "13 of 15" cannot be misread as either one on its own. They collapse
+     to one number when nothing was skipped. */
+  function dayLabel(counted, span) {
+    var c = counted || 0;
+    if (c === span) return span + (span === 1 ? ' day' : ' days');
+    return c + ' of ' + span + ' days';
+  }
   function blankTally() {
-    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0, hours: 0 };
+    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0,
+             mins: 0, counted: 0 };
   }
 
   function rangeTeamRows(people, records, leave, from, to, lateMins, today, holidays, title) {
@@ -510,7 +552,7 @@
       });
       return [p.name, p.role || ''].concat(cells)
         .concat([t.present, t.late, t.leave, t.absent, t.holiday,
-                 Number(t.hours.toFixed(2))]);
+                 dur(t.mins)]);
     });
     var filed = days.filter(function (d) { return !d.noData && !d.fut; }).length;
     return {
@@ -536,15 +578,15 @@
               d.holiday || (r ? r.note : '')];
     });
     rows.push(['', '', '', '', '', '', '', '', '']);
-    rows.push(['Total', days.length + ' days', '', '', '', '',
-               Number(t.hours.toFixed(2)),
+    rows.push(['Total', dayLabel(t.counted, days.length), '', '', '', '',
+               dur(t.mins),
                t.present + ' present · ' + t.late + ' late · ' + t.leave +
                ' on leave · ' + t.absent + ' absent',
                t.holiday + ' holiday · ' + t.nodata + ' with nothing filed']);
     return {
       title: title || ('Daily attendance – ' + s(person && person.name) + ' – ' + rangeLabel(from, to)),
       note: (person && person.role ? person.role + ' · ' : '') +
-            'Late is any clock-in after ' + hm(la) + '. Hours are counted only where both ' +
+            'Late is any clock-in after ' + hm(la) + '. Hours are h:mm, counted only where both ' +
             'a clock-in and a clock-out were photographed. Days with nothing filed by ' +
             'anybody are left blank rather than counted as an absence.',
       head: ['Date', 'Day', 'Clock in', 'In location', 'Clock out', 'Out location',
@@ -560,7 +602,7 @@
       .concat(days.map(function (d) { return String(parseInt(d.date.slice(8), 10)); }))
       .concat(['Present', 'Late', 'On leave', 'Absent', 'Hours']);
     var rows = (people || []).map(function (p) {
-      var t = { present: 0, late: 0, leave: 0, absent: 0, hours: 0 };
+      var t = { present: 0, late: 0, leave: 0, absent: 0, mins: 0 };
       var cells = days.map(function (d) {
         var r = null;
         d.sheet.forEach(function (x) { if (x.id === p.id) r = x; });
@@ -568,11 +610,11 @@
         if (r.present) { t.present++; if (r.late) t.late++; }
         else if (r.leave) t.leave++;
         else t.absent++;
-        if (r.hours !== '—') t.hours += parseFloat(r.hours);
+        if (r.hours !== '—') t.mins += (r.mins || 0);
         return dayCode(r);
       });
       return [p.name, p.role || ''].concat(cells)
-        .concat([t.present, t.late, t.leave, t.absent, Number(t.hours.toFixed(2))]);
+        .concat([t.present, t.late, t.leave, t.absent, dur(t.mins)]);
     });
     return {
       title: 'Daily attendance – the team – ' + monthLabel(ym),
@@ -587,28 +629,28 @@
   function monthPersonRows(person, records, leave, ym, lateMins, today) {
     var la = lateMins == null ? lateAfter() : lateMins;
     var days = monthSheets([person], records, leave, ym, la, today);
-    var t = { present: 0, late: 0, leave: 0, absent: 0, hours: 0 };
+    var t = { present: 0, late: 0, leave: 0, absent: 0, mins: 0 };
     var rows = days.map(function (d) {
       var r = d.sheet[0] || null;
       if (r) {
         if (r.present) { t.present++; if (r.late) t.late++; }
         else if (r.leave) t.leave++;
         else t.absent++;
-        if (r.hours !== '—') t.hours += parseFloat(r.hours);
+        if (r.hours !== '—') t.mins += (r.mins || 0);
       }
       return [d.date, weekdayOf(d.date, nameOf(person)), r ? r.in : '—', r ? r.inGeo : '—',
               r ? r.out : '—', r ? r.outGeo : '—', r ? r.hours : '—',
               r ? r.status : '', r ? r.note : ''];
     });
     rows.push(['', '', '', '', '', '', '', '', '']);
-    rows.push(['Total', days.length + ' days', '', '', '', '',
-               Number(t.hours.toFixed(2)),
+    rows.push(['Total', dayLabel(t.counted, days.length), '', '', '', '',
+               dur(t.mins),
                t.present + ' present · ' + t.late + ' late · ' + t.leave +
                ' on leave · ' + t.absent + ' absent', '']);
     return {
       title: 'Daily attendance – ' + s(person && person.name) + ' – ' + monthLabel(ym),
       note: (person && person.role ? person.role + ' · ' : '') +
-            'Late is any clock-in after ' + hm(la) + '. Hours are counted only where both ' +
+            'Late is any clock-in after ' + hm(la) + '. Hours are h:mm, counted only where both ' +
             'a clock-in and a clock-out were photographed.',
       head: ['Date', 'Day', 'Clock in', 'In location', 'Clock out', 'Out location',
              'Hours', 'Status', 'Note'],
@@ -716,6 +758,7 @@
     lateAfter: lateAfter, refFor: refFor, ofDay: ofDay,
     buildSheet: buildSheet, groupSheet: groupSheet, stats: stats, dateOpts: dateOpts,
     deviceState: deviceState, hoursBetween: hoursBetween, clearPlan: clearPlan,
+    dayLabel: dayLabel, dur: dur,
     toggleMember: toggleMember, exportRows: exportRows,
     monthDays: monthDays, monthEnd: monthEnd, monthStart: monthStart,
     monthLabel: monthLabel, weekdayOf: weekdayOf, realDay: realDay, BAD_DAY: BAD_MARK,

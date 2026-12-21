@@ -990,7 +990,16 @@ function dashRow(p, days){
 
 function viewDash(){
   const days = dashDays();
-  const rows = PEOPLE.map(p => dashRow(p, days));
+  /* A TO Z HERE, WHATEVER THE ROSTER ORDER IS.
+
+     PEOPLE comes back from sortPeople, which puts the manual sort field
+     first and the name second - so the Field group ran 18, 19, 401, 402
+     and read as no order at all to anybody looking for a name. That
+     ordering is worth keeping where somebody arranged it, which is the day
+     sheet; a month grid of twenty-five names is a thing you scan for one
+     name, and for that only the alphabet helps. */
+  const rows = PEOPLE.map(p => dashRow(p, days))
+    .sort((x, y) => String(x.who.name).localeCompare(String(y.who.name), undefined, { sensitivity: 'base' }));
   LASTDASH = { days, rows, ym: DYM };
   const nav = '<div class="dsh-nav">' +
     '<button class="dsh-mv" data-mon="-1" aria-label="Previous month">&#8249;</button>' +
@@ -1068,7 +1077,9 @@ function viewDash(){
       '<span class="wd">' + d.wd + '</span><span class="dn">' + d.n + '</span></div>').join('') +
     '<div class="dsh-tot"><span>P</span><span>A</span><span>LV</span><span>RATE</span></div></div>';
 
-  Object.keys(byRole).forEach(role => {
+  /* and the headings themselves, so Field does not come after Office just
+     because somebody with a low sort number happens to be in it */
+  Object.keys(byRole).sort((x, y) => x.localeCompare(y)).forEach(role => {
     h += '<div class="dsh-role">' + esc(role) + ' &#183; ' + byRole[role].length + '</div>';
     byRole[role].forEach(r => {
       h += '<div class="dsh-row"><div class="dsh-who" data-card="' + esc(r.who.id) + '" role="button" tabindex="0" ' +
@@ -1394,7 +1405,9 @@ function viewDayNew(sheet, day, st, late){
          : '<span class="lg-geo"><span class="pl" style="color:var(--okT)">' + (on ? 'Still on site' : '&#8212;') + '</span>' +
            '<span class="gg">' + (on ? 'No clock-out photo yet' : '') + '</span></span>') +
         timeCtl(r, 'out') + '</div>' +
-      '<span class="lg-h">' + (r.hours === '—' ? '&#8212;' : esc(r.hours) + 'h') + '</span>' +
+      /* no 'h' suffix now that it reads 11:10 - '11:10h' invites the
+         decimal reading the format exists to kill */
+      '<span class="lg-h">' + (r.hours === '—' ? '&#8212;' : esc(r.hours)) + '</span>' +
       '<span class="lg-st ' + sk + '">' + status + '</span>' +
       '<span class="lg-ref">' + (esc(refOf(r.inId)) || '&#8212;') + '</span>' +
       rowMenu(r) + workLine(r) +
