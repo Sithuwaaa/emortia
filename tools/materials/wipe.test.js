@@ -40,16 +40,20 @@ const PAGE_SRC = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
 
 const countSrc = lift(DB_SRC, 'materialsCount');
 const wipeSrc  = lift(DB_SRC, 'materialsWipe');
+/* everyRow is a const arrow, so lift() cannot brace-match it. Both
+   functions call it now, so the harness has to carry it or they throw. */
+const everyRowSrc = (DB_SRC.match(/^\s*const everyRow = .*$/m) || [''])[0];
 const askSrc   = lift(PAGE_SRC, 'askWipe');
 const obSrc    = lift(PAGE_SRC, 'ownerBlock');
 is('materialsCount was found in db.js', typeof countSrc === 'string' && countSrc.length > 200, true);
 is('materialsWipe was found in db.js',  typeof wipeSrc  === 'string' && wipeSrc.length  > 200, true);
 is('askWipe was found in index.html',   typeof askSrc   === 'string' && askSrc.length   > 400, true);
 is('ownerBlock was found in index.html',typeof obSrc    === 'string' && obSrc.length    > 100, true);
+is('everyRow was found in db.js',       /is\.null/.test(everyRowSrc), true);
 
 /* the real db.js pair, over one fake client */
 const dbFor = db => new Function('client',
-  'async ' + countSrc + '\nasync ' + wipeSrc +
+  everyRowSrc + '\nasync ' + countSrc + '\nasync ' + wipeSrc +
   '\nreturn { materialsCount, materialsWipe };')(async () => db);
 
 const row = i => ({ code: 'MM-' + String(i).padStart(4, '0'),
@@ -251,13 +255,21 @@ function pageFor(db, opts) {
      any store, deletes everything when handed no filter at all - so
      "the table is empty afterwards" passes just as well for an
      UNFILTERED delete, which PostgREST refuses outright and which would
-     fail only in production. The request itself is the assertion. */
+     fail only in production. The request itself is the assertion.
+
+     THE SPELLING IT PINS CHANGED, THE GUARD DID NOT. It used to be
+     .not('code','is',null) while materialsCount carried no filter at
+     all; the two now share everyRow('code'), so that the question the
+     page asks and the delete it performs cover the same rows by
+     construction. What is still being asserted is that a filter is
+     carried at all, and materials-wipe.test.js asserts that the count
+     carries the same one. */
   const db = Fake.client({ materials: store(31) });
   const n = await dbFor(db).materialsWipe();
   const del = db.__calls.filter(c => c.op === 'delete');
   is('exactly one delete was issued', del.length, 1);
-  is('IT CARRIED A FILTER, AND IT IS not(code is null)',
-     del[0].filters, [{ col: 'code', op: 'is', val: null, neg: true }]);
+  is('IT CARRIED A FILTER, AND IT IS everyRow(code)',
+     del[0].filters.map(f => f.or), ['code.is.null,code.not.is.null']);
   is('it asked the server for the count', del[0].count, 'exact');
   is('every row matched it', n, 31);
   is('none survived it',     db.__store.materials.length, 0);

@@ -3195,7 +3195,7 @@
   async function materialsCount(){
     const c = await client(); if (!c) return { n: null, error: 'offline' };
     const { count, error } = await c.from('materials')
-      .select('code', { count: 'exact', head: true });
+      .select('code', { count: 'exact', head: true }).or(everyRow('code'));
     if (error) return { n: null, error:
       /does not exist|schema cache|could not find the table/i.test(error.message)
         ? 'The material list is not switched on yet - run migration 017.'
@@ -3214,10 +3214,20 @@
      that pair by itself - count goes to 0 - and the next gated read falls
      through to a full walk on its own, which is what it should do.
 
-     .not('code','is',null) is "every row" spelled out. PostgREST refuses a
-     DELETE with no filter at all, which is the right default; this is the
-     one place in the file that has to say out loud that it means all of
-     them, and it is better that it costs a line.
+     THE COUNT AND THE DELETE SAY "EVERY ROW" THE SAME WAY. PostgREST
+     refuses a DELETE with no filter at all, which is the right default, so
+     the delete has to spell out that it means all of them. It used to spell
+     it .not('code','is',null) while the count carried no filter at all, and
+     two different spellings of the same intention is exactly how the site
+     list came to delete one set of rows and count another.
+
+     They cannot disagree here today - code is the primary key, so a null
+     one cannot exist and the two spellings pick out the same 1,846 rows.
+     That is an invariant of the schema, though, not of this function, and
+     nothing in this file said so. everyRow() is the same "is null or is not
+     null" the datasets use: one predicate, written once, passed to both, so
+     the question the page asks and the delete it performs cover the same
+     rows by construction rather than by coincidence.
 
      IT RETURNS WHAT THE SERVER DELETED, not what the caller expected. RLS
      on this table is "for all using (is_owner())", so a signed-in reader
@@ -3228,7 +3238,7 @@
   async function materialsWipe(){
     const c = await client(); if (!c) throw new Error('Not connected just now.');
     const { error, count } = await c.from('materials')
-      .delete({ count: 'exact' }).not('code', 'is', null);
+      .delete({ count: 'exact' }).or(everyRow('code'));
     if (error) throw new Error(/row-level security|permission/i.test(error.message)
       ? 'Only Sithara can empty the material list.' : error.message);
     return count || 0;
