@@ -245,6 +245,43 @@
       done: !!(device.in && device.out)
     };
   }
+  /* CLEARING ONE PERSON'S DAY, WITHOUT CLEARING ANYBODY ELSE'S.
+
+     A photograph is shared. One picture can have six faces ticked on it, so
+     deleting the record to clear one person's day would take the other five
+     with it - and the office would not find out until somebody noticed a
+     day missing a week later.
+
+     So the decision is per stamp, and there are only two of them:
+       drop   this person is the last name on the record, and an empty
+              record is litter
+       untick the record stays with the other names on it
+
+     It is here rather than in the page because it is the part that can be
+     wrong in a way nobody sees. The page turns the plan into two questions
+     and then into calls; this decides which call each stamp gets, and it is
+     the only thing in the chain that is worth a test.
+
+     Returns [] when there is nothing filed, so the caller can say so rather
+     than asking a question about no work. */
+  function clearPlan(personId, records, day) {
+    var out = [];
+    (records || []).forEach(function (r) {
+      if (day && r.date !== day) return;
+      var members = r.members || [];
+      if (members.indexOf(personId) < 0) return;
+      var others = members.filter(function (m) { return m !== personId; });
+      out.push({ id: r.id, kind: r.kind, ts: r.ts,
+                 drop: others.length === 0, others: others });
+    });
+    /* clock-in before clock-out, so the questions and any half-done
+       failure read in the order the day happened */
+    out.sort(function (a, b) {
+      if (a.kind !== b.kind) return a.kind === 'in' ? -1 : 1;
+      return (a.ts || 0) - (b.ts || 0);
+    });
+    return out;
+  }
   function hoursBetween(a, b) {
     return (a && b) ? ((b - a) / 3600000).toFixed(2) : '';
   }
@@ -678,7 +715,7 @@
     pad: pad, dstr: dstr, hm: hm, minsOf: minsOf, fmt: fmt,
     lateAfter: lateAfter, refFor: refFor, ofDay: ofDay,
     buildSheet: buildSheet, groupSheet: groupSheet, stats: stats, dateOpts: dateOpts,
-    deviceState: deviceState, hoursBetween: hoursBetween,
+    deviceState: deviceState, hoursBetween: hoursBetween, clearPlan: clearPlan,
     toggleMember: toggleMember, exportRows: exportRows,
     monthDays: monthDays, monthEnd: monthEnd, monthStart: monthStart,
     monthLabel: monthLabel, weekdayOf: weekdayOf, realDay: realDay, BAD_DAY: BAD_MARK,

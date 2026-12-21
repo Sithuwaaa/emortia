@@ -574,5 +574,66 @@ console.log('\nleave marked in advance');
   console.warn = realWarn;
 }
 
+/* ---- clearing one person's day must not clear anybody else's ---------
+
+   The row menu can take both of a person's stamps off in one go. A
+   photograph is shared, though: one picture can carry six ticked faces, so
+   deleting the record would take the other five people's day with it and
+   nobody would find out until a day went missing.
+
+   clearPlan decides, per stamp, between deleting the record and unticking
+   the name. These are the cases that decide it. */
+{
+  const day = '2026-12-21';
+  const at = (h, m) => new Date(day + 'T' + String(h).padStart(2,'0') + ':' +
+                                String(m).padStart(2,'0') + ':00Z').getTime();
+  const rec = (id, kind, h, m, members) =>
+    ({ id: id, date: day, kind: kind, ts: at(h, m), members: members, geo: '', ref: '' });
+
+  const RECS = [
+    /* zz1 is the only name on both of his */
+    rec('S1', 'in',  7, 30, ['zz1']),
+    rec('S2', 'out', 18, 15, ['zz1']),
+    /* zz2 shares both with zz3 and zz4 */
+    rec('M1', 'in',  7, 30, ['zz2','zz3','zz4']),
+    rec('M2', 'out', 18, 30, ['zz2','zz3','zz4']),
+    /* a stamp on another day, which must never be touched */
+    { id: 'X1', date: '2026-12-20', kind: 'in', ts: at(7,30), members: ['zz1'], geo: '', ref: '' }
+  ];
+
+  const solo = A.clearPlan('zz1', RECS, day);
+  is('the lone name has two stamps to clear', solo.length, 2);
+  is('and both of them are deletions', solo.map(x => x.drop), [true, true]);
+  is('clock-in comes first', solo.map(x => x.kind), ['in', 'out']);
+  is('and no other day is in the plan', solo.map(x => x.id), ['S1', 'S2']);
+
+  const shared = A.clearPlan('zz2', RECS, day);
+  is('a shared photograph is never deleted', shared.map(x => x.drop), [false, false]);
+  is('the other names are what is kept', shared.map(x => x.others),
+     [['zz3','zz4'], ['zz3','zz4']]);
+  is('and the person being cleared is not among them',
+     shared.some(x => x.others.indexOf('zz2') > -1), false);
+
+  /* THE CASE THAT DECIDES THE RULE. Take the other two off one of the
+     shared photographs and it becomes a lone name - the same record now
+     deserves deletion, because nothing else is losing anything. */
+  const thinned = RECS.map(r => r.id === 'M1' ? Object.assign({}, r, { members: ['zz2'] }) : r);
+  const now = A.clearPlan('zz2', thinned, day);
+  is('the stamp nobody else is on is deleted', now[0].drop, true);
+  is('the one they are still on is not',      now[1].drop, false);
+
+  is('somebody with nothing filed has nothing to clear', A.clearPlan('zz9', RECS, day), []);
+  is('and neither does an empty day',         A.clearPlan('zz1', [], day), []);
+
+  /* Without a day it does not quietly reach across the calendar: pass one. */
+  is('every day is in play when none is named', A.clearPlan('zz1', RECS, '').length, 3);
+
+  /* A half-filed day - clocked in, never out - still clears. */
+  const halfDay = [rec('H1', 'in', 7, 30, ['zz5'])];
+  const half = A.clearPlan('zz5', halfDay, day);
+  is('one stamp is a plan of one', half.length, 1);
+  is('and it is the clock-in', [half[0].kind, half[0].drop], ['in', true]);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

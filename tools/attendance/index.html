@@ -1170,6 +1170,10 @@ function rowMenu(r){
     (open ? '<div class="lg-menu" role="menu">' +
       it('data-wnote', r.id, note ? 'Edit the work note' : 'Add a work note', 'note') +
       (note ? it('data-wdel', r.id, 'Remove the work note', 'del') : '') +
+      /* BOTH ENDS IN ONE GO. Clearing a person's day was two trips through
+         two sets of two questions, and the second was easy to forget - a
+         half-cleared day reads as somebody who came in and never left. */
+      (r.present && r.closed ? it('data-delday', r.id, 'Delete both, for this person', 'del') : '') +
       part('in', r.present ? r.inId : '') + part('out', r.closed ? r.outId : '') +
       (!r.present ? '<div class="rm-h">Nothing filed to delete</div>' : '') + '</div>' : '') + '</span>';
 }
@@ -2011,6 +2015,79 @@ function wireOffice(sheet, late){
     if (!ok) return;
     try { await window.DB.attendDropRecord(b.dataset.delrec); await refresh(); toast('Record deleted'); }
     catch (e){ toast(e.message, 5000); }
+  });
+
+  /* BOTH STAMPS FOR ONE PERSON, AND ONLY THAT PERSON.
+
+     A photograph is shared: one picture can have six faces ticked on it, so
+     deleting the record to clear one person's day would take the other five
+     with it. This unticks instead, and deletes the record only where the
+     person is the last name on it - at which point nothing else is losing
+     anything and an empty record is just litter.
+
+     The second question says which of the two it will be, per stamp, with
+     the names, because "delete" meaning two different things depending on
+     who else is in the photo is exactly the kind of thing that has to be on
+     screen before it happens rather than explained afterwards. */
+  document.querySelectorAll('[data-delday]').forEach(b => b.onclick = async () => {
+    const row = A.buildSheet(PEOPLE, RECS, DAY, A.lateAfter(SHIFT, GRACE), LEAVE)
+      .find(x => x.id === b.dataset.delday);
+    if (!row) return;
+    /* the decision is A.clearPlan's, in attendance.js, because choosing
+       between deleting a record and unticking a name is the part that can
+       be wrong without anybody seeing it. This only dresses it. */
+    const stamps = A.clearPlan(row.id, RECS, DAY).map(x => Object.assign({}, x, {
+      kind: x.kind === 'in' ? 'clock-in' : 'clock-out',
+      at: x.ts ? A.fmt(x.ts) : ''
+    }));
+    if (!stamps.length) return;
+
+    const nameOf = id => { const p = personOf(id); return p ? p.name : id; };
+    const dayPretty = new Date(DAY + 'T12:00:00')
+      .toLocaleDateString(undefined, { day:'numeric', month:'long' });
+    const drops = stamps.filter(x => x.drop), unticks = stamps.filter(x => !x.drop);
+
+    const ok = await ask([
+      { title: 'Clear ' + row.name + "'s whole day?",
+        body: stamps.map(x => x.kind + ' ' + x.at).join(' and ') + ' for ' + dayPretty +
+              ' come off this person. The day then reads as nothing filed, and the sheet ' +
+              'recounts without it.',
+        no: 'Cancel', yes: 'Yes, go on' },
+      { title: !unticks.length ? (drops.length === 1 ? 'One record is deleted' : 'Both records are deleted')
+             : !drops.length  ? (unticks.length === 1 ? 'One photograph keeps its other names'
+                                                      : 'Both photographs keep their other names')
+             : 'One record goes, one keeps its other names',
+        body: stamps.map(x => x.drop
+                ? 'The ' + x.kind + ' ' + x.at + ' record is deleted - ' + row.name +
+                  ' is the only name on it.'
+                : 'The ' + x.kind + ' ' + x.at + ' photograph stays, with ' + row.name +
+                  ' unticked. ' + (x.others.length === 1 ? nameOf(x.others[0]) + ' keeps it.'
+                      : x.others.length + ' others keep it: ' + x.others.map(nameOf).join(', ') + '.')
+              ).join(' ') + ' There is no undo.',
+        no: 'No, leave the day alone', yes: 'Clear the day' }
+    ]);
+    if (!ok) return;
+
+    /* One at a time, and the first failure stops the rest: half a day
+       cleared is worse than none, and saying which half is the only way
+       the office can finish it by hand. */
+    let done = 0;
+    try {
+      for (const x of stamps){
+        if (x.drop) await window.DB.attendDropRecord(x.id);
+        else        await window.DB.attendName(x.id, x.others);
+        done++;
+      }
+      await refresh();
+      toast(row.name + "'s day is clear");
+    } catch (e){
+      await refresh();
+      const left = stamps.slice(done).map(x => x.kind).join(' and ');
+      toast(done
+        ? 'The ' + stamps.slice(0, done).map(x => x.kind).join(' and ') +
+          ' came off; the ' + left + ' did not: ' + e.message
+        : e.message, 6000);
+    }
   });
   const po = $('pold'); if (po) po.onchange = () => { OLD = parseInt(po.value, 10) || 90; };
   const pc = $('pclear');
