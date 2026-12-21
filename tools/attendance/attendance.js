@@ -747,6 +747,51 @@
     return best && bestD <= (best.radius_m || 400) ? best.name : '';
   }
 
+  /* WHICH OF THE THREE SOMEBODY IS IN.
+
+     Office, Field and Warehouse are not something this tool has to work
+     out - attend_people.crew already holds exactly those three on every
+     active person, and the Team tab is where they are set. Role stays what
+     it was: Site Engineer, Rigger, Accountant. One says where somebody
+     works, the other says what they do, and the grids were grouping by
+     the wrong one - twelve headings of one or two people each, when the
+     question being asked of a month grid is which part of the company.
+
+     Anybody with no crew set falls into Unassigned rather than being
+     dropped or quietly counted as Office: an empty field is a thing to
+     fix in the Team tab, and it has to be visible to get fixed. */
+  function crewOfPerson(p) {
+    var c = p && p.crew ? String(p.crew).trim() : '';
+    return c || 'Unassigned';
+  }
+
+  /* The three in a fixed order, with anything unexpected after them and
+     Unassigned last. Alphabetical would put Field before Office, which is
+     not how anybody says it, and would float a typo into the middle. */
+  var CREW_ORDER = ['Office', 'Field', 'Warehouse'];
+  function crewRank(name) {
+    var i = CREW_ORDER.indexOf(name);
+    if (i > -1) return i;
+    return name === 'Unassigned' ? 99 : 50;
+  }
+  function byCrewThenName(a, b) {
+    var ca = crewOfPerson(a), cb = crewOfPerson(b);
+    return (crewRank(ca) - crewRank(cb)) ||
+           String(ca).localeCompare(String(cb)) ||
+           String(a && a.name).localeCompare(String(b && b.name), undefined, { sensitivity: 'base' });
+  }
+
+  /* [{ crew, people }], in that order, for a grid or a set of chips. */
+  function groupByCrew(people) {
+    var seen = {}, out = [];
+    (people || []).slice().sort(byCrewThenName).forEach(function (p) {
+      var c = crewOfPerson(p);
+      if (!seen[c]) { seen[c] = { crew: c, people: [] }; out.push(seen[c]); }
+      seen[c].people.push(p);
+    });
+    return out;
+  }
+
   function sortPeople(people) {
     return (people || []).slice().sort(function (a, b) {
       return (a.sort - b.sort) || String(a.name).localeCompare(String(b.name));
@@ -769,6 +814,8 @@
     weekOf: weekOf, rangeLabel: rangeLabel, rangeSheets: rangeSheets,
     rangeTeamRows: rangeTeamRows, rangePersonRows: rangePersonRows,
     monthTeamRows: monthTeamRows, monthPersonRows: monthPersonRows,
-    cleanPerson: cleanPerson, sortPeople: sortPeople
+    cleanPerson: cleanPerson, sortPeople: sortPeople,
+    crewOfPerson: crewOfPerson, crewRank: crewRank,
+    byCrewThenName: byCrewThenName, groupByCrew: groupByCrew
   };
 }));

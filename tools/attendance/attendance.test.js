@@ -734,8 +734,12 @@ console.log('\nleave marked in advance');
      /const rows = PEOPLE\.map\(p => dashRow\(p, days\)\)\s*\n\s*\.sort\(\(x, y\) => String\(x\.who\.name\)\.localeCompare/.test(page), true);
   is('case does not split the alphabet',
      /sensitivity: 'base'/.test(page), true);
-  is('and the role headings are ordered too',
-     /Object\.keys\(byRole\)\.sort\(\(x, y\) => x\.localeCompare\(y\)\)/.test(page), true);
+  /* This pinned a plain alphabetical sort when the headings were roles.
+     They are crews now, so it is re-pinned to the order crews are said
+     in, with localeCompare still breaking ties between two unexpected
+     values. The headings are still sorted; what changed is by what. */
+  is('and the crew headings are ordered too',
+     /Object\.keys\(byRole\)\.sort\(\(x, y\) => \(A\.crewRank\(x\) - A\.crewRank\(y\)\) \|\| x\.localeCompare\(y\)\)/.test(page), true);
   is('the unsorted form is gone',
      /const rows = PEOPLE\.map\(p => dashRow\(p, days\)\);/.test(page), false);
 
@@ -751,6 +755,89 @@ console.log('\nleave marked in advance');
      ['Alpha', 'bravo', 'charlie']);
   is('and leaves an already-sorted list alone', ['Alpha','Bravo','Charlie'].sort(byName),
      ['Alpha', 'Bravo', 'Charlie']);
+}
+
+/* ---- Office, Field, Warehouse ----------------------------------------
+
+   The two grids grouped by ROLE, which is the job title - twelve of them
+   for twenty-one people, so the month grid had twelve headings of one or
+   two and the Team chips wrapped onto a second row. Crew is the other
+   column, it is already set on every active person, and it holds exactly
+   the three the office asks about.
+
+   Nothing is derived or guessed here: no role is mapped to a crew, and
+   no crew is inferred from a role. The field is read as it stands. */
+{
+  const P = (name, crew, role) => ({ id: 'zz-' + name, name: name, crew: crew, role: role || '' });
+
+  is('the crew is read, not worked out', A.crewOfPerson(P('A', 'Warehouse')), 'Warehouse');
+
+  /* AN EMPTY CREW IS VISIBLE, NOT ABSORBED. Quietly counting a blank as
+     Office would hide the one thing somebody has to go and fix. */
+  is('a blank crew is its own group',  A.crewOfPerson(P('B', '')), 'Unassigned');
+  is('so is a missing one',            A.crewOfPerson({ name: 'C' }), 'Unassigned');
+  is('and whitespace is blank',        A.crewOfPerson(P('D', '   ')), 'Unassigned');
+  is('a crew is trimmed, not retyped', A.crewOfPerson(P('E', ' Field ')), 'Field');
+
+  /* THE ORDER IS THE ONE IT IS SAID IN, not the alphabet - which would
+     put Field first - and anything unexpected sorts between the three and
+     Unassigned rather than into the middle of them. */
+  is('Office leads',        A.crewRank('Office') < A.crewRank('Field'), true);
+  is('then Field',          A.crewRank('Field') < A.crewRank('Warehouse'), true);
+  is('a typo sits after the three', A.crewRank('Wharehouse') > A.crewRank('Warehouse'), true);
+  is('and Unassigned is last',      A.crewRank('Unassigned') > A.crewRank('Wharehouse'), true);
+
+  const people = [P('Zara', 'Field', 'Driver'), P('Ama', 'Office', 'Accountant'),
+                  P('Nil', '', ''),             P('Ben', 'Warehouse', 'Member'),
+                  P('Cal', 'Field', 'Rigger'),  P('Dee', 'Office', 'Project Manager')];
+  const g = A.groupByCrew(people);
+
+  is('the groups come in crew order',  g.map(x => x.crew),
+     ['Office', 'Field', 'Warehouse', 'Unassigned']);
+  is('and the counts are the people',  g.map(x => x.people.length), [2, 2, 1, 1]);
+  is('names inside a group are A to Z', g[0].people.map(p => p.name), ['Ama', 'Dee']);
+  is('in every group',                  g[1].people.map(p => p.name), ['Cal', 'Zara']);
+  is('nobody is lost',  g.reduce((n, x) => n + x.people.length, 0), people.length);
+
+  /* the role is untouched - it is still what somebody does */
+  is('the role is left alone', g[1].people.map(p => p.role), ['Rigger', 'Driver']);
+
+  is('an empty roster is an empty list', A.groupByCrew([]), []);
+  is('and so is nothing at all',         A.groupByCrew(null), []);
+
+  /* the shape the live roster has: three crews, many roles inside each */
+  const live = [P('One', 'Office', 'Site Engineer'), P('Two', 'Office', 'Accountant'),
+                P('Three', 'Office', 'Warehouse Manager'), P('Four', 'Field', 'Driver'),
+                P('Five', 'Field', 'Team Leader'), P('Six', 'Warehouse', 'Member')];
+  is('many roles collapse to three headings', A.groupByCrew(live).map(x => x.crew),
+     ['Office', 'Field', 'Warehouse']);
+  /* Warehouse Manager is Office, because that is where the crew column
+     puts them - the word in the job title is not the group. */
+  is('a job title is not a crew', A.groupByCrew(live)[0].people.map(p => p.name).length, 3);
+}
+
+{
+  const fs = require('fs'), path = require('path');
+  const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+  is('the month grid groups by crew',
+     /rows\.forEach\(r => \{ const k = A\.crewOfPerson\(r\.who\); /.test(page), true);
+  is('and not by role any more',
+     /const k = r\.who\.role \|\| 'Team';/.test(page), false);
+  is('the headings come in crew order',
+     /A\.crewRank\(x\) - A\.crewRank\(y\)/.test(page), true);
+  is('the team chips are the crews',
+     /const groups = A\.groupByCrew\(PEOPLE\);/.test(page), true);
+  is('and the filter matches on crew',
+     /!ROLEF \|\| A\.crewOfPerson\(p\) === ROLEF/.test(page), true);
+  is('the twelve-role chip list is gone',
+     /const r = p\.role \|\| 'Team'; roles\[r\]/.test(page), false);
+
+  /* THE ROLE DID NOT JUST DISAPPEAR. The grid row shows a name only, so
+     the heading was the one place it was written - it is on the row's
+     tooltip now rather than nowhere. */
+  is('the row still names the role somewhere',
+     page.indexOf("(r.who.role ? ' \\u00b7 ' + esc(r.who.role) : '')") > -1, true);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');

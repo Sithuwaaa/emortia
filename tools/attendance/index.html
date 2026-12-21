@@ -1063,9 +1063,13 @@ function viewDash(){
     return h;
   }
 
-  /* the grid, grouped by role the way the day sheet is */
+  /* THE GRID IS GROUPED BY CREW, NOT ROLE. Role is what somebody does -
+     Site Engineer, Rigger, Accountant - and there are twelve of them for
+     twenty-one people, so grouping by it gave twelve headings of one or
+     two. Crew is which part of the company they are in, it is already set
+     on everybody, and it is the question a month grid is read to answer. */
   const byRole = {};
-  rows.forEach(r => { const k = r.who.role || 'Team'; (byRole[k] = byRole[k] || []).push(r); });
+  rows.forEach(r => { const k = A.crewOfPerson(r.who); (byRole[k] = byRole[k] || []).push(r); });
 
   h += '<div class="panel">' + legend + '<div class="dsh-wrap"><div class="dsh-grid">' +
     '<div class="dsh-hrow"><div class="dsh-who">' + days.length + ' days</div>' +
@@ -1077,13 +1081,23 @@ function viewDash(){
       '<span class="wd">' + d.wd + '</span><span class="dn">' + d.n + '</span></div>').join('') +
     '<div class="dsh-tot"><span>P</span><span>A</span><span>LV</span><span>RATE</span></div></div>';
 
-  /* and the headings themselves, so Field does not come after Office just
-     because somebody with a low sort number happens to be in it */
-  Object.keys(byRole).sort((x, y) => x.localeCompare(y)).forEach(role => {
+  /* Office, Field, Warehouse - the order they are said in, with anything
+     unexpected after them and Unassigned last, rather than the alphabet
+     putting Field first and floating a typo into the middle. */
+  Object.keys(byRole).sort((x, y) => (A.crewRank(x) - A.crewRank(y)) || x.localeCompare(y))
+    .forEach(role => {
     h += '<div class="dsh-role">' + esc(role) + ' &#183; ' + byRole[role].length + '</div>';
     byRole[role].forEach(r => {
       h += '<div class="dsh-row"><div class="dsh-who" data-card="' + esc(r.who.id) + '" role="button" tabindex="0" ' +
-        'title="' + esc(r.who.name) + "'s month as a card" + '"><span class="dsh-pill">' +
+        /* THE ROLE MOVED INTO THE TOOLTIP when the heading became the crew.
+           The grid row only ever showed a name, and the heading above it
+           carried Driver or Rigger - group by crew and that is gone, so a
+           Field group of nine would say nothing about who does what. The
+           tiles shape still prints it under the name; here there is no
+           room for it on the row itself. */
+        'title="' + esc(r.who.name) +
+          (r.who.role ? ' \u00b7 ' + esc(r.who.role) : '') +
+          "'s month as a card" + '"><span class="dsh-pill">' +
         avatarHtml(r.who, { tint: false }) +
         '<span>' + esc(r.who.name) + '</span></span></div>' +
         r.cells.map(c => '<div class="dsh-c"><span title="' + esc(c.tip) + '" style="' + c.st + '">' + c.t + '</span></div>').join('') +
@@ -1527,10 +1541,13 @@ function lvDays(){
 /* ------------------------------------------------------------------- team */
 function viewTeamNew(){
   const q = Q.trim().toLowerCase();
-  const roles = {};
-  PEOPLE.forEach(p => { const r = p.role || 'Team'; roles[r] = (roles[r] || 0) + 1; });
-  const chips = [['', 'All', PEOPLE.length]].concat(Object.keys(roles).map(r => [r, r, roles[r]]));
-  const list = PEOPLE.filter(p => (!ROLEF || (p.role || 'Team') === ROLEF) &&
+  /* CHIPS ARE THE THREE CREWS, not the twelve roles. Twelve chips of one
+     or two people each is a list of job titles, not a filter - and it wrapped
+     onto two rows to say so. The role is still on every card. */
+  const groups = A.groupByCrew(PEOPLE);
+  const chips = [['', 'All', PEOPLE.length]]
+    .concat(groups.map(g => [g.crew, g.crew, g.people.length]));
+  const list = PEOPLE.filter(p => (!ROLEF || A.crewOfPerson(p) === ROLEF) &&
                                   (!q || String(p.name).toLowerCase().indexOf(q) > -1))
     /* A to Z by name, the way the office looks somebody up */
     .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }));
