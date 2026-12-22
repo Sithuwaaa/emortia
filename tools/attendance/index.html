@@ -2519,7 +2519,10 @@ async function exportXlsx(asImage){
       (w.notes || []).forEach(n => { if (n.person === who.id) by[n.day] = n.note; });
       x.rows.forEach(row => { const wn = by[row[0]]; if (wn) row[8] = row[8] ? row[8] + ' \u00b7 ' + wn : wn; }); } catch (e){} }
     if (asImage){ showPicture(tablePicture(x), tidy('Attendance – ' + who.name + ' – ' + span.words) + '.png', x.title); return; }
-    writeXlsx(x, [{wch:12},{wch:6},{wch:11},{wch:22},{wch:11},{wch:22},{wch:8},{wch:15},{wch:26}],
+    /* the Note column is 26 characters wide and a note is a sentence, so
+       in Excel it ran under the next cell or stopped at the edge. 64 is
+       what a site and a job actually take. */
+    writeXlsx(x, [{wch:12},{wch:6},{wch:11},{wch:22},{wch:11},{wch:22},{wch:8},{wch:15},{wch:64}],
       'Attendance', tidy('Attendance – ' + who.name + ' – ' + span.words) + '.xlsx');
     return;
   }
@@ -2607,17 +2610,39 @@ function tablePicture(x){
   const g0 = document.createElement('canvas').getContext('2d');
   const font = '600 13px ' + PICF, bold = '700 12px ' + PICF;
   const team = x.head[0] === 'Staff', dayCols = team ? x.days : 0;
+  /* THE NOTE COLUMN CARRIES SENTENCES, SO IT WRAPS INSTEAD OF BEING CUT.
+
+     Every column used to stop at 260px and anything longer was clipped
+     with an ellipsis, which is fine for a location and useless for the
+     one column somebody writes into. A day's note is a site and a job -
+     the picture showed the first thirty characters of each and the rest
+     was gone, so the column said there was a note without saying what it
+     was. It gets a wider cap and up to three lines; the row grows to fit
+     them and the ellipsis is the last resort rather than the first. */
+  const noteCol = x.head.indexOf('Note');
   const widths = x.head.map((h, j) => {
     if (team && j >= 2 && j < 2 + dayCols) return 34;
     g0.font = bold; let w = g0.measureText(String(h)).width;
     g0.font = font; x.rows.forEach(r => { w = Math.max(w, g0.measureText(String(r[j] == null ? '' : r[j])).width); });
-    return Math.min(260, Math.ceil(w) + 22); });
+    return Math.min(j === noteCol ? 430 : 260, Math.ceil(w) + 22); });
   const person = !team && x.totals;
   if (person) widths[7] = Math.max(widths[7], 118);
   const dayRows = person ? x.rows.filter(r => /^\d{4}-/.test(String(r[0]))) : [];
   const W = Math.max(person ? Math.max(760, dayRows.length * 34 + 56) : 560, widths.reduce((a, b) => a + b, 0) + 56), rowH = 32;
   const top = person ? 296 : 112;
-  const H = top + 40 + x.rows.length * rowH + 74;
+
+  /* how many lines each row's note needs, and therefore how tall it is */
+  const NOTE_LH = 16, NOTE_MAX = 3;
+  g0.font = font;
+  const noteLines = x.rows.map(r => noteCol < 0 ? null :
+    wrapLines(g0, String(r[noteCol] == null ? '' : r[noteCol]), widths[noteCol] - 12, NOTE_MAX));
+  const rowHs = x.rows.map((r, i) => {
+    const n = noteLines[i] ? noteLines[i].length : 1;
+    return n > 1 ? 14 + n * NOTE_LH : rowH; });
+  const rowYs = []; let acc = top + 40;
+  rowHs.forEach(hgt => { rowYs.push(acc); acc += hgt; });
+  const bodyH = acc - (top + 40);
+  const H = top + 40 + bodyH + 74;
   const { c, g } = picCanvas(W, H);
   picBand(g, W, 90, x.title, '');
   g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 12.5px ' + PICF;
@@ -2655,10 +2680,10 @@ function tablePicture(x){
     String(h).split(' ').forEach((part, i, all) => g.fillText(part, hx, top + (all.length > 1 ? 15 + i * 13 : 23)));
     cx += widths[j]; });
   x.rows.forEach((r, i) => {
-    const y = top + 40 + i * rowH; cx = 28;
-    if (i % 2) { g.fillStyle = '#faf8fc'; g.fillRect(20, y, W - 40, rowH); }
+    const y = rowYs[i], hRow = rowHs[i]; cx = 28;
+    if (i % 2) { g.fillStyle = '#faf8fc'; g.fillRect(20, y, W - 40, hRow); }
     const st = person && /^\d{4}-/.test(String(r[0])) ? personState(r[7]) : '';
-    if (st && PIC[st]){ g.fillStyle = PIC[st]; rr(g, 22, y + 6, 4, rowH - 12, 2); g.fill(); }
+    if (st && PIC[st]){ g.fillStyle = PIC[st]; rr(g, 22, y + 6, 4, hRow - 12, 2); g.fill(); }
     r.forEach((v, j) => {
       if (person && j === 7 && v && /^\d{4}-/.test(String(r[0]))){
         const k = personState(v), col = PIC[k] || '#b8b0c4', txt = clip(g, String(v), widths[j] - 26);
@@ -2671,6 +2696,10 @@ function tablePicture(x){
       const s = team && j >= 2 && j < 2 + dayCols ? picState(v) : '';
       if (s){ rr(g, cx + 5, y + 5, 24, 22, 6); g.fillStyle = PIC[s]; g.fill();
         g.fillStyle = '#fff'; g.font = '800 10px ' + PICF; g.textAlign = 'center'; g.fillText(String(v), cx + 17, y + 20); }
+      else if (j === noteCol && noteLines[i] && noteLines[i].length > 1){
+        /* the note it wrapped, drawn line by line down the taller row */
+        g.fillStyle = '#3b3346'; g.font = font; g.textAlign = 'left';
+        noteLines[i].forEach((ln, k) => g.fillText(ln, cx + 6, y + 19 + k * NOTE_LH)); }
       else { g.fillStyle = j === 0 ? PIC.ink : '#3b3346'; g.font = j === 0 ? '700 13px ' + PICF : font;
         g.textAlign = (team && j >= 2) ? 'center' : 'left';
         const t = clip(g, String(v == null ? '' : v), widths[j] - 12);
@@ -2689,6 +2718,41 @@ function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(
   return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
 function clip(g, t, w){ if (g.measureText(t).width <= w) return t;
   while (t.length > 1 && g.measureText(t + '\u2026').width > w) t = t.slice(0, -1); return t + '\u2026'; }
+/* Text broken onto at most max lines at width w, as an array. The last line
+   is clipped if the text still does not fit, so this never silently drops
+   the tail - it ends in an ellipsis exactly where one is honest.
+
+   A single word longer than the line (a site code with underscores, which
+   is most of what goes in a note) cannot be broken on a space, so it is cut
+   by character rather than overflowing the column. */
+function wrapLines(g, t, w, max){
+  const words = String(t == null ? '' : t).split(/\s+/).filter(Boolean);
+  if (!words.length) return [''];
+  const out = []; let line = '';
+  for (let i = 0; i < words.length; i++){
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (g.measureText(test).width <= w){ line = test; continue; }
+
+    /* THE LAST LINE SWALLOWS WHATEVER IS LEFT, clipped. This has to be
+       checked before the line in hand is pushed: push first and the room
+       is gone, and the tail is dropped with nothing on screen to say so -
+       which is the exact failure this function was written to end. */
+    if (out.length === max - 1){
+      out.push(clip(g, (line ? line + ' ' : '') + words.slice(i).join(' '), w));
+      return out; }
+
+    /* otherwise start a fresh line and try this word again on it */
+    if (line){ out.push(line); line = ''; i--; continue; }
+
+    /* one word wider than the whole column - a site code, usually - cannot
+       break on a space, so it is cut by character rather than running past
+       the edge of the cell */
+    let part = words[i];
+    while (part.length > 1 && g.measureText(part).width > w) part = part.slice(0, -1);
+    out.push(part); words[i] = words[i].slice(part.length); i--; }
+  if (line) out.push(line);
+  return out.length ? out.slice(0, max) : [''];
+}
 function wrapText(g, t, x, y, w, lh, max){ const words = String(t).split(' '); let line = '', n = 0;
   for (const wd of words){ const test = line ? line + ' ' + wd : wd;
     if (g.measureText(test).width > w && line){ if (++n > max) return; g.fillText(n === max ? clip(g, line + ' ' + words.slice(words.indexOf(wd)).join(' '), w) : line, x, y); y += lh; line = wd; if (n === max) return; }
