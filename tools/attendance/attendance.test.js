@@ -180,9 +180,36 @@ console.log('\nthe roster');
   is('and is trimmed',              [p.name, p.role], ['Nimal','Rigger']);
   is('an id is minted if there is none', p.id.length > 3, true);
   is('a role may be blank',         A.cleanPerson({ name:'Kasun' }).role, '');
-  is('sort first, then the name',
+  /* THE NAME COMES FIRST NOW, not the sort field.
+
+     sort is written once, when a person is added, as the roster length
+     plus one, and nothing in the tool can change it afterwards - so it
+     was never an arrangement anybody made, only the order people were
+     entered in. On the live roster that runs 18, 19, 401, 402, which is
+     no order at all to somebody looking for a name on the clock-in
+     sheet. This used to assert sort won; it asserts the name does. */
+  is('the name comes first',
      A.sortPeople([{name:'Zoe',sort:2},{name:'Ann',sort:2},{name:'Bob',sort:1}]).map(x=>x.name),
-     ['Bob','Ann','Zoe']);
+     ['Ann','Bob','Zoe']);
+  is('and the entry order no longer shows through',
+     A.sortPeople([{name:'Zara',sort:1},{name:'Ama',sort:99}]).map(x=>x.name),
+     ['Ama','Zara']);
+  is('case does not split the alphabet',
+     A.sortPeople([{name:'bravo'},{name:'Alpha'},{name:'Charlie'}]).map(x=>x.name),
+     ['Alpha','bravo','Charlie']);
+
+  /* TWO PEOPLE WITH THE SAME NAME MUST NOT SWAP BETWEEN PAINTS. sort
+     breaks the tie, and the id breaks that - so the pair holds one
+     position instead of trading places every render. */
+  is('a repeated name falls back to sort',
+     A.sortPeople([{name:'Nimal',sort:7,id:'b'},{name:'Nimal',sort:3,id:'a'}]).map(x=>x.sort),
+     [3, 7]);
+  is('and to the id when even that matches',
+     A.sortPeople([{name:'Nimal',sort:3,id:'b'},{name:'Nimal',sort:3,id:'a'}]).map(x=>x.id),
+     ['a', 'b']);
+  is('sorting does not disturb the roster it was given', (() => {
+     const given = [{name:'Zoe',sort:1},{name:'Ann',sort:2}];
+     A.sortPeople(given); return given.map(x => x.name); })(), ['Zoe','Ann']);
 }
 
 console.log('\nsomebody on leave');

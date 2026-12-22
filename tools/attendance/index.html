@@ -990,14 +990,12 @@ function dashRow(p, days){
 
 function viewDash(){
   const days = dashDays();
-  /* A TO Z HERE, WHATEVER THE ROSTER ORDER IS.
+  /* A TO Z HERE TOO, AND NOT ONLY BECAUSE PEOPLE ARRIVES THAT WAY.
 
-     PEOPLE comes back from sortPeople, which puts the manual sort field
-     first and the name second - so the Field group ran 18, 19, 401, 402
-     and read as no order at all to anybody looking for a name. That
-     ordering is worth keeping where somebody arranged it, which is the day
-     sheet; a month grid of twenty-five names is a thing you scan for one
-     name, and for that only the alphabet helps. */
+     sortPeople sorts by name now, so this is already true when the rows
+     are built - but the grid should not quietly depend on who sorted what
+     upstream. Sorting here as well costs one pass over twenty-one rows and
+     means the grid is right whatever order it is handed. */
   const rows = PEOPLE.map(p => dashRow(p, days))
     .sort((x, y) => String(x.who.name).localeCompare(String(y.who.name), undefined, { sensitivity: 'base' }));
   LASTDASH = { days, rows, ym: DYM };

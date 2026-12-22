@@ -792,9 +792,26 @@
     return out;
   }
 
+  /* THE ROSTER IS A TO Z, EVERYWHERE IT IS SHOWN.
+
+     This used to lead with the sort field, which sounds like an order
+     somebody chose. Nothing in the tool sets it: it is written once when
+     a person is added, as the roster length plus one, and there is no way
+     to change it afterwards. So it was the order people happened to be
+     entered in, which on the live roster runs 18, 19, 401, 402, 403, 406 -
+     invisible to anybody reading the list, and the clock-in sheet is read
+     by looking for a name.
+
+     Name first now. sort is kept as the tie-break so two people with the
+     same name hold a stable position rather than swapping between paints,
+     and id settles it if even that matches. The column is left in place
+     and still written on insert; it is simply no longer what orders
+     anything. Whether to drop it is a separate question. */
   function sortPeople(people) {
     return (people || []).slice().sort(function (a, b) {
-      return (a.sort - b.sort) || String(a.name).localeCompare(String(b.name));
+      return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) ||
+             ((a.sort || 0) - (b.sort || 0)) ||
+             String(a.id).localeCompare(String(b.id));
     });
   }
 
