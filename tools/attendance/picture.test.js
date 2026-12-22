@@ -100,5 +100,76 @@ console.log('\nthe picture gives the note column room');
      /\{wch:15\},\{wch:26\}\]/.test(PAGE), false);
 }
 
+console.log('\nthe export can pick some of the team');
+{
+  /* whoWords and pickedPeople decide what the caption says and which rows
+     the sheet gets. Both are lifted and run against a stand-in roster. */
+  const mk = src => new Function('PEOPLE', 'XWHOM', 'XWHO', 'XPICK',
+    lift(src, 'pickedPeople') + '\n' + lift(src, 'whoWords') +
+    '\nreturn { pickedPeople: pickedPeople, whoWords: whoWords };');
+  const F2 = mk(PAGE);
+  const roster = [{ id:'z1', name:'Ama' }, { id:'z2', name:'Ben' }, { id:'z3', name:'Cal' },
+                  { id:'z4', name:'Dee' }, { id:'z5', name:'Eve' }];
+  const at = (whom, pick, who) => F2(roster, whom, who || '', pick || []);
+
+  is('nobody picked says so', at('some', []).whoWords(), 'Nobody picked yet');
+  is('and the sheet would be empty', at('some', []).pickedPeople().length, 0);
+
+  /* A FEW READ BETTER AS NAMES. "3 of 5 people" is a number to go and check;
+     the names are the answer. */
+  is('one is named',        at('some', ['z2']).whoWords(), 'Ben');
+  is('three are named',     at('some', ['z1','z2','z3']).whoWords(), 'Ama, Ben, Cal');
+  is('four become a count', at('some', ['z1','z2','z3','z4']).whoWords(), '4 of 5 people');
+
+  /* PICKING EVERYBODY IS THE WHOLE TEAM, and should say the same thing the
+     whole-team button says rather than "5 of 5". */
+  is('all of them is the team',
+     at('some', ['z1','z2','z3','z4','z5']).whoWords(), 'The whole team');
+
+  /* AN ID LEFT BEHIND BY SOMEBODY TAKEN OFF THE ROSTER MUST NOT EXPORT.
+     The selection is ids, so this is the case that would otherwise put a
+     ghost row in the sheet - or crash reading a name off undefined. */
+  const stale = at('some', ['z2', 'gone-from-the-roster']);
+  is('a stale id is dropped', stale.pickedPeople().map(p => p.name), ['Ben']);
+  is('and is not counted',    stale.whoWords(), 'Ben');
+
+  /* the order is the roster's, not the order they were clicked in */
+  is('the picked come out in roster order',
+     at('some', ['z4','z1','z3']).pickedPeople().map(p => p.name), ['Ama','Cal','Dee']);
+
+  /* the other two modes are untouched */
+  is('the whole team still says so', at('team', []).whoWords(), 'The whole team');
+  is('one person is that person',    at('person', [], 'z3').whoWords(), 'Cal');
+  is('and falls back to the first',  at('person', [], 'nobody').whoWords(), 'Ama');
+  is('an empty roster does not throw',
+     F2([], 'person', '', []).whoWords(), 'Nobody on the roster');
+}
+
+console.log('\nthe picker is wired to the panel');
+{
+  is('there is a third choice',
+     /\[\['team','The whole team'\],\['some','Some of them'\],\['person','One person'\]\]/.test(PAGE), true);
+  is('a crew heading takes the whole crew',
+     /const ids = PEOPLE\.filter\(p => A\.crewOfPerson\(p\) === crew\)\.map\(p => p\.id\);/.test(PAGE), true);
+  is('a crew already in comes out again',
+     /if \(all\) XPICK = XPICK\.filter\(id => ids\.indexOf\(id\) < 0\);/.test(PAGE), true);
+  is('the caption says who as well as when',
+     /esc\(whoWords\(\)\) \+ ' \\u00b7 ' \+ esc\(span\.words\)/.test(PAGE), true);
+  is('both buttons are off with nobody picked',
+     /const none = XWHOM === 'some' && !pickedPeople\(\)\.length;/.test(PAGE), true);
+  is('the export reuses the team sheet',
+     /const x = A\.rangeTeamRows\(folk, r\.records, leave, span\.from, span\.to,/.test(PAGE), true);
+  is('and refuses an empty selection',
+     /if \(!folk\.length\)\{ toast\('Pick at least one person'\); return; \}/.test(PAGE), true);
+
+  /* THE CREW BUTTON USES THE THEME'S ACCENT, not a tint of an undefined
+     variable - --accentRGB is empty in this tool, so the fallback painted a
+     pink chip inside a teal page. */
+  is('the crew button takes the accent itself',
+     /\.xp-crew\.on\{border-color:var\(--accent\);background:var\(--accent\);color:var\(--accent-ink\)\}/.test(PAGE), true);
+  is('and not the tint that falls back to pink',
+     /\.xp-crew\.on\{[^}]*accentRGB/.test(PAGE), false);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

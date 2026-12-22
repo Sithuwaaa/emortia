@@ -314,6 +314,26 @@
   .xp-in option{background:#1b1420;color:#f3e9f2}
   .xp-in[type="date"]::-webkit-calendar-picker-indicator,
   .xp-in[type="month"]::-webkit-calendar-picker-indicator{filter:invert(1) opacity(.65)}
+  .xp-pickrow{justify-content:space-between}
+  .xp-pickacts{display:flex;gap:6px;margin-left:auto}
+  .xp-mini{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;
+    cursor:pointer;background:var(--card-2);border:1px solid var(--line3);color:var(--text)}
+  .xp-mini:hover:not(:disabled){border-color:var(--accent)}
+  .xp-mini:disabled{opacity:.45;cursor:default}
+  /* a crew and its people on one line, the heading doubling as the button
+     that takes or drops the whole crew */
+  .xp-pick{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .xp-crew{font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;padding:7px 10px;border-radius:8px;cursor:pointer;flex:none;
+    background:var(--card-2);border:1px solid var(--line3);color:var(--muted);min-width:116px;
+    text-align:left}
+  .xp-crew:hover{border-color:var(--accent);color:var(--text)}
+  /* the accent itself, not a translucent tint of it: --accentRGB is not
+     defined in every category, and the chips only look right because a
+     later rule overrides them. A tint that falls back to pink inside a
+     teal tool is how that gap shows up. */
+  .xp-crew.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .xp-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 220px}
   .xp-out{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
     border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
   .xp-out span{font-size:13px;color:var(--muted)}
@@ -625,6 +645,10 @@ let XPERIOD = 'month';       // day | week | month
 let XDATE = DAY;             // any date inside the stretch being asked for
 let XTO = DAY;               // the last day, when the stretch is a custom one (XDATE is then the first)
 let XWHO = '';               // which person, when XWHOM is 'person'
+/* Which people, when XWHOM is 'some'. Ids rather than rows, so somebody
+   taken off the roster drops out of the selection instead of exporting as a
+   ghost - the list is always filtered against PEOPLE before it is used. */
+let XPICK = [];
 let OLD = 90;                                   // how old a picture has to be to be swept
 let TAB = 'dash';                               // dash | day | leave | team | links
 /* the month view: which month, which shape, and the month itself once it
@@ -1972,6 +1996,23 @@ function wireOffice(sheet, late){
   const xt = $('xto');
   if (xt) xt.onchange = () => { XTO = xt.value || XTO; paint(); };
   const wh = $('xwho'); if (wh) wh.onchange = () => { XWHO = wh.value; };
+
+  /* the selection. Each of these repaints, because the caption, the crew
+     buttons and the two export buttons all read the same list. */
+  document.querySelectorAll('[data-xpick]').forEach(b => b.onclick = () => {
+    const id = b.dataset.xpick, i = XPICK.indexOf(id);
+    if (i > -1) XPICK.splice(i, 1); else XPICK.push(id);
+    paint(); });
+  document.querySelectorAll('[data-xcrew]').forEach(b => b.onclick = () => {
+    const crew = b.dataset.xcrew;
+    const ids = PEOPLE.filter(p => A.crewOfPerson(p) === crew).map(p => p.id);
+    /* a crew already wholly in comes out; anything else goes wholly in */
+    const all = ids.length && ids.every(id => XPICK.indexOf(id) > -1);
+    if (all) XPICK = XPICK.filter(id => ids.indexOf(id) < 0);
+    else ids.forEach(id => { if (XPICK.indexOf(id) < 0) XPICK.push(id); });
+    paint(); });
+  const pa = $('xpall'); if (pa) pa.onclick = () => { XPICK = PEOPLE.map(p => p.id); paint(); };
+  const pn = $('xpnone'); if (pn) pn.onclick = () => { XPICK = []; paint(); };
   const x = $('xls'); if (x) x.onclick = () => exportXlsx();
   const xp = $('xpng'); if (xp) xp.onclick = () => exportXlsx(true);
   /* One picture, fetched when it is asked for and kept for the rest of the
@@ -2409,9 +2450,37 @@ function viewExport(){
   let h = '<div class="sec">Export</div><div class="xp">';
 
   h += '<div class="xp-row"><span class="xp-lab">About</span><div class="xp-seg">' +
-    [['team','The whole team'],['person','One person']].map(o =>
+    [['team','The whole team'],['some','Some of them'],['person','One person']].map(o =>
       '<button class="xp-b' + (XWHOM === o[0] ? ' on' : '') + '" data-xwhom="' + o[0] + '">' +
       o[1] + '</button>').join('') + '</div></div>';
+
+  if (XWHOM === 'some'){
+    /* A CHIP A PERSON, GROUPED THE WAY EVERYTHING ELSE IS. The office asks
+       for a crew's month far more often than for a list of names it typed
+       out, so each crew heading is itself the button that takes the whole
+       crew - and the chips underneath let one person be dropped from it.
+
+       The count is in the caption rather than only in the chips, because
+       nine of twenty-one selected looks much like eleven at a glance. */
+    const picked = pickedPeople();
+    const inPick = id => XPICK.indexOf(id) > -1;
+    h += '<div class="xp-row xp-pickrow"><span class="xp-lab">Who</span>' +
+      '<div class="xp-pickacts">' +
+        '<button type="button" class="xp-mini" id="xpall">Everybody</button>' +
+        '<button type="button" class="xp-mini" id="xpnone"' +
+          (picked.length ? '' : ' disabled') + '>Clear</button></div></div>';
+    A.groupByCrew(PEOPLE).forEach(gr => {
+      const all = gr.people.every(p => inPick(p.id));
+      h += '<div class="xp-pick">' +
+        '<button type="button" class="xp-crew' + (all ? ' on' : '') + '" data-xcrew="' +
+          esc(gr.crew) + '" title="' + (all ? 'Drop' : 'Take') + ' the whole crew">' +
+          esc(gr.crew) + ' \u00b7 ' + gr.people.length + '</button>' +
+        '<div class="xp-chips">' + gr.people.map(p =>
+          '<button type="button" class="tm-chip' + (inPick(p.id) ? ' on' : '') +
+          '" data-xpick="' + esc(p.id) + '" aria-pressed="' + (inPick(p.id) ? 'true' : 'false') +
+          '">' + esc(p.name) + '</button>').join('') + '</div></div>';
+    });
+  }
 
   if (XWHOM === 'person'){
     h += '<div class="xp-row"><span class="xp-lab">Who</span>' +
@@ -2442,10 +2511,38 @@ function viewExport(){
       : '<input type="date" id="xdate" class="xp-in" value="' + esc(XDATE) + '" max="' +
         esc(A.dstr(new Date())) + '">') + '</div>';
 
-  h += '<div class="xp-out"><span>' + esc(span.words) + '</span>' +
-    '<button class="lk-btn go" id="xls">' + (BUSY ? 'Working\u2026' : 'Export to Excel') +
-    '</button><button class="lk-btn" id="xpng" title="The same sheet as a picture">Image</button></div>';
+  /* WHAT IS ABOUT TO BE EXPORTED, NOT JUST WHEN. The stretch was the only
+     thing in this line, which was enough when the choice was the team or
+     one person; with a selection it has to say how many, or an export of
+     six people and an export of sixteen read identically before you open
+     the file. Nobody picked is said plainly, and both buttons are off. */
+  const none = XWHOM === 'some' && !pickedPeople().length;
+  h += '<div class="xp-out"><span>' + esc(whoWords()) + ' \u00b7 ' + esc(span.words) + '</span>' +
+    '<button class="lk-btn go" id="xls"' + (none ? ' disabled' : '') + '>' +
+    (BUSY ? 'Working\u2026' : 'Export to Excel') +
+    '</button><button class="lk-btn" id="xpng"' + (none ? ' disabled' : '') +
+    ' title="The same sheet as a picture">Image</button></div>';
   return h + '</div>';
+}
+
+/* The people the panel is currently asking for, in roster order.
+
+   Always derived from PEOPLE rather than trusted from XPICK, so an id left
+   behind by somebody taken off the roster cannot reach the export. */
+function pickedPeople(){ return PEOPLE.filter(p => XPICK.indexOf(p.id) > -1); }
+
+/* Who the sheet is about, in words - the other half of what exportSpan says. */
+function whoWords(){
+  if (XWHOM === 'team') return 'The whole team';
+  if (XWHOM === 'person'){
+    const w = PEOPLE.find(p => p.id === XWHO) || PEOPLE[0];
+    return w ? w.name : 'Nobody on the roster'; }
+  const n = pickedPeople().length;
+  if (!n) return 'Nobody picked yet';
+  if (n === PEOPLE.length) return 'The whole team';
+  /* a handful reads better as names than as a number */
+  if (n <= 3) return pickedPeople().map(p => p.name).join(', ');
+  return n + ' of ' + PEOPLE.length + ' people';
 }
 
 /* The stretch the panel is currently asking for, and how to say it in words. */
@@ -2527,12 +2624,21 @@ async function exportXlsx(asImage){
     return;
   }
 
-  const x = A.rangeTeamRows(PEOPLE, r.records, leave, span.from, span.to,
-    late, today, hols, 'Daily attendance \u2013 the team \u2013 ' + span.words);
+  /* A SELECTION IS THE TEAM SHEET WITH FEWER ROWS IN IT. rangeTeamRows
+     already takes the people it should cover, so there is no second shape
+     here and nothing for the two to drift apart over - only a shorter list
+     and a title that says whose. */
+  const some = XWHOM === 'some';
+  const folk = some ? pickedPeople() : PEOPLE;
+  if (!folk.length){ toast('Pick at least one person'); return; }
+  const label = some ? whoWords() : 'the team';
+  const x = A.rangeTeamRows(folk, r.records, leave, span.from, span.to,
+    late, today, hols, 'Daily attendance \u2013 ' + label + ' \u2013 ' + span.words);
   const cols = [{wch:22},{wch:14}].concat(
     new Array(x.days).fill({wch:6}), [{wch:9},{wch:7},{wch:10},{wch:8},{wch:9},{wch:9}]);
-  if (asImage){ showPicture(tablePicture(x), tidy('Attendance – the team – ' + span.words) + '.png', x.title); return; }
-  writeXlsx(x, cols, 'Attendance', tidy('Attendance – the team – ' + span.words) + '.xlsx');
+  const stem = 'Attendance – ' + label + ' – ' + span.words;
+  if (asImage){ showPicture(tablePicture(x), tidy(stem) + '.png', x.title); return; }
+  writeXlsx(x, cols, 'Attendance', tidy(stem) + '.xlsx');
 }
 
 /* ---------------------------------------------------------------- pictures
