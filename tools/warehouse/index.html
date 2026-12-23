@@ -1343,6 +1343,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
         <div class="tb" style="flex-direction:column;align-items:stretch">
           <input class="in" id="rq" placeholder="IBN / IBR no, site, SN inside…">
           <div class="seg" id="rf"><button data-f="" class="on">All</button><button data-f="IN">New stock</button><button data-f="RT">Site returns</button></div>
+          <div class="tsa" id="rSa" hidden><label><input type="checkbox" class="tickbox" id="rSaBox" onchange="tkAllShown('IN',this.checked)"><span id="rSaL">Select all</span></label></div>
         </div>
         <div class="selbar tsel" id="rSel" hidden></div>
         <div class="tlist" id="rList"></div>
@@ -1359,6 +1360,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
         <div class="tb" style="flex-direction:column;align-items:stretch">
           <input class="in" id="iq" placeholder="OBS / OBT no, site, project, SN inside…">
           <div class="seg" id="if"><button data-f="" class="on">All</button><button data-f="site">To site</button><button data-f="party">To 3rd party</button></div>
+          <div class="tsa" id="iSa" hidden><label><input type="checkbox" class="tickbox" id="iSaBox" onchange="tkAllShown('DN',this.checked)"><span id="iSaL">Select all</span></label></div>
         </div>
         <div class="selbar tsel" id="iSel" hidden></div>
         <div class="tlist" id="iList"></div>
@@ -1413,7 +1415,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=103"></script>
+<script src="warehouse.js?v=104"></script>
 <style id="wh-wh24-green">
 /* Tooway Warehouse in the WH24 colours, 14 Dec 2026: every blue and navy literal above was moved to the WH24 green,
    and the ground and panels take WH24's own values. Colours only - layout, motion and behaviour are untouched. */
@@ -1896,6 +1898,22 @@ html:not(#_) .pt{background:linear-gradient(150deg,color-mix(in srgb,var(--lc) 2
 html:not(#_) .pt .q{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;display:inline-flex;align-items:baseline;gap:4px;padding:2px 14px 4px;border-radius:14px;color:#fff !important;
   background:linear-gradient(160deg,color-mix(in srgb,var(--lc) 80%,#fff),color-mix(in srgb,var(--lc) 60%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px -10px color-mix(in srgb,var(--lc) 80%,#000)}
 html:not(#_) .pt .q small{color:rgba(255,255,255,.85) !important}
+</style>
+<style id="wh-tksel">
+/* SELECT ALL AND THE TICKED ROW (23 Dec 2026). The row sits with the filters because the bar that holds
+   Clear and Delete is hidden until something is ticked. The selected look has to be written here, after
+   wh-levels, because the dark-theme rules above paint every .tic with an !important gradient. */
+.tsa{display:flex;align-items:center;padding:2px 2px 0}
+/* display:flex outranks the hidden attribute, so the row would have stayed on screen for a
+   non-owner with nothing in it - hidden.test.js caught that before it shipped */
+.tsa[hidden]{display:none}
+.tsa label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--dim);user-select:none}
+.tsa label:hover{color:var(--ink)}
+.tsa .tickbox{margin:0}
+/* :not(#_) is how the rules above reach past the theme sheets, and one of them paints every
+   unopened row - so a ticked row has to carry the same weight or it is painted back over. */
+html:not([data-theme="light"]):not(#_) .tlist>.tic.sel{background:rgba(126,226,139,.15) !important;border-color:var(--ok) !important}
+html[data-theme="light"]:not(#_) .tlist>.tic.sel{background:#e9f8ec !important;border-color:var(--ok) !important}
 </style>
 <style id="wh-note">
 /* THE PRINTED NOTE (D4, approved 23 Dec 2026) - drawn by noteHTML in warehouse.js. Navy and sky blue on white,

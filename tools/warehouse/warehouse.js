@@ -552,7 +552,9 @@ function find(q){
   if(tk.length||viaSn.length) h+='<h5>Tickets</h5>'+[...tk,...viaSn].map(t=>`<div class="fi" onclick="openTicket('${t.id}')"><span class="tk ${tkCls(t.id)}">${hlt(t.id,q)}</span><div class="t"><b>${ticketTitle(t)}</b><span>${dshort(t.date)} · ${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'}${viaSn.includes(t)?' · contains this SN':''}</span></div></div>`).join('');
   box.innerHTML=h||'<div class="empty">Nothing matches.</div>'; box.hidden=false;
 }
-function destTitle(t){ return t.dest==='party'?`To ${esc(t.party)} · 3rd party · ${esc(t.purpose)}`:`To ${t.site} · ${esc(t.siteName)}`; }
+/* THE SEPARATOR BELONGS TO THE THING AFTER IT. Purpose is optional and both of his 3rd-party notes
+   leave it empty, so every one of them read "ESLL · 3rd party ·" and stopped on the dot. */
+function destTitle(t){ return t.dest==='party'?`To ${esc(t.party)} · 3rd party${t.purpose?' · '+esc(t.purpose):''}`:`To ${t.site} · ${esc(t.siteName)}`; }
 /* raw text - every caller escapes it */
 const siteCell=t=>t.site||(t.sites&&t.sites.length>1?t.sites.join(' · '):'');
 /* THE NOTE'S WAREHOUSE AND VENDOR, read off its rows. 053 put from_wh
@@ -786,7 +788,7 @@ function renderRList(){
 function renderIList(){
   setTimeout(drawTkBar,0);
   const q=$('#iq').value.trim();
-  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!iFilter||(t.dest||'site')===iFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party · ${esc(t.purpose)}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
+  $('#iList').innerHTML=tickets.filter(t=>t.type==='DN'&&(!iFilter||(t.dest||'site')===iFilter)&&(!proj||t.project===proj)&&ticketMatches(t,q)).sort(byNo).map(t=>`<div class="tic ${iSel===t.id?'on':''}${tkSel.has(t.id)?' sel':''}" onclick="openTicket('${t.id}')"><div class="a">${tkBox(t)}<span class="tk dn">${t.id}</span><span class="st ${kindChip(t)[0]}">${kindChip(t)[1]}</span><span class="d">${dtshort(t)}</span></div><div class="b">${t.dest==='party'?`<span style="color:var(--tp)">${esc(t.party)}</span> · 3rd party${t.purpose?' · '+esc(t.purpose):''}`:`${t.site} · ${esc(t.siteName)}`}</div><div class="c">${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'} · asked by ${esc(t.requestedBy)}</div></div>`).join('')||'<div class="empty">No outbound notes.</div>';
   $('#nDn').textContent=tickets.filter(t=>t.type==='DN').length;
 }
 function openTicket(id){ syncSettle();
@@ -3199,12 +3201,37 @@ async function saveReturn(){
    take its metres back) is refused on its own and the rest still go,
    exactly as removing them one at a time would behave. */
 let tkSel=new Set();
-function tkTick(id,on){ on?tkSel.add(id):tkSel.delete(id); drawTkBar(); }
+function tkTick(id,on){ on?tkSel.add(id):tkSel.delete(id); tkMark(id,on); drawTkBar(); }
+/* A TICKED NOTE HAS TO LOOK TICKED. The class was already written on render, and nothing styled it
+   or put it on when the box was clicked - so a selection was a 13px box at the left of a 358px row
+   and the only count was in a bar that scrolls away. */
+function tkMark(id,on){ const b=document.querySelector('.tsel-box[data-id="'+id+'"]');
+  const tic=b&&b.closest('.tic'); if(tic) tic.classList.toggle('sel',!!on); }
+const tkShownIds = kind => [...document.querySelectorAll('#'+(kind==='DN'?'iList':'rList')+' .tsel-box')]
+  .map(b=>b.getAttribute('data-id'));
 function tkClear(){ tkSel.clear(); renderRList(); renderIList(); }
+/* SELECT ALL, WHERE A SELECTION STARTS. The bar holding Clear and Delete only appears once something
+   is ticked, so it could never hold the control that ticks the first one. This sits with the filters
+   instead and takes WHAT IS SHOWN, not everything: a filter or a search is how he narrows to the set
+   he means, and a Select all that ignored it would be a different and much worse button. */
 function tkAllShown(kind,on){
   document.querySelectorAll('#'+(kind==='DN'?'iList':'rList')+' .tsel-box').forEach(b=>{
-    const id=b.getAttribute('data-id'); on?tkSel.add(id):tkSel.delete(id); b.checked=on; });
+    const id=b.getAttribute('data-id'); on?tkSel.add(id):tkSel.delete(id); b.checked=on;
+    const tic=b.closest('.tic'); if(tic) tic.classList.toggle('sel',on); });
   drawTkBar();
+}
+/* half-ticked when some of what is shown is on, so the box says which of the three states it is in */
+function drawTkSa(){
+  for(const [sa,kind] of [['rSa','IN'],['iSa','DN']]){
+    const row=$('#'+sa); if(!row) continue;
+    const shown=tkShownIds(kind), n=shown.filter(id=>tkSel.has(id)).length;
+    row.hidden=!(OWNER()&&shown.length);
+    if(row.hidden) continue;
+    const box=$('#'+sa+'Box'); if(!box) continue;
+    box.checked=n>0&&n===shown.length;
+    box.indeterminate=n>0&&n<shown.length;
+    $('#'+sa+'L').textContent=n?`${n} of ${shown.length} selected`:`Select all ${shown.length}`;
+  }
 }
 const tkBox=t=>OWNER()
   ? `<input type="checkbox" class="tickbox tsel-box" data-id="${esc(t.id)}"${tkSel.has(t.id)?' checked':''} onclick="event.stopPropagation()" onchange="tkTick('${esc(t.id)}',this.checked)" title="Select for deletion">`
@@ -3219,6 +3246,7 @@ function drawTkBar(){
       +`<button class="btn sm" onclick="tkClear()">Clear</button>`
       +`<button class="btn sm danger" onclick="deleteSelectedNotes('${kind}')">Delete ${mine.length} note${mine.length===1?'':'s'}</button>`;
   }
+  drawTkSa();
 }
 /* one call per note, so each refusal is its own and the rest still go */
 async function deleteSelectedNotes(kind){
