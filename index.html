@@ -3215,6 +3215,131 @@ footer::before{height:90px !important;
 html.tl-on footer{background:transparent !important;}
 html.tl-on footer::before{display:none !important;}
 
+/* ===========================================================================
+   HOME · ONE STILL STAGE (approved 24 Dec 2026)
+   The front page no longer scrolls up. .hm-flow is a tall run of scroll;
+   .hm-stage is pinned in the room between the header and the player (the
+   same --ppTop and --ppBot the poetry stage measures), and the six scenes
+   sit on top of each other in it. The script at the foot of the page reads
+   how far through the run the page is and plays them in turn: each piece
+   comes in from its side, holds, and flies apart again - the last two flip
+   in and out like cards. Every scene is laid out inside that room with a
+   gap above it and a deeper one below for the player's lead-in, so no edge
+   of a tile ever runs under either bar.
+   =========================================================================== */
+.hm-flow{position:relative;margin:0 calc(50% - 50vw);width:100vw;height:900vh;}
+.hm-stage{position:sticky;top:var(--ppTop,64px);overflow:hidden;perspective:1800px;
+  height:calc(100vh - var(--ppTop,64px) - var(--ppBot,0px));}
+.hm-scene{position:absolute;inset:0;box-sizing:border-box;padding:18px 3vw 84px;
+  display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden;
+  --h:calc(100vh - var(--ppTop,64px) - var(--ppBot,0px) - 102px);}
+.hm-scene[data-k="0"]{visibility:visible;}
+.hm-scene.on{pointer-events:auto;}
+.hm-scene.full{padding-left:0;padding-right:0;}
+.hm-it{will-change:transform,opacity,filter;}
+
+/* the ring of sleeves round the name; --z (how wide it stands) is the script's */
+.hm-ring{position:absolute;width:210px;height:210px;transform-style:preserve-3d;will-change:transform;}
+.hm-rc{position:absolute;inset:0;padding:0;border:0;background:none;cursor:pointer;
+  transform:rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--z,360px));}
+.hm-rc img{display:block;width:100%;height:100%;object-fit:cover;border-radius:24px;
+  border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 60px -20px rgba(0,0,0,.85);}
+.hm-rc:hover img,.hm-rc:focus-visible img{box-shadow:0 0 0 3px #ffc2d1,0 30px 60px -20px rgba(0,0,0,.85);}
+.hm-mid{position:relative;z-index:5;box-sizing:border-box;width:min(980px,68vw);padding:56px 60px 60px;text-align:center;
+  border-radius:28px;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(150deg,rgba(60,20,32,.55),rgba(30,10,18,.42));
+  -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 70px -30px rgba(0,0,0,.8);}
+.hm-badge{display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(23,13,16,.35);color:#f7edf0;
+  font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;}
+.hm-badge i{width:7px;height:7px;border-radius:50%;background:#e87a94;}
+.hm-big{margin:18px 0 10px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:clamp(100px,12vw,210px);line-height:.85;letter-spacing:-.065em;color:#f7edf0;}
+.hm-big span{display:inline-block;animation:wmRise .85s cubic-bezier(.2,.75,.2,1) both;}
+.hm-sub{margin:0 0 26px;font-size:19px;color:#e3cbd2;}
+.hm-act{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+.hm-btn{display:inline-flex;align-items:center;gap:9px;font-family:'Hanken Grotesk',sans-serif;font-weight:700;
+  font-size:15px;padding:13px 24px;border-radius:999px;cursor:pointer;color:#f7edf0;white-space:nowrap;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;}
+.hm-btn.a{background:#b03a56;border:1px solid #b03a56;box-shadow:0 14px 34px -14px rgba(176,58,86,.8);}
+.hm-btn.a:hover{background:#c4526d;transform:translateY(-1px);}
+.hm-btn.o{background:rgba(23,13,16,.5);border:1px solid #51313c;}
+.hm-btn.o:hover{border-color:#b03a56;}
+
+/* the three newest and One at random are the live tiles, sized to the room */
+.hm-scene .hm-feat3{width:100%;max-width:1180px;margin:0 auto;}
+.hm-scene .hm-feat3 > .hm-it{display:flex;}
+.hm-scene .hm-feat3 .hm-feat{flex:1;min-height:0;height:min(490px,var(--h));}
+.hm-scene.full > .hm-it{width:100%;}
+.hm-scene .hm-shuf{margin:0;width:100%;min-height:0;height:min(760px,var(--h));}
+
+.hm-kick{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#d15873;}
+.hm-h2{margin:14px 0 20px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:clamp(40px,5vw,72px);line-height:1;letter-spacing:-.045em;color:#f7edf0;}
+.hm-h2 em{font-family:'EB Garamond',serif;font-weight:400;font-style:italic;letter-spacing:-.01em;color:#f3a6b8;}
+.hm-p{margin:0 0 22px;font-size:19px;line-height:1.6;color:#e3cbd2;max-width:520px;}
+.hm-person{width:100%;max-width:1300px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
+.hm-pframe{position:relative;height:min(640px,var(--h));border-radius:30px;overflow:hidden;}
+.hm-pframe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;}
+.hm-else2{width:100%;text-align:center;}
+.hm-else2 .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px;}
+.hm-et{width:120px;height:120px;box-sizing:border-box;border-radius:26px;border:1px solid #412730;
+  background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  font-size:14px;color:#e3cbd2;text-decoration:none;transition:border-color .2s ease,background .2s ease;}
+.hm-et:hover,.hm-et:focus-visible{border-color:#b03a56;background:rgba(176,58,86,.12);color:#f7edf0;}
+.hm-et svg{width:34px;height:34px;}
+.hm-nums{width:100%;max-width:1560px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;}
+.hm-num{padding:30px;border-radius:26px;border:1px solid #412730;background:rgba(255,255,255,.025);}
+.hm-num b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:84px;line-height:1;letter-spacing:-.05em;}
+.hm-num small{display:block;margin:16px 0 8px;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#c19da8;}
+.hm-num p{margin:0;color:#e3cbd2;}
+
+/* The ground on the front page is the page's own wine with soft glows in it,
+   and nothing standing in it - the mark, the halo and the letters down the
+   right would sit behind the ring. The player row is painted with the same
+   layers, pinned the same way, so it still meets the page with no band. The
+   header keeps its colours: nothing scrolls under it here, so it needs no veil. */
+[data-section="home"] .ground .g-halo,[data-section="home"] .ground .g-mark,
+[data-section="home"] .ground .g-name,[data-section="home"] .ground .g-fade{opacity:0;}
+[data-section="home"] .ground .g-sky{background:
+  radial-gradient(38vw 38vw at 12% 22%,rgba(176,58,86,.42),transparent 70%),
+  radial-gradient(30vw 30vw at 88% 30%,rgba(209,88,115,.28),transparent 70%),
+  radial-gradient(44vw 30vw at 70% 66%,rgba(135,33,60,.36),transparent 70%),
+  radial-gradient(24vw 24vw at 40% 50%,rgba(169,139,255,.10),transparent 70%),
+  linear-gradient(90deg,rgba(74,18,34,.38) 0%,rgba(40,10,20,.16) 50%,rgba(0,0,0,0) 100%),
+  linear-gradient(180deg,#2b0d17 0%,#1f0910 45%,#14060b 75%,#0d0407 100%);}
+[data-section="home"] footer,[data-section="home"] footer::before{
+  background:
+    radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),
+    radial-gradient(38vw 38vw at 12% 22%,rgba(176,58,86,.42),transparent 70%),
+    radial-gradient(30vw 30vw at 88% 30%,rgba(209,88,115,.28),transparent 70%),
+    radial-gradient(44vw 30vw at 70% 66%,rgba(135,33,60,.36),transparent 70%),
+    radial-gradient(24vw 24vw at 40% 50%,rgba(169,139,255,.10),transparent 70%),
+    linear-gradient(90deg,rgba(74,18,34,.38) 0%,rgba(40,10,20,.16) 50%,rgba(0,0,0,0) 100%),
+    linear-gradient(180deg,#2b0d17 0%,#1f0910 45%,#14060b 75%,#0d0407 100%) !important;
+  background-attachment:fixed !important;background-size:100vw 100vh !important;}
+
+/* Below 861px there is no stage: the scenes stack and the page scrolls. */
+@media (min-width:861px){ [data-section="home"] header::before{opacity:0 !important;} }
+@media (max-width:860px){
+  .hm-flow{height:auto;}
+  .hm-stage{position:relative;top:0;height:auto;overflow:visible;perspective:none;}
+  .hm-scene{position:relative;inset:auto;visibility:visible;pointer-events:auto;padding:22px 16px;--h:auto;}
+  .hm-scene.full{padding:22px 0;}
+  .hm-ring{display:none;}
+  .hm-mid{width:100%;padding:34px 22px;}
+  .hm-big{font-size:clamp(64px,18vw,110px);}
+  .hm-scene .hm-feat3 .hm-feat{height:auto;min-height:300px;}
+  .hm-scene .hm-shuf{height:auto;min-height:min(72vh,560px);}
+  .hm-person{grid-template-columns:1fr;gap:24px;}
+  .hm-pframe{height:420px;}
+  .hm-et{width:96px;height:96px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .hm-big span{animation:none;}
+}
+
 </style>
 </helmet>
 
@@ -3321,28 +3446,32 @@ html.tl-on footer::before{display:none !important;}
 
     <!-- ============ HOME ============ -->
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
-    <section style="animation:fadeUp 0.5s ease;padding:0;">
-      <!-- HERO: the catalogue behind the name.
-           The record and the arm are gone. The covers do the work instead -
-           the whole catalogue laid out behind the wordmark, dimmed back so the
-           name reads over it. It is a truer front page: the first thing on it
-           is the music, not an ornament of a record player. -->
-      <div class="hero">
-        <div class="hero-wall" aria-hidden="true">{{ heroWall }}</div>
-        <div class="hero-front">
-          <h1 class="wm">{{ heroWordmark }}</h1>
-          <div class="hero-act">
-            <button class="playall" onClick="{{ playEverything }}">
+    <!-- HOME · ONE STILL STAGE (approved 24 Dec 2026).
+         Nothing on the front page scrolls up any more. The page is one tall
+         run of scroll with a stage pinned between the header and the player,
+         and the scroll plays six scenes on that stage one after another: the
+         ring of sleeves round the name, the three newest, One at random, the
+         person, everywhere else, and the four numbers. Each scene comes in from
+         the sides, holds, and flies apart to the sides again; the last two flip
+         in and out like cards. The script at the foot of the page drives it.
+         Below 861px there is no stage - the scenes stack and scroll as a page. -->
+    <section class="hm-flow" style="padding:0;">
+     <div class="hm-stage">
+
+      <div class="hm-scene" data-k="0">
+        <div class="hm-ring" aria-hidden="false">{{ hmRing }}</div>
+        <div class="hm-mid">
+          <span class="hm-badge"><i></i>{{ hmBadge }}</span>
+          <h1 class="hm-big">{{ heroWordmark }}</h1>
+          <p class="hm-sub">Original Sinhala songs, written and sung at home.</p>
+          <div class="hm-act">
+            <button class="hm-btn a" onClick="{{ playEverything }}">
               <svg width="13" height="13" viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" fill="currentColor"></polygon></svg>
               Play everything
             </button>
-            <div class="spin-now">
-              <span class="spin-dot"></span>
-              <span>
-                <span class="spin-lab">Now spinning</span>
-                <b class="spin-tit">{{ nowSpinning }}</b>
-              </span>
-            </div>
+            <sc-if value="{{ showJournal }}" hint-placeholder-val="{{ true }}">
+              <button class="hm-btn o" onClick="{{ nav.poetry }}">Read the poems &#8599;</button>
+            </sc-if>
             <!-- Only ever drawn when the browser has offered: the event that
                  sets this never fires once the app is installed, and never at
                  all where installing is not a thing. No dead button. -->
@@ -3356,12 +3485,13 @@ html.tl-on footer::before{display:none !important;}
         </div>
       </div>
 
+      <div class="hm-scene" data-k="1">
       <!-- 7a · the three things that are newest: a song, a tool, a poem.
            Each card is a door, and each names the thing behind it rather than
            the section it lives in - "Thissema", not "Music". -->
       <div class="hm-feat3">
 
-        <div class="hm-feat" onClick="{{ nav.music }}" style="border:1px solid #4a2632;">
+        <div class="hm-it" data-s="-1"><div class="hm-feat" onClick="{{ nav.music }}" style="border:1px solid #4a2632;">
           <sc-if value="{{ hmNewArtReady }}" hint-placeholder-val="{{ true }}">
             {{ hmNewShot }}
           </sc-if>
@@ -3376,13 +3506,13 @@ html.tl-on footer::before{display:none !important;}
               <svg width="13" height="13" viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" fill="currentColor"></polygon></svg> Play it now
             </button>
           </div>
-        </div>
+        </div></div>
 
         <!-- Named only when there is one this visitor can actually open. The
              mockup had a tool that does not exist yet; a door onto a 404 is
              worse than no door. -->
         <sc-if value="{{ hmToolShow }}" hint-placeholder-val="{{ true }}">
-        <div class="hm-feat" onClick="{{ hmToolGo }}" style="border:1px solid {{ hmToolLine }};background:{{ hmToolBg }};overflow:hidden;">
+        <div class="hm-it" data-s="0"><div class="hm-feat" onClick="{{ hmToolGo }}" style="border:1px solid {{ hmToolLine }};background:{{ hmToolBg }};overflow:hidden;">
           <!-- The newest tool's own colour across the top with its glyph cut
                out of it, and its tile sitting on the seam with the two before
                it fanned behind. Every colour here is that tool's. -->
@@ -3403,7 +3533,7 @@ html.tl-on footer::before{display:none !important;}
             <div class="ttl">{{ hmToolName }}</div>
             <span class="pill" style="background:{{ hmToolC }};color:{{ hmToolBg }};">Open it &#8594;</span>
           </div>
-        </div>
+        </div></div>
         </sc-if>
 
         <sc-if value="{{ showJournal }}" hint-placeholder-val="{{ true }}">
@@ -3412,7 +3542,7 @@ html.tl-on footer::before{display:none !important;}
              gold cards side by side read as one. Plum sits at the far end of
              the same burgundy arc from both the amber tools and the rose the
              music card uses. -->
-        <div class="hm-feat" onClick="{{ nav.poetry }}" style="border:1px solid #3c2240;background:radial-gradient(95% 120% at 18% 8%,#2a1330 0%,#190c1d 62%);justify-content:stretch;">
+        <div class="hm-it" data-s="1"><div class="hm-feat" onClick="{{ nav.poetry }}" style="border:1px solid #3c2240;background:radial-gradient(95% 120% at 18% 8%,#2a1330 0%,#190c1d 62%);justify-content:stretch;">
           <div style="position:absolute;right:-22px;top:-16px;font-family:'EB Garamond',serif;font-size:150px;line-height:1;color:rgba(229,154,216,.10);" aria-hidden="true">&#8221;</div>
           <div class="in" style="height:100%;gap:18px;">
             <div style="flex:1;min-height:64px;display:flex;align-items:center;gap:16px;">
@@ -3431,17 +3561,19 @@ html.tl-on footer::before{display:none !important;}
               <span class="pill" style="background:#e59ad8;color:#1e0a1c;">Read it &#8594;</span>
             </div>
           </div>
-        </div>
+        </div></div>
         </sc-if>
 
       </div>
+      </div>
 
+      <div class="hm-scene full" data-k="2">
       <!-- 7a · one at random. A different sleeve every visit, because a
            catalogue this size is easier to enter sideways than from the top. -->
-      <div class="hm-shuf">
+      <div class="hm-it" data-s="0"><div class="hm-shuf">
         <div class="sleeves" aria-hidden="true">{{ shufBackShot }}{{ shufShot }}</div>
         <div class="shuf-veil"></div>
-        <div class="in">
+        <div class="in hm-it" data-s="-1">
           <div class="kick" style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e87a94;">One at random</div>
           <div class="ttl">{{ shufTitle }}</div>
           <div class="btns">
@@ -3453,57 +3585,53 @@ html.tl-on footer::before{display:none !important;}
             </button>
           </div>
         </div>
+      </div></div>
       </div>
 
-      <!-- 7a · who is behind it. The picture runs the whole width now; the
-           links that used to stand in a column at its right are below. -->
-      <div class="hm-about">
-        <div style="position:relative;overflow:hidden;">
-          <img src="media/portrait.webp" alt="Sithara Perera" width="760" height="950" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 28%;animation:kb 28s ease-in-out infinite alternate;"></img>
-          <div style="position:absolute;inset:0;background:linear-gradient(96deg,rgba(29,16,20,.96) 0%,rgba(29,16,20,.82) 38%,rgba(29,16,20,.3) 74%,rgba(29,16,20,.1) 100%);"></div>
-          <div class="say" style="position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;gap:13px;padding:clamp(22px,3vw,34px);max-width:74ch;">
-            <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);">The person making it</div>
-            <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(30px,4vw,40px);line-height:1;letter-spacing:-.04em;">Sithara Perera</div>
-            <div style="font-size:15.5px;line-height:1.7;color:var(--dim);text-wrap:pretty;max-width:52ch;">I write the songs, keep the poems, and build the tools &ndash; all of it ends up here, on one site, in one voice.</div>
-            <button class="go" onClick="{{ nav.about }}" style="width:fit-content;display:inline-flex;align-items:center;gap:9px;border:1px solid #51313c;background:rgba(23,13,16,.6);color:var(--text);font-weight:700;font-size:14.5px;padding:12px 22px;border-radius:999px;white-space:nowrap;margin-top:4px;cursor:pointer;font-family:'Hanken Grotesk',sans-serif;" style-hover="background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 14px 34px -12px var(--glow);">More about me &#8594;</button>
+      <!-- who is behind it: the words from the left, the picture from the right -->
+      <div class="hm-scene" data-k="3">
+        <div class="hm-person">
+          <div class="hm-it" data-s="-1">
+            <div class="hm-kick">The person making it</div>
+            <div class="hm-h2">Sithara Perera</div>
+            <p class="hm-p">I write the songs, keep the poems, and build the tools &ndash; all of it ends up here, on one site, in one voice.</p>
+            <button class="hm-btn o" onClick="{{ nav.about }}">More about me &#8594;</button>
+          </div>
+          <div class="hm-it hm-pframe" data-s="1">
+            <img src="media/portrait.webp" alt="Sithara Perera" width="760" height="950" loading="lazy" decoding="async"></img>
           </div>
         </div>
       </div>
 
-      <!-- 7b · everywhere else to find it. Its own band, under the card rather
-           than cut into the side of it. -->
-      <!-- A signal runs the length of the band with a dot travelling it; the
-           links sit on it as a dock, and the name is a watermark behind. -->
-      <div class="hm-else pulse">
-        <svg class="pl" aria-hidden="true" viewBox="0 0 1400 200" preserveAspectRatio="xMidYMid slice">
-          <path d="M0 100 H300 L330 50 L360 150 L390 100 H1010 L1040 40 L1070 160 L1100 100 H1400" fill="none" stroke="rgba(232,122,148,.35)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
-          <circle r="5" fill="#e87a94" style="filter:drop-shadow(0 0 8px #e87a94);"><animateMotion dur="6s" repeatCount="indefinite" path="M0 100 H300 L330 50 L360 150 L390 100 H1010 L1040 40 L1070 160 L1100 100 H1400"></animateMotion></circle>
-        </svg>
-        <div class="wm" aria-hidden="true">Emortia</div>
-        <div class="row">
-          <span class="lab"><span>Elsewhere</span></span>
-          <div class="dock">
+      <!-- everywhere else to find it - the same five links and marks as before -->
+      <div class="hm-scene" data-k="4" data-fx="flip">
+        <div class="hm-else2">
+          <div class="hm-it" data-s="0">
+            <div class="hm-kick">Elsewhere</div>
+            <div class="hm-h2">Emortia, <em>everywhere you listen.</em></div>
+          </div>
+          <div class="row">
             <sc-for list="{{ elseLinks }}" as="s" hint-placeholder-count="5">
-              <a class="dk" href="{{ s.href }}" target="_blank" rel="noopener noreferrer" title="{{ s.name }}" aria-label="{{ s.name }}">
-                <span class="ico" style="background:{{ s.bg }};border-color:{{ s.bd }};box-shadow:{{ s.sh }};">{{ s.svg }}</span>
-                <span class="nm">{{ s.name }}</span>
-              </a>
+              <a class="hm-it hm-et" data-s="0" href="{{ s.href }}" target="_blank" rel="noopener noreferrer" title="{{ s.name }}" aria-label="{{ s.name }}">{{ s.svg }}<span>{{ s.name }}</span></a>
             </sc-for>
           </div>
         </div>
       </div>
 
-      <div class="hm-sum">
-        <div class="row">
+      <!-- what the site adds up to, counted rather than typed -->
+      <div class="hm-scene" data-k="5" data-fx="flip">
+        <div class="hm-nums">
           <sc-for list="{{ hmSum }}" as="sm" hint-placeholder-count="4">
-            <div>
-              <div class="n" style="color:{{ sm.tone }};">{{ sm.n }}</div>
-              <div class="k">{{ sm.k }}</div>
-              <div class="d">{{ sm.d }}</div>
+            <div class="hm-it hm-num" data-s="0">
+              <b style="color:{{ sm.tone }};">{{ sm.n }}</b>
+              <small>{{ sm.k }}</small>
+              <p>{{ sm.d }}</p>
             </div>
           </sc-for>
         </div>
       </div>
+
+     </div>
     </section>
     </sc-if>
 
@@ -7145,6 +7273,25 @@ class Component extends DCLogic {
       })(),
       dustField: this.dustField(),
       heroWall: this.renderHeroWall(),
+      /* The ring round the name: every sleeve there is, newest first, each one
+         a button that plays its song. Up to twelve - past that the ring is a
+         blur and nobody can aim at one. Turned and opened by the stage script. */
+      hmRing: (()=>{
+        const c = this.tracks.filter(x => x.img).slice(-12).reverse();
+        return c.map((x, k) => React.createElement('button', { key:'ring' + x.i, type:'button',
+          className:'hm-rc', title:'Play ' + x.t, 'aria-label':'Play ' + x.t,
+          style:{ '--i':k, '--n':c.length }, onClick:this.play(x.i) },
+          React.createElement('img', { src:x.img, alt:'', width:900, height:900, decoding:'async' })));
+      })(),
+      /* The line over the name, counted the way the four numbers are: the poems
+         only where they can be read, the tools only the ones this visitor may open. */
+      hmBadge: (()=>{
+        const n = this.tracks.length, out = [n + (n === 1 ? ' song' : ' songs')];
+        if (may('journal')) { const p = (s.poems || []).length; out.push(p + (p === 1 ? ' poem' : ' poems')); }
+        const t = ((window.Access && Access.FEATURES) || []).filter(f => f.key.indexOf('tool:') === 0 && may(f.key)).length;
+        if (t) out.push(t + (t === 1 ? ' tool' : ' tools'));
+        return out.join(' · ');
+      })(),
       /* the newest sleeve, filling its card rather than sitting in a column */
       hmNewShot: this.artImg(this.big((this.tracks[this.tracks.length-1]||{}).img),
         {position:'absolute',inset:0,width:'100%',height:'100%',objectPosition:'50% 16%'}, true),
@@ -7459,6 +7606,91 @@ class Component extends DCLogic {
   });
 })();
 </script>
+<script>
+/* HOME · ONE STILL STAGE - the scroll plays the scenes.
+   The front page is a tall run of scroll with the stage pinned in it (see
+   .hm-flow in the styles). This reads how far through the run the page is
+   and gives each scene its share: the opening ring 200vh, every other
+   scene 140vh, which is what .hm-flow's 900vh adds up to. In each share a
+   scene's pieces come in over the first third (from the side data-s names:
+   -1 left, 1 right, 0 straight up), hold, and leave over the last third.
+   Leaving is flying apart to the sides; a scene marked data-fx="flip" flips
+   in and out like a run of cards instead.
+
+   React redraws parts of the page under this, and a redrawn element loses
+   what was written on it, so any change to the page asks for a frame too -
+   not only a scroll. Below 861px the stage is a plain page and this lets go
+   of everything it wrote. With reduced motion it only fades. */
+(function(){
+  var NARROW = matchMedia('(max-width:860px)'), RM = matchMedia('(prefers-reduced-motion:reduce)');
+  var queued = false, wasNarrow = null;
+  function cl(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function put(el, t, o, b){
+    el.style.transform = t; el.style.opacity = String(o); el.style.filter = b ? 'blur(' + b.toFixed(1) + 'px)' : '';
+  }
+  function letGo(F){
+    [].forEach.call(F.querySelectorAll('.hm-it,.hm-scene,.hm-mid,.hm-ring'), function(el){
+      el.style.transform = ''; el.style.opacity = ''; el.style.filter = ''; el.style.visibility = '';
+    });
+  }
+  function piece(fx, el, j, n, e, x){
+    var s = +el.getAttribute('data-s') || 0, ee, t, o, b = 0, xx, side;
+    if (fx === 'flip') {
+      ee = cl(e * 1.7 - j * 0.12);
+      t = 'perspective(900px) rotateY(' + ((1 - ee) * -100).toFixed(1) + 'deg)'; o = ee > 0.02 ? 1 : 0;
+      if (x > 0) { xx = cl(x * 1.7 - j * 0.12); t = 'perspective(900px) rotateY(' + (xx * 100).toFixed(1) + 'deg)'; o = xx < 0.98 ? 1 : 0; }
+      return put(el, t, o, 0);
+    }
+    ee = cl(e * 1.15 - j * 0.05);
+    t = 'translate(' + (s * (1 - ee) * 34).toFixed(2) + 'vw,' + (s === 0 ? (1 - ee) * 6 : 0).toFixed(2) + 'vh)';
+    o = ee; b = (1 - ee) * 10;
+    if (x > 0) {
+      side = s || (j % 2 ? 1 : -1);
+      o = Math.min(o, 1 - x); b = Math.max(b, x * 12);
+      t = 'translate(' + (side * x * 60).toFixed(2) + 'vw,0) rotateY(' + (side * x * -35).toFixed(1) + 'deg)';
+    }
+    put(el, t, o, b);
+  }
+  function sync(){
+    queued = false;
+    var F = document.querySelector('.hm-flow');
+    if (!F) { wasNarrow = null; return; }
+    if (NARROW.matches) { if (wasNarrow !== true) { letGo(F); wasNarrow = true; } return; }
+    wasNarrow = false;
+    var SC = F.querySelectorAll('.hm-scene'), W = [], tot = 0, i;
+    for (i = 0; i < SC.length; i++) { W.push(i ? 140 : 200); tot += W[i]; }
+    var r = F.getBoundingClientRect(), run = r.height - innerHeight;
+    var y = (run > 0 ? cl(-r.top / run) : 0) * tot, at = 0;
+    for (i = 0; i < SC.length; i++) {
+      var sc = SC[i], p = cl((y - at) / W[i]), first = i === 0, last = i === SC.length - 1;
+      at += W[i];
+      var e = first ? 1 : cl(p / 0.32), x = last ? 0 : cl((p - 0.7) / 0.3);
+      sc.classList.toggle('on', e > 0.5 && x < 0.5);
+      sc.style.visibility = (e <= 0 || x >= 1) ? 'hidden' : 'visible';
+      if (first) {
+        var ring = sc.querySelector('.hm-ring'), mid = sc.querySelector('.hm-mid'), o = cl((p - 0.45) / 0.55);
+        if (RM.matches) { if (mid) mid.style.opacity = String(1 - x); if (ring) ring.style.opacity = String(1 - x); continue; }
+        if (ring) { ring.style.setProperty('--z', (360 + p * 420 + o * 1100).toFixed(0) + 'px');
+          ring.style.transform = 'rotateY(' + (p * -300).toFixed(1) + 'deg)'; ring.style.opacity = String(1 - o); }
+        if (mid) put(mid, 'scale(' + (1 + o * 0.25).toFixed(3) + ')', 1 - o, o * 12);
+        continue;
+      }
+      var its = sc.querySelectorAll('.hm-it'), fx = sc.getAttribute('data-fx') || '';
+      for (var j = 0; j < its.length; j++) {
+        if (RM.matches) { its[j].style.opacity = String(Math.min(cl(e * 1.2), 1 - x)); continue; }
+        piece(fx, its[j], j, its.length, e, x);
+      }
+    }
+  }
+  function ask(){ if (queued) return; queued = true; requestAnimationFrame(sync); }
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask, { passive: true });
+  addEventListener('load', ask);
+  try { new MutationObserver(ask).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  ask();
+})();
+</script>
+
 <script>
 /* The nav's veil, as a number rather than a switch. A class toggled at
    the first pixel means the veil appears during the scroll and you see
