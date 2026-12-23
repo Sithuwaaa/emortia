@@ -42,9 +42,18 @@ declare t record; n int;
 begin
   for t in select * from (values
       ('wh_notes', 'by_name'), ('wh_notes', 'issued_by'), ('wh_notes', 'requested_by'), ('wh_notes', 'receiver'),
-      ('wh24_status', 'collected_by'), ('wh24_marks', 'collected_by'), ('wh24_sync', 'checked_by'),
+      ('wh24_marks', 'collected_by'), ('wh24_sync', 'checked_by'),
       ('team_people', 'verified_name'), ('design_batches', 'uploaded_name'), ('attend_people', 'name')) v(tb, col) loop
-    if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = t.tb and column_name = t.col) then
+    -- relkind, not information_schema.columns: that view lists views beside tables with nothing to tell
+    -- them apart, so wh24_status - a view over wh24_marks and others - passed the guard and the update
+    -- failed with "cannot update view". Only r (table) and p (partitioned table) are updatable here.
+    if exists (select 1 from pg_attribute a
+                 join pg_class c on c.oid = a.attrelid
+                 join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname = 'public' and c.relname = t.tb
+                  and a.attname = t.col and a.attnum > 0
+                  and not a.attisdropped
+                  and c.relkind in ('r','p')) then
       execute format('update public.%I set %I = ''Sithara'' where lower(%I) = ''sithuwaaa''', t.tb, t.col, t.col);
     end if;
   end loop;
