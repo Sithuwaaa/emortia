@@ -3178,8 +3178,16 @@ html:not(#_):not(#__) #xls{display:inline-flex;align-items:center;justify-conten
 html:not(#_):not(#__) .xp{padding:14px 14px 0 !important;overflow:visible !important}
 html:not(#_):not(#__) .xp .xp-lab{display:none}
 html:not(#_):not(#__) .xp .xp-row{margin-bottom:8px}
-html:not(#_):not(#__) .xp .xp-seg{display:grid !important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;box-sizing:border-box}
-html:not(#_):not(#__) .xp .xp-seg > button{text-align:center}
+/* THREE EQUAL COLUMNS THAT ACTUALLY SHRINK. 1fr is minmax(auto,1fr), and
+ auto there is the content's min-content width - which, with nowrap labels,
+ is the whole of "The whole team". Below about a 400px card the three columns
+ insisted on 369px inside 341 and the last pill was painted outside the
+ capsule and off the edge of the card, because the capsule is overflow:visible
+ by design. minmax(0,1fr) removes that floor; the words then wrap inside the
+ pill rather than leaving it, and all three share the taller height. The
+ gliding bubble reads offsetTop and offsetHeight, so it follows. */
+html:not(#_):not(#__) .xp .xp-seg{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
+html:not(#_):not(#__) .xp .xp-seg > button{text-align:center;min-width:0;white-space:normal;padding-left:8px;padding-right:8px;line-height:1.15}
 html:not(#_):not(#__) .xp .xp-in{width:100%;box-sizing:border-box}
 html:not(#_):not(#__) .xp .xp-out{margin:12px -14px 0 !important;padding:0 !important;border:0 !important;display:grid !important;grid-template-columns:1fr}
 html:not(#_):not(#__) .xp .xp-out span{padding:0 16px 10px;font-size:13px}
