@@ -15,10 +15,16 @@
 #                        BOM, nor the purged site list belongs on a public
 #                        site - Pages serves every file in the repository.
 #                        They can never run here. Treated as skipped,
-#                        reported loudly, and PINNED below - a new skip
-#                        fails the build, because a test that quietly
-#                        stops running is the thing this file exists to
-#                        prevent.
+#                        reported loudly, and PINNED in
+#                        .github/expected-skips - a skip under a name
+#                        that file does not list fails the build, and so
+#                        does a run with more skips than it has entries,
+#                        because a test that quietly stops running is the
+#                        thing this file exists to prevent. The names and
+#                        the number are read from that file rather than
+#                        written out here as well: this runner and
+#                        .github/hooks/suite.sh drifting apart is how the
+#                        hook came to check less than CI once already.
 #   anything else        failed
 #
 # The runner also proves it ran everything: it counts the files it
@@ -79,12 +85,20 @@ jobs:
         run: |
           set -uo pipefail
 
-          # Tests that cannot run on a clean checkout, by design. Anything
-          # skipping that is not on this list is a failure.
-          EXPECTED_SKIPS="tools/bom/bom.test.js tools/design-extractor/parser.test.js tools/esn/esn.test.js"
+          # Tests that cannot run on a clean checkout, by design, and how
+          # many of them there are. One committed file, read here and by
+          # the pre-commit hook.
+          SKIPFILE=".github/expected-skips"
+          if [ ! -f "$SKIPFILE" ]; then
+            echo "::error::$SKIPFILE is missing - the skip ceiling is not recorded, so nothing would notice a test that stops running"
+            exit 1
+          fi
+          EXPECTED_SKIPS=$(grep -vE '^[[:space:]]*(#|$)' "$SKIPFILE" | tr -d '\r' | tr '\n' ' ')
+          skip_ceiling=$(printf '%s\n' $EXPECTED_SKIPS | grep -c . || true)
 
           expected=$(find tools -name '*.test.js' | wc -l)
-          echo "expecting $expected test files"
+          echo "expecting $expected test files, and at most $skip_ceiling of them to skip:"
+          for sk in $EXPECTED_SKIPS; do echo "  declared skip: $sk"; done
           echo
 
           fail=0; skipped=0; files=0; total=0; unexpected_skip=0; unreadable=0
@@ -100,7 +114,7 @@ jobs:
             if [ "$code" -eq 2 ]; then
               skipped=$((skipped + 1))
               case " $EXPECTED_SKIPS " in
-                *" $f "*) echo "    SKIPPED - needs data that is not in the repository" ;;
+                *" $f "*) echo "    SKIPPED  $f  (declared - needs data that is not in the repository)" ;;
                 *) unexpected_skip=$((unexpected_skip + 1))
                    echo "::error file=$f::this test stopped running and is not an expected skip"
                    printf '%s\n' "$out" | tail -20 ;;
@@ -131,10 +145,20 @@ jobs:
           done < <(find tools -name '*.test.js' | sort)
 
           echo
-          echo "ran $files of $expected files, $skipped skipped, $total assertions passed"
+          echo "ran $files of $expected files, $skipped skipped of $skip_ceiling recorded, $total assertions passed"
           echo "(the assertion count excludes skipped files - they ran nothing)"
 
+          # Fewer skips than recorded is good news that still needs a
+          # commit, or the ceiling stops meaning anything.
+          if [ "$skipped" -lt "$skip_ceiling" ]; then
+            echo "::notice::$skipped skipped, $skip_ceiling recorded in .github/expected-skips. Something that could not run now can - take its line out of that file in a commit that says why."
+          fi
+
           bad=0
+          if [ "$skipped" -gt "$skip_ceiling" ]; then
+            echo "::error::$skipped test file(s) skipped, but only $skip_ceiling are recorded in .github/expected-skips - coverage has gone somewhere"
+            bad=1
+          fi
           if [ "$files" -eq 0 ]; then
             echo "::error::no test files were found - the runner is wrong, not the code"
             bad=1

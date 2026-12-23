@@ -15,11 +15,12 @@
 #
 #   exits 0 and prints "N passed, 0 failed"   -> green
 #   exits 2                                   -> COULD NOT RUN, and is
-#        only acceptable if it is named in EXPECTED_SKIPS below. Three
-#        tests need real Dialog data under .work/, which is gitignored
-#        because Pages serves every file in this repository. A new skip
-#        that is not on the list is a failure: a test that quietly stops
-#        running is the thing all of this exists to prevent.
+#        only acceptable if it is named in .github/expected-skips. A new
+#        skip that is not on that list is a failure, and so is a run with
+#        MORE skips than that file has entries: a test that quietly stops
+#        running is the thing all of this exists to prevent. The names
+#        and the number live in that one file, read by this script and by
+#        .github/workflows/test.yml, so the two cannot drift apart.
 #   anything else                             -> red
 #
 # and three more ways to be wrong, none of which look like a failure
@@ -55,7 +56,15 @@ if [ "$(git config --get core.hooksPath || true)" != ".github/hooks" ]; then
   echo
 fi
 
-EXPECTED_SKIPS="tools/bom/bom.test.js tools/design-extractor/parser.test.js tools/esn/esn.test.js"
+SKIPFILE=".github/expected-skips"
+if [ ! -f "$SKIPFILE" ]; then
+  echo "$SKIPFILE is missing - the skip ceiling is not recorded, so nothing"
+  echo "would notice a test that stops running. Restore it before trusting a run."
+  exit 1
+fi
+EXPECTED_SKIPS=$(grep -vE '^[[:space:]]*(#|$)' "$SKIPFILE" | tr -d '\r' | tr '\n' ' ')
+skip_ceiling=$(printf '%s\n' $EXPECTED_SKIPS | grep -c . || true)
+skip_ceiling=$(printf '%s' "$skip_ceiling" | tr -d ' ')
 
 expected=$(find tools -name '*.test.js' | wc -l)
 expected=$(printf '%s' "$expected" | tr -d ' ')
@@ -72,7 +81,7 @@ while IFS= read -r f; do
   if [ "$code" -eq 2 ]; then
     skipped=$((skipped + 1))
     case " $EXPECTED_SKIPS " in
-      *" $f "*) ;;
+      *" $f "*) echo "SKIPPED  $f  (declared - needs data not in the repository)" ;;
       *) unexpected_skip=$((unexpected_skip + 1))
          echo "UNEXPECTED SKIP  $f"
          echo "    it stopped running and is not a declared skip"
@@ -97,9 +106,20 @@ while IFS= read -r f; do
   fi
 done < <(find tools -name '*.test.js' | sort)
 
-echo "TOTALS: $files of $expected files, $skipped skipped, $total assertions, $fail failed"
+echo "TOTALS: $files of $expected files, $skipped skipped of $skip_ceiling recorded, $total assertions, $fail failed"
+
+# FEWER SKIPS THAN RECORDED IS GOOD NEWS THAT STILL NEEDS A COMMIT. If it
+# were silent, the number would drift down on one machine and the ceiling
+# would stay high everywhere else, which is the ceiling meaning nothing.
+if [ "$skipped" -lt "$skip_ceiling" ]; then
+  echo
+  echo "note: $skipped skipped, $skip_ceiling recorded in .github/expected-skips."
+  echo "      Something that could not run now can. Take its line out of that file"
+  echo "      in a commit that says why, so the number comes down on purpose."
+fi
 
 bad=0
+[ "$skipped" -gt "$skip_ceiling" ] && { echo "$skipped file(s) skipped, but only $skip_ceiling are recorded in .github/expected-skips - coverage has gone somewhere"; bad=1; }
 [ "$files" -eq 0 ]            && { echo "no test files were found - the runner is wrong, not the code"; bad=1; }
 [ "$files" -ne "$expected" ]  && { echo "the loop ended early - $files of $expected files ran"; bad=1; }
 [ "$unreadable" -ne 0 ]       && { echo "$unreadable file(s) ran but printed no readable result"; bad=1; }

@@ -1,0 +1,37 @@
+# THE TESTS THAT ARE ALLOWED NOT TO RUN, AND HOW MANY OF THEM THERE ARE.
+#
+# A test file that exits 2 has not failed - it could not run. That third
+# state is deliberate and it is also the quietest way for this repository
+# to lose coverage, so the names and the number live here, in one file,
+# read by both .github/hooks/suite.sh and .github/workflows/test.yml.
+#
+# WHY A NUMBER AND NOT JUST A LIST. The list has caught a test that
+# stopped running under a name nobody declared. It did not catch the
+# other shape: on 23 December a gitignored folder of real data was
+# deleted and three files that had been running stopped. The suite said
+# "0 failed" both before and after, while the assertion count fell from
+# 4762 to 4617 across a change that ADDED 31 - sound about what it
+# inspected, silent about what had gone. Counting the skips is what makes
+# that visible at the moment it happens rather than in a diff of totals
+# nobody compares.
+#
+# THE RULE.
+#   more skips than there are entries here   -> the run fails
+#   a skip under a name not listed here      -> the run fails
+#   fewer skips than entries here            -> said loudly, not fatal:
+#        something that could not run now can. Take its line out of this
+#        file in a commit that says why, so the number comes down on
+#        purpose instead of drifting down while nobody looks.
+#
+# Every run prints the skipped files by name, whatever the count.
+#
+# These three need real Dialog data under .work/, which is gitignored
+# because GitHub Pages serves every file in this repository: a design
+# sheet, a costed BOM and the purged site list cannot be committed. They
+# can never run on a clean checkout or on the runner.
+#
+# One path per line. Blank lines and # lines are ignored.
+
+tools/bom/bom.test.js
+tools/design-extractor/parser.test.js
+tools/esn/esn.test.js
