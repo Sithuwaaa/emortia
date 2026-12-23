@@ -125,7 +125,9 @@ mark{background:rgba(164,238,174,.3);color:#fff;border-radius:3px;padding:0 1px}
 
 /* overview */
 .ov{display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;gap:16px;height:100%}
-.kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+/* seven tiles now, so the row is told a smallest tile rather than a count: at his width they sit in
+   one row as six did, and on a narrow window they wrap instead of squeezing the numbers out of shape */
+.kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:16px}
 /* the header row an import dialog expects, shown before anything is
    pasted - the columns are chips so a long list wraps instead of
    running off the side */
@@ -995,7 +997,7 @@ html[data-skin][data-theme="light"] .tab.on{color:color-mix(in srgb,var(--vc) 75
 
 
 .kpis .kpi:nth-child(1){--kc:var(--c-inv)}.kpis .kpi:nth-child(2){--kc:var(--c-iss)}.kpis .kpi:nth-child(3){--kc:var(--c-rcv)}
-.kpis .kpi:nth-child(4){--kc:var(--c-drm)}.kpis .kpi:nth-child(5){--kc:#f2707e}.kpis .kpi:nth-child(6){--kc:var(--c-nm)}
+.kpis .kpi:nth-child(4){--kc:var(--c-drm)}.kpis .kpi:nth-child(5){--kc:#f2707e}.kpis .kpi:nth-child(6){--kc:var(--warn)}.kpis .kpi:nth-child(7){--kc:var(--c-nm)}
 
 /* icons in colour, panel strip, coloured headings and coloured number tiles */
 html[data-skin="E"] .tab .ti{display:block;color:var(--tc)}
@@ -1043,7 +1045,12 @@ html[data-theme="light"] tr.hit td{background:color-mix(in srgb,var(--vc,#47cc59
 .pt{cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .pt:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.35) !important}
 #shList .li{cursor:pointer}#shList .li:hover{background:rgba(255,255,255,.06)}
+#owList .li{cursor:pointer}#owList .li:hover{background:rgba(255,255,255,.06)}
+.kpi.owed .v{color:var(--warn)}
+.kpi.owed.act:hover{border-color:var(--warn)}
+.kpi.owed.act .v{text-decoration-color:color-mix(in srgb,var(--warn) 50%,transparent)}
 html[data-theme="light"] #shList .li:hover{background:#f4fbf5}
+html[data-theme="light"] #owList .li:hover{background:#f4fbf5}
 @media (prefers-reduced-motion:reduce){tr.hit,.kpi.go,.pt{animation:none;transition:none}}
 </style>
 <style id="wh-light8">
@@ -1294,6 +1301,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
         <div class="gl kpi"><div class="k" id="kTkL">Movements</div><div class="v" id="kTk">0</div><div class="s" id="kTkS"></div></div>
         <div class="gl kpi"><div class="k">Cable on drums</div><div class="v" id="kDr">0</div><div class="s" id="kDrS"></div></div>
         <div class="gl kpi bad"><div class="k">Shortages</div><div class="v" id="kSh">0</div><div class="s">materials below minimum</div></div>
+        <div class="gl kpi owed" id="kOwTile" onclick="showOwed()"><div class="k">Owed inward</div><div class="v" id="kOw">0</div><div class="s" id="kOwS"></div></div>
         <div class="gl kpi new" id="kNwTile" onclick="showNewMaterials()"><div class="k">New materials</div><div class="v" id="kNw">0</div><div class="s" id="kNwS"></div></div>
       </div>
       <div class="gl pins">
@@ -1303,6 +1311,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
       </div>
       <div class="side">
         <div class="gl"><div class="h"><h3>Shortages</h3><span class="k">below minimum</span></div><div class="list" id="shList"></div></div>
+        <div class="gl"><div class="h"><h3>Owed inward</h3><span class="k">issued before it arrived</span></div><div class="list" id="owList"></div></div>
         <div class="gl"><div class="h"><h3>Latest movements</h3></div><div class="list" id="tkList"></div></div>
       </div>
     </div>
@@ -1404,7 +1413,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=102"></script>
+<script src="warehouse.js?v=103"></script>
 <style id="wh-wh24-green">
 /* Tooway Warehouse in the WH24 colours, 14 Dec 2026: every blue and navy literal above was moved to the WH24 green,
    and the ground and panels take WH24's own values. Colours only - layout, motion and behaviour are untouched. */

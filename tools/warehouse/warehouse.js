@@ -505,6 +505,35 @@ function showIssued(code){
       <b class="iq">${fmt(r.q)} ${esc(s.uom||'')}</b></div>`).join('')||'<div class="rrow"><span>Nothing of this has gone out.</span></div>';
   reportSheet(s.name, `${s.code} · received ${fmt(s.recv)} · issued ${fmt(s.outQty)} on ${R.length} note${R.length===1?'':'s'} · left ${fmt(s.left)} ${s.uom||''}`, html);
 }
+/* OWED INWARD. A code reads below zero when more left as direct issues than was ever booked in: that
+   much is still to come in. It is not a fault to be cleared - the figure is doing its job - but it is
+   a thing somebody has to chase, and an amber tile found one at a time is not a list anybody works
+   from. So the dashboard names them: how far down, how many notes took it, how much of it has arrived
+   since, and whether anybody has marked the receipt. A direct-issue row nobody has reconciled is a
+   receipt still outstanding; the Inventory tab's "Not received" filter is the same rows. */
+function owedRows(){
+  const S=stock(), out=[];
+  S.forEach(s=>{
+    if(!(s.left<0)) return;
+    const mine=lines.filter(inProj).filter(L=>L.code===s.code&&L.status==='out'&&L.pending);
+    const open=mine.filter(L=>!L.reconciled);
+    out.push({code:s.code,name:s.name,cat:s.cat,uom:s.uom||'',short:-s.left,recv:s.recv,issued:s.outQty,
+      notes:new Set(lines.filter(inProj).filter(L=>L.code===s.code&&L.status==='out').map(L=>L.outTicket).filter(Boolean)).size,
+      sites:s.sites.size,openRows:open.length,openQty:open.reduce((a,L)=>a+(+L.qty||0),0)});
+  });
+  return out.sort((a,b)=>b.short-a.short||String(a.name).localeCompare(String(b.name)));
+}
+const owedLi = o => `<div class="li click" onclick="closeSheet();showIssued('${o.code}')" title="${esc(o.name)}">
+  <div class="t"><b>${esc(o.name)}</b><span>${o.code} · ${o.notes} note${o.notes===1?'':'s'} · ${o.sites} site${o.sites===1?'':'s'} · ${o.recv>0?'received '+fmt(o.recv)+' of '+fmt(o.issued):'none of it received yet'}</span></div>
+  <div class="r"><span class="x">-${fmt(o.short)} ${esc(o.uom)}</span><br><span style="color:var(--${o.openRows?'warn':'ok'})">${o.openRows?o.openRows+' receipt'+(o.openRows===1?'':'s')+' outstanding':'all receipted'}</span></div></div>`;
+function showOwed(){
+  const O=owedRows();
+  if(!O.length){ toast('Nothing is owed inward - everything issued has been received.'); return; }
+  const n=O.filter(o=>!o.recv).length;
+  reportSheet('Owed inward',
+    `${O.length} material${O.length===1?'':'s'} issued before it arrived · ${n} with nothing received yet · a row opens the notes that took it`,
+    O.map(owedLi).join(''));
+}
 const PIN='<svg viewBox="0 0 24 24" fill="none"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" fill="FILL" stroke="#9DB8F5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const pinBtn = c => `<button class="pin ${pins.has(c)?'on':''}" title="${pins.has(c)?'Unpin from dashboard':'Pin to dashboard'}" onclick="event.stopPropagation();togglePin('${c}')">${PIN.replace('FILL',pins.has(c)?'#759beb':'none')}</button>`;
 async function togglePin(c){ const on=!pins.has(c); try{ await DB.whPin(c,on); on?pins.add(c):pins.delete(c); toast(on?'Pinned. It shows on the Overview now.':'Unpinned from the Overview.'); renderAll(); }catch(e){ toast(e.message); } }
@@ -594,6 +623,15 @@ function renderOv(){
       <div class="row"><div class="q${s.left<0?' neg':''}" title="${s.left<0?fmt(-s.left)+' '+s.uom+' issued before it was received':'left in the warehouse, of '+fmt(s.recv)+' received'}">${fmt(s.left)}<small>${s.uom}</small></div>
       <div class="min">${s.min?`min ${fmt(s.min)}`:'no minimum'}<br>${s.state==='short'?`<b style="color:var(--bad)">short ${fmt(s.min-s.left)}</b>`:s.state==='low'?'<b style="color:var(--warn)">running low</b>':s.state==='ok'?'<span style="color:var(--ok)">enough</span>':lvl==='zero'?'<b style="color:var(--bad)">none left</b>':lvl==='low'?'<b style="color:var(--warn)">running low</b>':''}</div></div>
       <div class="bar">${s.min?'<i class="mk" title="the minimum"></i>':''}<b style="width:${pct}%"></b></div><em class="bpc">${Math.round(pct)}%</em></div></div>`}).join('')||'<div class="empty">Nothing pinned yet.</div>';
+  /* the codes that went out before they came in - said once, as a list he can work down */
+  const owed=owedRows();
+  $('#kOw').textContent=owed.length;
+  $('#kOwS').textContent=owed.length
+    ? `${owed.filter(o=>!o.recv).length} with nothing received yet · ${owed.filter(o=>o.recv>0).length} part received`
+    : 'everything issued has been received';
+  const owTile=$('#kOwTile');
+  if(owTile){ owTile.classList.toggle('act',owed.length>0); owTile.title=owed.length?'List them':''; }
+  $('#owList').innerHTML=owed.map(owedLi).join('')||'<div class="empty">Nothing is owed inward.</div>';
   $('#shList').innerHTML=sh.map(s=>`<div class="li"><div class="t"><b>${esc(s.name)}</b><span>${s.code} · ${esc(s.cat)}</span></div><div class="r"><span class="x">${fmt(s.left)}</span> / ${fmt(s.min)}<br><span style="color:var(--dim)">need ${fmt(s.min-s.left)} ${s.uom}</span></div></div>`).join('')||'<div class="empty">No shortages.</div>';
   $('#tkList').innerHTML=[...tickets].filter(t=>!proj||t.project===proj).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,10).map(t=>`<div class="li click" onclick="openTicket('${t.id}')"><span class="tk ${tkCls(t.id)}">${t.id}</span><div class="t"><b>${ticketTitle(t)}</b><span>${dshort(t.date)} · ${esc(t.project)}</span></div><div class="r">${t.items.length} item${t.items.length===1?'':'s'}</div></div>`).join('');
 }
