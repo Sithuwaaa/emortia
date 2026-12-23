@@ -253,6 +253,16 @@
         "file": "083_attend_work_notes.sql",
         "table": "attend_work",
         "col": null
+      },
+      {
+        "file": "084_wh_activity.sql",
+        "table": "wh_activity",
+        "col": null
+      },
+      {
+        "file": "086_display_names.sql",
+        "table": "profiles",
+        "col": "display_name"
       }
     ],
     "unverifiable": [

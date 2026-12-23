@@ -191,6 +191,14 @@
 
   function signedIn() { return !!session(); }
   function currentUser() { var s = session(); return s ? s.user : null; }
+  /* the name to write on records: ACCESS_NAMES (access-config.js) when the username is listed there,
+     the username itself otherwise */
+  function currentName() {
+    var u = currentUser(); if (!u) return null;
+    var map = window.ACCESS_NAMES || {}, k = String(u).toLowerCase();
+    for (var key in map) if (String(key).toLowerCase() === k && map[key]) return String(map[key]);
+    return u;
+  }
   /* only shown back to the person it belongs to, on their own profile */
   function currentEmail() { var s = session(); return s ? (s.email || '') : ''; }
   function daysLeft() {
@@ -1190,7 +1198,7 @@
     /* Austin SWAP stays here, and its folder stays where it is - unlisted on
        the Tools page from 16 November, so old links and everything already
        filed still work. */
-    { key:'tool:warehouse', name:'Tooway Warehouse', since:'2026-11-16', tier:'mine', group:'Field operations',
+    { key:'tool:warehouse', name:'Tooway Warehouse', since:'2026-11-16', tier:'mine', group:'Design & materials',
       what:'The Tooway warehouse: stock in and out, notes, drums. Whoever can open it can file and issue stock.' },
     { key:'tool:esn', name:'ESN Sharing', since:'2026-08-17', tier:'tooway', group:'Field operations',
       what:'Filing an ESN from the field.' },
@@ -1469,7 +1477,7 @@
   }
 
   window.Access = {
-    signedIn: signedIn, currentUser: currentUser, currentEmail: currentEmail,
+    signedIn: signedIn, currentUser: currentUser, currentName: currentName, currentEmail: currentEmail,
     daysLeft: daysLeft, isOwner: isOwner,
     signIn: signIn, signUp: signUp, signOut: signOut, guard: guard, protect: protect,
     rename: rename, refresh: refresh, verifyRemote: verifyRemote,

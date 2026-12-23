@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=23"></script>
+<script src="../_lib/db.js?v=24"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -1924,7 +1924,7 @@ function wireOffice(sheet, late){
     if (!at) return;
     /* signed by whoever entered it, so a disputed row names a person rather
        than "the office" - the same way a photographed one names a phone */
-    const by = (window.Access && Access.currentUser && Access.currentUser()) || 'office';
+    const by = (window.Access && (Access.currentName || Access.currentUser) && (Access.currentName ? Access.currentName() : Access.currentUser())) || 'office';
     try { await window.DB.attendManual(DAY, kind, b.dataset.add, at, by);
       await refresh(); toast(p.name + ' – ' + kind + ' at ' + at); }
     catch (e){ toast(e.message, 5000); }
@@ -1942,7 +1942,7 @@ function wireOffice(sheet, late){
         : 'This one was typed. Changing it changes the hours on the sheet for this day.',
       A.fmt(rec.ts));
     if (!at || at === A.fmt(rec.ts)) return;
-    const by = (window.Access && Access.currentUser && Access.currentUser()) || 'office';
+    const by = (window.Access && (Access.currentName || Access.currentUser) && (Access.currentName ? Access.currentName() : Access.currentUser())) || 'office';
     try { await window.DB.attendRetime(rec.id, DAY, at, by);
       await refresh(); toast(who + ' \u2013 ' + b.dataset.rk + ' now ' + at); }
     catch (e){ toast(e.message, 5000); }

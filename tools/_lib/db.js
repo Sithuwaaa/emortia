@@ -3037,6 +3037,29 @@
       .subscribe();
     return true;
   }
+  /* Tooway Warehouse's Inbox (migration 084): one line per change, written by triggers on the warehouse tables and
+     never updated or deleted - the same shape as the attendance one above. Newest first, a page at a time. */
+  function whActRow(r){ return { id: Number(r.id), at: r.at, action: r.action, kind: r.kind, note_kind: r.note_kind || '',
+    name: r.name || '', detail: r.detail || '', ref: r.ref || '', qty: r.qty == null ? null : Number(r.qty), by: r.actor_name || '' }; }
+  async function whActivity(o){
+    const c = await client(); if (!c) return { rows: [], more: false, error: 'offline' };
+    const lim = Math.min(Math.max(+((o && o.limit) || 80), 1), 200), before = o && o.before;
+    let q = c.from('wh_activity').select('id,at,actor_name,action,kind,note_kind,name,detail,ref,qty')
+      .order('id', { ascending: false }).limit(lim + 1);
+    if (before) q = q.lt('id', before);
+    const { data, error } = await q;
+    if (error) return { rows: [], more: false, error: /does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'The inbox history is not switched on yet \u2013 run migration 084.' : error.message };
+    const rows = (data || []).map(whActRow);
+    return { rows: rows.slice(0, lim), more: rows.length > lim, error: null };
+  }
+  async function whActivitySubscribe(fn){
+    const c = await client(); if (!c) return false;
+    c.channel('wh_activity_live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wh_activity' }, p => { if (p && p.new) fn(whActRow(p.new)); })
+      .subscribe();
+    return true;
+  }
   /* Work notes (migration 083): what each person did, one note per person per day. Read for a span of
      days - the day being shown, or an export's range - and written one at a time; an empty note takes
      it off. Every change is also kept in the Inbox's history by a trigger. */
@@ -3296,6 +3319,7 @@
                 attendHolidays, attendHolidaySave, attendHolidayRemove,
                 attendEditPerson,
                 attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork,
+                whActivity, whActivitySubscribe,
                 attendSubmit, attendDeviceToday, attendDevices, attendMakeDevice, attendDropDevice,
                 attendRotateDevice,
                 attendLeave, attendSetLeave, attendRange, attendLeaveRange,

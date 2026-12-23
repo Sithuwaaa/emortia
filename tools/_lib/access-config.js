@@ -79,6 +79,11 @@ window.ACCESS_DOMAIN = 'emortia.local';
 
 /* Bump this to sign everyone out at once - a signature that no longer matches
    is a session that is no longer valid, whatever its expiry says. */
+/* The name a signed-in person is written down as - on a note's "Issued by", a stamp typed by the
+   office, a WH24 collection, an upload. The username is still what they sign in with; this is only
+   how they appear. Keyed by username, case ignored. Anybody not listed appears as their username. */
+window.ACCESS_NAMES = { 'sithuwaaa': 'Sithara' };
+
 window.ACCESS_EPOCH = 1;
 
 /* How long a sign-in lasts before it has to be done again. */

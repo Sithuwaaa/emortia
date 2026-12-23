@@ -35,7 +35,7 @@
 <script src="../_lib/owner-config.js"></script>
 <script src="../_lib/owner.js"></script>
 <script src="../_lib/supabase-config.js"></script>
-<script src="../_lib/db.js?v=23"></script>
+<script src="../_lib/db.js?v=24"></script>
 <script src="../_lib/relog.js"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
@@ -1509,7 +1509,7 @@ const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/';
    Migration 040 is what enforces it. This only decides what is drawn, and it
    draws no control a viewer would be refused for using. */
 const OWNER = !!(window.Access && Access.isOwner && Access.isOwner());
-const ME = (window.Access && Access.currentUser && Access.currentUser()) || '';
+const ME = (window.Access && (Access.currentName || Access.currentUser) && (Access.currentName ? Access.currentName() : Access.currentUser())) || '';
 
 let TICKETS = [], MARKS = {}, FILTER = 'ready', BUSY = false, LOADED = false;
 /* Which WorkHub app, as a filter of its own - separate from the state filter,
