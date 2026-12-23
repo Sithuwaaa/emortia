@@ -526,6 +526,152 @@ function owedRows(){
 const owedLi = o => `<div class="li click" onclick="closeSheet();showIssued('${o.code}')" title="${esc(o.name)}">
   <div class="t"><b>${esc(o.name)}</b><span>${o.code} · ${o.notes} note${o.notes===1?'':'s'} · ${o.sites} site${o.sites===1?'':'s'} · ${o.recv>0?'received '+fmt(o.recv)+' of '+fmt(o.issued):'none of it received yet'}</span></div>
   <div class="r"><span class="x">-${fmt(o.short)} ${esc(o.uom)}</span><br><span style="color:var(--${o.openRows?'warn':'ok'})">${o.openRows?o.openRows+' receipt'+(o.openRows===1?'':'s')+' outstanding':'all receipted'}</span></div></div>`;
+/* =============== ENTITLEMENT BY PROJECT =============================
+
+   STOCK IS POOLED; ENTITLEMENT IS NOT. A thousand jumpers received for
+   one project and five hundred for another is fifteen hundred on the
+   shelf, and still only five hundred that may be issued against the
+   second. When a project's own balance runs down that is the moment to
+   ask for more, however full the shelf looks - and the shelf figure,
+   which is the only one this tool has shown so far, says nothing about
+   it.
+
+     entitlement(code, project) = received tagged to that project
+                                - issued on notes tagged to that project
+
+   WHICH PROJECT A FIGURE BELONGS TO is deliberately asked twice, of two
+   different rows. A RECEIPT belongs to the project on the stock row -
+   wh_items.project, set when it was booked in. An ISSUE belongs to the
+   project on the NOTE that took it, not to the row it came off. That
+   difference is the whole point: stock received for one project and
+   issued against another shows as entitlement spent by the project that
+   issued it and still standing to the project that paid for it, which
+   is the only honest way to read it. Taking both from the stock row
+   would make a cross-project issue invisible, which is what it is now.
+
+   WHAT IT CANNOT DO YET, measured in the database on 24 Dec 2026:
+
+     EVERY ROW AND EVERY NOTE IS TAGGED Austin D2. 586 stock rows in,
+     945 out, and all 97 notes. The list holds four projects and three
+     of them - Austin D1, Lamp Pole, RRU Removal - have never been used
+     by anything. So the table has one column, and a cross-project issue
+     has never happened: the case the two-row rule above exists for
+     cannot be exercised against real data until the sheets bring real
+     project tags in. Nothing here backfills or guesses a tag.
+
+     WITH ONE PROJECT, ENTITLEMENT IS THE SHELF FIGURE. received less
+     issued, restricted to one project, is arithmetically the same as
+     Left - and wh-entitlement.test.js asserts exactly that against
+     stock(), because a view that quietly disagreed with the dashboard
+     would be worse than no view. It is only when a second project
+     appears that the two part company.
+
+     IT REPORTS, IT DOES NOT ENFORCE. Nothing stops an issue that takes
+     a project past its entitlement. A rule would belong in
+     wh_add_outbound_line, server-side, and writing one while every row
+     carries the same tag would be writing a guard nobody can test.
+
+     A DIRECT ISSUE WAS NEVER RECEIVED BY ANYONE, so it spends the
+     issuing project's entitlement without ever having added to it. A
+     project can therefore read below zero with nothing wrong beyond the
+     direct-issue backlog Owed inward already lists.
+
+   AND NO PROJECT SHOWS A BARE ZERO IT HAS NOT EARNED. A project that
+   received none of a material says so in words. Nought left and nothing
+   ever received read the same as a number and mean entirely different
+   things, and the second is the one that gets a material re-ordered
+   that nobody was ever entitled to. */
+const ENT_NOPJ = '(no project)';
+function entitled(){
+  const names=new Map(), P=new Map();
+  const cell=(p,code)=>{ const k=p||ENT_NOPJ;
+    let m=P.get(k); if(!m){ m=new Map(); P.set(k,m); }
+    let c=m.get(code); if(!c){ c={recv:0,issued:0,direct:0}; m.set(code,c); } return c; };
+  /* the project on the note that took it - not the row it came off */
+  const noteP=id=>{ const t=id&&tById(id); return (t&&t.project)||''; };
+  /* EVERY LINE, WHATEVER THE PICKER SAYS. The project selector narrows
+     the rest of the page to one project, and narrowing this one would
+     leave a single column and no way to see that is all there is. */
+  lines.forEach(L=>{
+    if(!names.has(L.code)) names.set(L.code,{name:L.name,cat:L.cat,uom:L.uom||''});
+    const own=L.project||'';
+    if(L.drum){
+      cell(own,L.code).recv+=+L.qty||0;
+      L.drum.cuts.forEach(c=>{ cell(own,L.code).recv+=+c.len||0;
+        cell(noteP(c.ticket)||own,L.code).issued+=+c.len||0; });
+      return;
+    }
+    if(L.status==='out'){
+      const p=noteP(L.outTicket)||own;
+      cell(p,L.code).issued+=+L.qty||0;
+      /* it went out before it arrived, so it was never received */
+      if(L.pending) cell(p,L.code).direct+=+L.qty||0;
+      else cell(own,L.code).recv+=+L.qty||0;
+      return;
+    }
+    cell(own,L.code).recv+=+L.qty||0;
+  });
+  /* every project on the list, used or not, plus any tag in the data
+     that is no longer on it - a project taken off the list does not
+     take its stock with it */
+  const listed=(LOOK.project||[]).slice();
+  const seen=[...P.keys()];
+  const projects=listed.concat(seen.filter(p=>!listed.includes(p))).sort((a,b)=>a.localeCompare(b));
+  const used=new Set(seen.filter(p=>{ const m=P.get(p); let r=0; m.forEach(c=>{ r+=c.recv; }); return r!==0; }));
+  return { projects:projects, listed:listed, used:used, names:names, cells:P,
+    /* what a project holds of a code: null when it has nothing to do
+       with it at all, so the report can say so rather than print 0 */
+    at:(p,code)=>{ const m=P.get(p||ENT_NOPJ); const c=m&&m.get(code);
+      if(!c||(!c.recv&&!c.issued)) return null;
+      return { recv:c.recv, issued:c.issued, direct:c.direct, left:c.recv-c.issued,
+               received:c.recv!==0 }; } };
+}
+/* one row per material, and under it one line per project that has
+   anything to do with it. Over-drawn first, because that is the list
+   somebody acts on; the rest by name. */
+function entRows(){
+  const E=entitled(), out=[];
+  E.names.forEach((n,code)=>{
+    const per=E.projects.map(p=>({p:p,v:E.at(p,code)})).filter(x=>x.v);
+    if(!per.length) return;
+    const worst=per.reduce((w,x)=>Math.min(w,x.v.left),0);
+    out.push({ code:code, name:n.name, cat:n.cat, uom:n.uom, per:per, worst:worst });
+  });
+  return out.sort((a,b)=>a.worst-b.worst||String(a.name).localeCompare(String(b.name)));
+}
+const entLine = x => '<span class="entp">'+esc(x.p)+'</span>'
+  + (x.v.received
+      ? '<span>received '+fmt(x.v.recv)+' · issued '+fmt(x.v.issued)+'</span>'
+        +'<b class="'+(x.v.left<0?'neg':'')+'">'+fmt(x.v.left)+'</b>'
+      : '<span class="entnone">nothing received for this project'
+        +(x.v.issued?' · '+fmt(x.v.issued)+' issued against it':'')+'</span>'
+        +'<b class="neg">'+fmt(x.v.left)+'</b>');
+const entLi = o => '<div class="li entrow" title="'+esc(o.name)+'">'
+  + '<div class="t"><b>'+esc(o.name)+'</b><span>'+esc(o.code)+' · '+esc(o.cat)
+  + (o.uom?' · '+esc(o.uom):'')+'</span></div>'
+  + '<div class="entg">'+o.per.map(entLine).join('')+'</div></div>';
+function showEntitled(){
+  const E=entitled(), R=entRows();
+  const unused=E.listed.filter(p=>!E.used.has(p));
+  const over=R.filter(o=>o.worst<0).length;
+  const head=E.used.size+' of '+E.listed.length+' project'+(E.listed.length===1?'':'s')
+    +' on the list '+(E.used.size===1?'has':'have')+' anything received against '+(E.used.size===1?'it':'them');
+  const note='<div class="entsay"><b>'+esc(head)+'.</b> '
+    + (unused.length
+        ? esc(unused.join(', '))+' '+(unused.length===1?'has':'have')+' never been used, so '
+          +(unused.length===1?'it adds no column':'they add no columns')
+          +' - nothing has been tagged to '+(unused.length===1?'it':'them')+' and nothing here invents a tag. '
+        : '')
+    + (E.used.size<2
+        ? 'With one project in use, received less issued comes to the same figure as Left on the dashboard. The two only part company once stock received for one project is issued against another, and that has not happened yet.'
+        : 'Where a project reads below zero it has issued more than was ever received against it.')
+    + ' This counts; it does not stop an issue that goes past an entitlement.</div>';
+  reportSheet('Entitlement by project',
+    R.length+' material'+(R.length===1?'':'s')+' · '
+      +(over?over+' where a project has issued more than it received':'none over-drawn')
+      +' · every project, whatever the picker is set to',
+    note+(R.length?R.map(entLi).join(''):'<div class="empty">Nothing is tagged to a project yet.</div>'));
+}
 function showOwed(){
   const O=owedRows();
   if(!O.length){ toast('Nothing is owed inward - everything issued has been received.'); return; }
@@ -613,6 +759,19 @@ function renderOv(){
   const nwTile=$('#kNwTile');
   if(nwTile){ nwTile.classList.toggle('act',newMats.size>0);
     nwTile.title=newMats.size?'Open the Materials tab, showing only these':''; }
+  /* HOW MANY PROJECTS ARE ACTUALLY IN USE, which is the one number
+     that says whether the entitlement view can tell him anything yet.
+     One of four means the table has a single column and reads as the
+     shelf does; it changes the day a sheet arrives carrying a second
+     tag, and then this tile is where he sees that it has. */
+  const ENT=entitled();
+  $('#kPj').textContent=ENT.used.size+' of '+ENT.listed.length;
+  $('#kPjS').textContent=ENT.used.size<2
+    ? 'entitlement reads as the shelf until a second one is used'
+    : 'received less issued, per project';
+  const pjTile=$('#kPjTile');
+  if(pjTile){ pjTile.classList.toggle('act',ENT.used.size>1);
+    pjTile.title='Received less issued, project by project'; }
   $('#pgrid').innerHTML=[...pins].map(c=>S.get(c)).filter(Boolean).map(s=>{
     const pct=s.min?Math.max(0,Math.min(100,s.left/(s.min*2)*100)):(s.recv>0?Math.max(0,Math.min(100,s.left/s.recv*100)):100);
     /* the line under the number: green while there is plenty, turning orange as it runs low, red at nothing.
