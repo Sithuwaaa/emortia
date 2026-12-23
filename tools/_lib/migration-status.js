@@ -881,7 +881,8 @@ async function main() {
   process.exit(0);
 }
 
-module.exports = { files, stripFunctionBodies, stripComments, readLiteral, flat, functionDefs,
+module.exports = { files, stripFunctionBodies, stripComments, stripLiterals, readLiteral,
+                   flat, bodyLines, functionDefs,
                    evidenceFor, commentOwnership, lastOwner, dropOwnership,
                    lastWordAfter, plan, probeSql,
                    indexAnswers, judge, verdict, report };

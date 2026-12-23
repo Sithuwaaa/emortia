@@ -18,11 +18,41 @@
    WHAT IT CHECKS. A migration that creates a table or a column is
    already covered - migrations.js probes for it. The gap is the
    function-only migration, which creates nothing to probe. So for each
-   of those this takes a MARKER out of the function body - a line long
-   and specific enough to belong to that version and no other - and
-   asserts the live pg_proc.prosrc contains it. If a later migration
-   re-emitted the function, the marker comes from the last definition,
-   which is the one the database should be running.
+   function this takes MARKER LINES out of the newest definition in the
+   repository - lines long and specific enough to belong to that version
+   and no other - and asserts the live pg_proc.prosrc carries at least
+   one of them.
+
+   ONE RULE, IN ONE PLACE. The marker rule used to live here as well as
+   in migration-status.js, and the two drifted: this copy still took the
+   first candidate line, compared it raw, and looked at whichever
+   overload pg_proc returned last. All three were wrong, and the wrong
+   answers were live rather than theoretical - attend_log,
+   attend_work_log and wh_log were all reported behind today while being
+   fully up to date, because 086 substitutes an expression into those
+   bodies after they are created, so a line read from the committed .sql
+   is not in the live body and never will be.
+
+   So the derivation is imported from migration-status.js now and is not
+   restated here. Four properties come with it, each the fix for a real
+   wrong answer:
+
+     SEVERAL MARKERS, MATCHED ON ANY. One line is enough to be defeated
+     by a single substitution. Every candidate is absent from every
+     earlier version, so any one of them still proves recency.
+
+     ABSENT THE WAY THE QUERY LOOKS FOR IT. A candidate must not appear
+     as a substring of an earlier body with whitespace collapsed, which
+     is the comparison actually made. Fourteen markers in this repository
+     passed the old exact-line test and would have matched an older live
+     function.
+
+     NORMALISED BEFORE COMPARING. prosrc comes back with carriage returns
+     in it and wrapped differently from the file. A raw `includes` on a
+     trimmed line fails on both, which reads as "behind" and is not.
+
+     EVERY OVERLOAD. track_signin exists twice. Keeping one row per name
+     meant comparing against whichever one came back last.
 
    WHY IT CANNOT GATE CI. It needs credentials, and a public repository
    is the last place to put them. Run it either side of applying a
@@ -37,13 +67,14 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const S = require('./migration-status.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SQLDIR = path.join(ROOT, 'supabase');
 
-/* ---- the markers, from the files ------------------------------------ */
+/* ---- the markers, from the files ------------------------------------
 
-/* A MARKER HAS TO PROVE RECENCY, NOT JUST IDENTITY, and the first
+   A MARKER HAS TO PROVE RECENCY, NOT JUST IDENTITY, and the first
    version of this got that wrong in a way worth recording. It picked any
    line unique among the latest definitions - which for most functions
    was the `declare` line. But a declare line is usually identical in the
@@ -51,51 +82,53 @@ const SQLDIR = path.join(ROOT, 'supabase');
    a marker taken from 057 and been reported up to date. The guard would
    have been confidently wrong in exactly the direction it exists to
    prevent.
+
    So a marker must appear in the LAST definition and in NONE of the
    earlier ones. That is the only property that answers the question
-   being asked: is the database running THIS version, or an older one? */
+   being asked: is the database running THIS version, or an older one?
+   migration-status.js works that out per migration file; here the file
+   that matters is simply the last one to define each function. */
 function markers() {
-  const files = fs.readdirSync(SQLDIR).filter(f => /^\d+_.*\.sql$/.test(f))
-    .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-  const all = new Map();            // fn -> [{body, from}, ...] in order
-  for (const f of files) {
-    const sql = fs.readFileSync(path.join(SQLDIR, f), 'utf8');
-    const rx = /create\s+or\s+replace\s+function\s+([a-z_][a-z0-9_]*)\s*\([^)]*\)([\s\S]*?)\$\$;/gi;
-    let m;
-    while ((m = rx.exec(sql))) {
-      const k = m[1].toLowerCase();
-      if (!all.has(k)) all.set(k, []);
-      all.get(k).push({ body: m[2], from: f });
-    }
-  }
+  const defs = S.functionDefs();
+  const owners = S.commentOwnership();
+  const drops = S.dropOwnership();
+  const cache = new Map();
+  const evidence = f => {
+    if (!cache.has(f)) cache.set(f, S.evidenceFor(
+      f, fs.readFileSync(path.join(SQLDIR, f), 'utf8'), defs, owners, drops));
+    return cache.get(f);
+  };
+
   const out = [];
-  for (const [fn, defs] of all) {
-    const last = defs[defs.length - 1];
-    const earlier = new Set();
-    for (let i = 0; i < defs.length - 1; i++) for (const l of lines(defs[i].body)) earlier.add(l);
-    const cand = lines(last.body).filter(l => l.length >= 40 && !earlier.has(l));
-    out.push({ fn, from: last.from, versions: defs.length, marker: cand[0] || null,
-               why: cand.length ? null
-                 : (defs.length > 1
-                    ? 'every line in it also appears in an earlier version, so no line can tell them apart'
-                    : 'no line in it is long enough to be a marker') });
+  for (const [fn, v] of defs) {
+    const last = v[v.length - 1];
+    const item = evidence(last.file).find(e => e.kind === 'function' && e.name === fn);
+    const want = (item && item.want) || [];
+    out.push({
+      fn, from: last.file, versions: v.length, markers: want,
+      /* kept for the one-line report, and because a single name reads
+         better in output than an array of five */
+      marker: want[0] || null,
+      why: want.length ? null
+        : (v.length > 1
+           ? 'every line in it also appears in an earlier version, so no line can tell them apart'
+           : 'no line in it is long enough to be a marker')
+    });
   }
   return out;
 }
+
 /* Candidate lines: executable body only. Comments are out because they
    get copied forward verbatim; so is the function header, because
    "language plpgsql security definer set search_path = public as $$" is
    the same in every function in this repository and would match any of
-   them - a marker that matches anything proves nothing. */
-function lines(body) {
-  return body.replace(/\/\*[\s\S]*?\*\//g, '\n').split('\n')
-    .map(l => l.trim())
-    .filter(l => l && !l.startsWith('--')
-      && !/^(begin|end|declare)$/i.test(l)
-      && !/^language\s+plpgsql/i.test(l)
-      && !/^returns\s/i.test(l)
-      && !/^(security\s+definer|set\s+search_path|stable|volatile|immutable)\b/i.test(l));
-}
+   them - a marker that matches anything proves nothing.
+
+   This is migration-status.js's own filter, re-exported rather than
+   written again. attend_names is why the header lines matter and not
+   only as a tidiness: it is `language sql`, so prosrc holds its body
+   alone and a header line could never have matched. */
+const lines = S.bodyLines;
 
 /* ---- asking the database -------------------------------------------- */
 
@@ -132,13 +165,42 @@ function query(sql, token, ref) {
   });
 }
 
+/* The question, kept here so it can be read, checked and pasted into the
+   SQL Editor by hand when there is no token. Public schema only: a
+   function of the same name in another schema is a different function,
+   and every overload, because keeping one row per name is how the wrong
+   track_signin got compared. */
+function liveSql(names) {
+  return 'select n.nspname, p.proname, p.prosrc'
+       + ' from pg_proc p join pg_namespace n on n.oid = p.pronamespace'
+       + " where n.nspname = 'public' and p.proname in ("
+       + names.map(n => "'" + n.replace(/'/g, "''") + "'").join(',') + ')';
+}
+
+/* yes - one of its markers is in some overload of the live function
+   old - the function is there and carries none of them
+   gone - no function of that name in the public schema
+   ?   - nothing in the file can tell this version from the one before */
+function judge(m, srcs) {
+  if (!m.markers.length) return { v: '?', say: m.why };
+  if (!srcs || !srcs.length) return { v: 'gone', say: 'is NOT IN THE DATABASE AT ALL' };
+  const flat = srcs.map(S.flat);
+  for (const mk of m.markers) {
+    const f = S.flat(mk);
+    if (flat.some(s => s.includes(f)))
+      return { v: 'yes', say: srcs.length > 1 ? '(' + srcs.length + ' overloads)' : '' };
+  }
+  return { v: 'old', say: 'the database is running an OLDER version than ' + m.from };
+}
+
 async function main() {
   const token = process.env.SUPABASE_ACCESS_TOKEN;
   const ref = projectRef();
   const M = markers();
 
   console.log('--- is the database running what the repository says? ---');
-  console.log('  function-only migrations to check: ' + M.length);
+  console.log('  functions to check: ' + M.length
+    + ', with a usable marker: ' + M.filter(m => m.markers.length).length);
 
   if (!token || !ref) {
     console.log('');
@@ -147,40 +209,35 @@ async function main() {
     console.log('  It is deliberately not available in CI: this repository is public,');
     console.log('  and a guard that reads the database needs something CI must not have.');
     console.log('  Run it either side of applying a migration.');
+    console.log('');
+    console.log('  With no token to hand, this is the query to paste into the SQL');
+    console.log('  Editor; compare each prosrc against the markers in the files.');
     process.exit(2);
   }
 
   const names = [...new Set(M.map(m => m.fn))];
-  const sql = 'select proname, prosrc from pg_proc where proname in ('
-    + names.map(n => "'" + n.replace(/'/g, "''") + "'").join(',') + ')';
   let rows;
-  try { rows = await query(sql, token, ref); }
+  try { rows = await query(liveSql(names), token, ref); }
   catch (e) {
     console.log('\nCOULD NOT RUN - ' + e.message);
     process.exit(2);
   }
   const live = new Map();
-  for (const r of (Array.isArray(rows) ? rows : [])) live.set(r.proname, r.prosrc || '');
+  for (const r of (Array.isArray(rows) ? rows : [])) {
+    const k = r.proname;
+    if (!live.has(k)) live.set(k, []);
+    live.get(k).push(r.prosrc || '');
+  }
 
   let pass = 0, fail = 0, unknown = 0;
   for (const m of M) {
-    const src = live.get(m.fn);
-    if (!m.marker) {
-      unknown++;
-      console.log('  ?    ' + m.fn + '  (' + m.from + ') - ' + m.why);
-      continue;
-    }
-    if (src == null) {
-      fail++;
-      console.log('FAIL ' + m.fn + '  (' + m.from + ') is NOT IN THE DATABASE AT ALL');
-      continue;
-    }
-    if (src.includes(m.marker)) { pass++; console.log('  ok   ' + m.fn + '  (' + m.from + ')'); }
-    else {
-      fail++;
-      console.log('FAIL ' + m.fn + '  the database is running an OLDER version than ' + m.from);
-      console.log('       missing: ' + m.marker.slice(0, 90));
-    }
+    const r = judge(m, live.get(m.fn));
+    if (r.v === 'yes') { pass++; console.log('  ok   ' + m.fn + '  (' + m.from + ') ' + r.say); continue; }
+    if (r.v === '?') { unknown++; console.log('  ?    ' + m.fn + '  (' + m.from + ') - ' + r.say); continue; }
+    fail++;
+    console.log('FAIL ' + m.fn + '  ' + r.say);
+    if (r.v === 'old') console.log('       none of ' + m.markers.length
+      + ' marker line(s) is in it, first: ' + m.markers[0].slice(0, 90));
   }
 
   console.log('');
@@ -192,5 +249,5 @@ async function main() {
   process.exit(fail + unknown ? 1 : 0);
 }
 
-module.exports = { markers, lines, main };
+module.exports = { markers, lines, liveSql, judge, main };
 if (require.main === module) main();
