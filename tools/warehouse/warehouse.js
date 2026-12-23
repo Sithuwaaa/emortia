@@ -213,6 +213,15 @@ const today=()=>{ const d=new Date(); return new Date(d.getTime()-d.getTimezoneO
 /* the name written on notes: the person's display name (ACCESS_NAMES), not the username they sign in with */
 const ME=()=>{ try{ return (window.Access&&(Access.currentName?Access.currentName():Access.currentUser&&Access.currentUser()))||''; }catch(e){ return ''; } };
 const OWNER=()=>{ try{ return !!(window.Access&&Access.isOwner&&Access.isOwner()); }catch(e){ return false; } };
+/* VIEW ONLY FOR EVERYONE BUT THE OWNER (23 Dec 2026). He asked that only he can change the warehouse and that
+   Tooway people can see it. So for anyone else the page is a viewer: no new notes, no edits, no deletes, no
+   pins or minimums, and the Materials and Settings tabs are not shown at all - the controls for them are not drawn (WH_EDITS, at the end of this
+   file, and #wh-ro in the page's CSS), and every write is refused here before it is sent. Printing, the
+   Inbox, the issued-notes lists, search, filters and Excel exports stay. Migration 087 refuses the same
+   writes in the database for anyone but the owner, so this is the courtesy and that is the guard. */
+const CAN_EDIT=()=>OWNER();
+const VIEW_ONLY='View only - only the owner can change the warehouse.';
+function roPane(sel,what){ const p=$(sel); if(p) p.innerHTML=`<div class="ropane"><b>View only</b><span>Pick ${what} on the left to see it. Only the owner can add or change notes.</span></div>`; }
 const siteKey=s=>String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const siteLookup=id=>SITES[siteKey(id)]||'';
 /* Same index the Austin SWAP page built from Site Access: id (and other ids) -> name. */
@@ -464,13 +473,37 @@ function whereOf(L){
 function stock(){
   const by=new Map();
   lines.filter(inProj).forEach(L=>{
-    let s=by.get(L.code); if(!s){s={code:L.code,name:L.name,cat:L.cat,uom:L.uom,inQty:0,outQty:0,locs:new Set(),sites:new Set(),projects:new Set(),isNew:!!L.isNew,drums:0};by.set(L.code,s)}
-    if(L.drum){ s.inQty+=L.qty; s.outQty+=L.drum.cuts.reduce((a,c)=>a+c.len,0); s.drums++; s.locs.add(L.loc); }
-    else if(L.status==='out'){ s.outQty+=L.qty; s.sites.add(L.site||L.party); } else { s.inQty+=L.qty; s.locs.add(L.loc); }
+    let s=by.get(L.code); if(!s){s={code:L.code,name:L.name,cat:L.cat,uom:L.uom,inQty:0,outQty:0,direct:0,drumQty:0,locs:new Set(),sites:new Set(),projects:new Set(),isNew:!!L.isNew,drums:0};by.set(L.code,s)}
+    if(L.drum){ s.inQty+=L.qty; s.drumQty+=L.qty; L.drum.cuts.forEach(c=>{ s.outQty+=c.len; if(c.site) s.sites.add(c.site); }); s.drums++; s.locs.add(L.loc); }
+    else if(L.status==='out'){ s.outQty+=L.qty; if(L.pending) s.direct+=L.qty; s.sites.add(L.site||L.party); } else { s.inQty+=L.qty; s.locs.add(L.loc); }
     s.projects.add(L.project);
   });
-  by.forEach(s=>{s.min=mins[s.code]||0; s.state=!s.min?'':s.inQty<s.min?'short':s.inQty<s.min*1.5?'low':'ok'});
+  /* RECEIVED, ISSUED, LEFT (23 Dec 2026). A direct issue is material that went to site before it was received:
+     a row of its own with status 'out', not drawn from the stock row. So when that stock does arrive, the stock row
+     still holds all of it - 9,000 m received, 7,630 m issued, and the stock row said 8,790 on hand because 7,420 m
+     of the issues were direct. Left is what is physically here: the stock rows less the direct issues still owed
+     against them. Received is everything booked in: what is left plus everything issued. A material issued before
+     any of it arrived reads below zero - that much is still to come in. Minimums and shortages go by Left. */
+  by.forEach(s=>{ s.left=s.inQty-s.direct; s.recv=s.inQty+s.outQty-s.direct;
+    s.min=mins[s.code]||0; s.state=!s.min?'':s.left<s.min?'short':s.left<s.min*1.5?'low':'ok'; });
   return by;
+}
+/* WHICH NOTES TOOK IT. The Issued figure and the sites beside it open the outbound notes that took this material:
+   each note once, with its date, where it went and how much; a click opens the note. */
+function issuedRows(code){
+  const by=new Map(), add=(t,date,site,name,q,direct)=>{ if(!t) return; let r=by.get(t); if(!r){ r={t,date,site,name,q:0,n:0,direct:false}; by.set(t,r); } r.q+=q; r.n++; if(direct) r.direct=true; };
+  lines.filter(inProj).filter(L=>L.code===code).forEach(L=>{
+    if(L.drum) L.drum.cuts.forEach(c=>add(c.ticket,c.date,c.site,'',c.len,false));
+    else if(L.status==='out') add(L.outTicket,L.outDate,L.site||L.party,L.party?'3rd party':L.siteName,L.qty,L.pending); });
+  return [...by.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.t).localeCompare(String(a.t)));
+}
+function showIssued(code){
+  const s=stock().get(code); if(!s) return;
+  const R=issuedRows(code);
+  const html=R.map(r=>`<div class="rrow iss" onclick="closeSheet();openTicket('${r.t}')"><span class="tk ${tkCls(r.t)}">${esc(r.t)}</span>
+      <span class="iw"><span><b>${esc(r.site||'—')}</b>${r.name?' · '+esc(r.name):''}</span><i>${dshort(r.date)}${r.n>1?' · '+r.n+' lines':''}${r.direct?' · direct issue':''}</i></span>
+      <b class="iq">${fmt(r.q)} ${esc(s.uom||'')}</b></div>`).join('')||'<div class="rrow"><span>Nothing of this has gone out.</span></div>';
+  reportSheet(s.name, `${s.code} · received ${fmt(s.recv)} · issued ${fmt(s.outQty)} on ${R.length} note${R.length===1?'':'s'} · left ${fmt(s.left)} ${s.uom||''}`, html);
 }
 const PIN='<svg viewBox="0 0 24 24" fill="none"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" fill="FILL" stroke="#9DB8F5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const pinBtn = c => `<button class="pin ${pins.has(c)?'on':''}" title="${pins.has(c)?'Unpin from dashboard':'Pin to dashboard'}" onclick="event.stopPropagation();togglePin('${c}')">${PIN.replace('FILL',pins.has(c)?'#759beb':'none')}</button>`;
@@ -516,7 +549,9 @@ document.addEventListener('click',e=>{ if(!e.target.closest('.find')) $('#gr').h
 function renderOv(){
   const S=stock(); const all=[...S.values()];
   const L=lines.filter(inProj);
-  $('#kIn').textContent=fmt(L.filter(x=>x.status==='in'&&!x.drum).reduce((a,x)=>a+x.qty,0)); $('#kInS').textContent=`items · ${all.filter(s=>s.inQty).length} materials`;
+  /* items on hand, off drums: each material's stock rows less the direct issues still owed against them (never below
+     nothing - a material not received yet does not take from the others) */
+  $('#kIn').textContent=fmt(all.reduce((a,s)=>a+Math.max(0,s.inQty-s.drumQty-s.direct),0)); $('#kInS').textContent=`items · ${all.filter(s=>s.left>0).length} materials`;
   const atSite=L.filter(x=>x.status==='out'); $('#kSt').textContent=fmt(atSite.length); $('#kStS').textContent=`${new Set(atSite.filter(x=>x.site).map(x=>x.site)).size} sites · ${atSite.filter(x=>x.party).length} with 3rd parties`;
   const ym=today().slice(0,7); $('#kTkL').textContent='Movements · '+new Date().toLocaleString('en',{month:'short'});
   const nov=tickets.filter(t=>(t.date||'').startsWith(ym)&&(!proj||t.project===proj));
@@ -548,14 +583,18 @@ function renderOv(){
   if(nwTile){ nwTile.classList.toggle('act',newMats.size>0);
     nwTile.title=newMats.size?'Open the Materials tab, showing only these':''; }
   $('#pgrid').innerHTML=[...pins].map(c=>S.get(c)).filter(Boolean).map(s=>{
-    const pct=s.min?Math.min(100,s.inQty/(s.min*2)*100):100;
-    return `<div class="pt ${s.state}"><button class="unpin" title="Unpin" onclick="togglePin('${s.code}')">${PIN.replace('FILL','#759beb')}</button>
+    const pct=s.min?Math.max(0,Math.min(100,s.left/(s.min*2)*100)):(s.recv>0?Math.max(0,Math.min(100,s.left/s.recv*100)):100);
+    /* the line under the number: green while there is plenty, turning orange as it runs low, red at nothing.
+       Low is the minimum's own test where one is set (under 1.5 x), otherwise under a quarter of what came in. */
+    const lvl=s.left<=0?'zero':(s.min?(s.state==='short'||s.state==='low'):pct<25)?'low':'ok';
+    const nSites=s.sites.size;
+    return `<div class="pt ${s.state} lv-${lvl}" style="--p:${pct.toFixed(1)}"><button class="unpin" title="Unpin" onclick="togglePin('${s.code}')">${PIN.replace('FILL','#759beb')}</button>
       <div class="cat">${esc(s.cat)}${s.isNew?'<span class="newtag">NEW</span>':''}${s.drums?` · ${s.drums} drum${s.drums>1?'s':''}`:''}</div>
-      <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div><div class="cd">${s.code}${s.sites.size?` · ${s.outQty} at ${s.sites.size} site${s.sites.size>1?'s':''}`:''}</div>
-      <div class="row"><div class="q">${fmt(s.inQty)}<small>${s.uom}</small></div>
-      <div class="min">${s.min?`min ${fmt(s.min)}`:'no minimum'}<br>${s.state==='short'?`<b style="color:var(--bad)">short ${fmt(s.min-s.inQty)}</b>`:s.state==='low'?'<b style="color:var(--warn)">running low</b>':s.state==='ok'?'<span style="color:var(--ok)">enough</span>':''}</div></div>
-      <div class="bar"><b style="width:${pct}%"></b></div></div>`}).join('')||'<div class="empty">Nothing pinned yet.</div>';
-  $('#shList').innerHTML=sh.map(s=>`<div class="li"><div class="t"><b>${esc(s.name)}</b><span>${s.code} · ${esc(s.cat)}</span></div><div class="r"><span class="x">${fmt(s.inQty)}</span> / ${fmt(s.min)}<br><span style="color:var(--dim)">need ${fmt(s.min-s.inQty)} ${s.uom}</span></div></div>`).join('')||'<div class="empty">No shortages.</div>';
+      <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div><div class="cd">${s.code}${s.outQty?` · <button class="isl" type="button" onclick="event.stopPropagation();showIssued('${s.code}')" title="Received ${fmt(s.recv)} · issued ${fmt(s.outQty)} - the outbound notes that took it">${fmt(s.outQty)} at ${nSites} site${nSites===1?'':'s'}</button>`:''}</div>
+      <div class="row"><div class="q${s.left<0?' neg':''}" title="${s.left<0?fmt(-s.left)+' '+s.uom+' issued before it was received':'left in the warehouse, of '+fmt(s.recv)+' received'}">${fmt(s.left)}<small>${s.uom}</small></div>
+      <div class="min">${s.min?`min ${fmt(s.min)}`:'no minimum'}<br>${s.state==='short'?`<b style="color:var(--bad)">short ${fmt(s.min-s.left)}</b>`:s.state==='low'?'<b style="color:var(--warn)">running low</b>':s.state==='ok'?'<span style="color:var(--ok)">enough</span>':lvl==='zero'?'<b style="color:var(--bad)">none left</b>':lvl==='low'?'<b style="color:var(--warn)">running low</b>':''}</div></div>
+      <div class="bar">${s.min?'<i class="mk" title="the minimum"></i>':''}<b style="width:${pct}%"></b></div><em class="bpc">${Math.round(pct)}%</em></div></div>`}).join('')||'<div class="empty">Nothing pinned yet.</div>';
+  $('#shList').innerHTML=sh.map(s=>`<div class="li"><div class="t"><b>${esc(s.name)}</b><span>${s.code} · ${esc(s.cat)}</span></div><div class="r"><span class="x">${fmt(s.left)}</span> / ${fmt(s.min)}<br><span style="color:var(--dim)">need ${fmt(s.min-s.left)} ${s.uom}</span></div></div>`).join('')||'<div class="empty">No shortages.</div>';
   $('#tkList').innerHTML=[...tickets].filter(t=>!proj||t.project===proj).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,10).map(t=>`<div class="li click" onclick="openTicket('${t.id}')"><span class="tk ${tkCls(t.id)}">${t.id}</span><div class="t"><b>${ticketTitle(t)}</b><span>${dshort(t.date)} · ${esc(t.project)}</span></div><div class="r">${t.items.length} item${t.items.length===1?'':'s'}</div></div>`).join('');
 }
 
@@ -596,11 +635,11 @@ function invDraw(hiId){
   const q=$('#q').value.trim().toLowerCase(), cat=$('#fCat').value; const S=stock();
   if(invMode==='stock'){
     let rows=[...S.values()].filter(s=>(!cat||s.cat===cat)&&(!q||(s.code+' '+s.name).toLowerCase().includes(q)));
-    if(fSt==='in') rows=rows.filter(s=>s.inQty>0); if(fSt==='out') rows=rows.filter(s=>s.sites.size);
+    if(fSt==='in') rows=rows.filter(s=>s.left>0); if(fSt==='out') rows=rows.filter(s=>s.sites.size);
     if(fPin==='1') rows=rows.filter(s=>pins.has(s.code)); if(fPin==='s') rows=rows.filter(s=>s.state==='short');
     rows.sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||a.name.localeCompare(b.name));
-    $('#tbl').innerHTML=`<thead><tr><th style="width:44px">Pin</th><th>Material code</th><th>Material name</th><th>Category</th><th>Projects</th><th>UoM</th><th style="text-align:right">On hand</th><th style="text-align:right">Issued</th><th style="text-align:right">Minimum</th><th>Status</th><th>Bin locations</th><th>Issued to sites</th></tr></thead><tbody>${
-      rows.map(s=>`<tr><td>${pinBtn(s.code)}</td><td class="code">${s.code}${s.isNew?'<span class="newtag">NEW</span>':''}</td><td class="name" title="${esc(s.name)}">${esc(s.name)}</td><td><span class="chip">${esc(s.cat)}</span></td><td>${[...s.projects].map(p=>`<span class="chip pj">${esc(p)}</span>`).join(' ')}</td><td>${s.uom}</td><td class="num">${fmt(s.inQty)}</td><td class="num" style="color:var(--site)">${fmt(s.outQty)}</td><td class="num"><input class="in minin mono" value="${s.min||''}" placeholder="—" onchange="setMin('${s.code}',this.value)"></td><td>${s.state?`<span class="st ${s.state}">${{short:'SHORT '+fmt(s.min-s.inQty),low:'LOW',ok:'OK'}[s.state]}</span>`:''}</td><td class="dt">${[...s.locs].join(', ')}</td><td class="dt" style="color:var(--site)">${[...s.sites].join(', ')}</td></tr>`).join('')}</tbody>`;
+    $('#tbl').innerHTML=`<thead><tr><th style="width:44px">Pin</th><th>Material code</th><th>Material name</th><th>Category</th><th>Projects</th><th>UoM</th><th style="text-align:right">Received</th><th style="text-align:right">Issued</th><th style="text-align:right">Left</th><th style="text-align:right">Minimum</th><th>Status</th><th>Bin locations</th><th>Issued to sites</th></tr></thead><tbody>${
+      rows.map(s=>`<tr><td>${pinBtn(s.code)}</td><td class="code">${s.code}${s.isNew?'<span class="newtag">NEW</span>':''}</td><td class="name" title="${esc(s.name)}">${esc(s.name)}</td><td><span class="chip">${esc(s.cat)}</span></td><td>${[...s.projects].map(p=>`<span class="chip pj">${esc(p)}</span>`).join(' ')}</td><td>${s.uom}</td><td class="num">${fmt(s.recv)}</td><td class="num">${s.outQty?`<button class="isl num" type="button" onclick="showIssued('${s.code}')" title="The outbound notes that took it">${fmt(s.outQty)}</button>`:'<span style="color:var(--dim)">0</span>'}</td><td class="num${s.left<0?' neg':''}" title="${s.left<0?fmt(-s.left)+' issued before it was received':''}"><b>${fmt(s.left)}</b></td><td class="num"><input class="in minin mono" value="${s.min||''}" placeholder="—" onchange="setMin('${s.code}',this.value)"></td><td>${s.state?`<span class="st ${s.state}">${{short:'SHORT '+fmt(s.min-s.left),low:'LOW',ok:'OK'}[s.state]}</span>`:''}</td><td class="dt">${[...s.locs].join(', ')}</td><td class="dt">${s.sites.size?`<button class="isl sites" type="button" onclick="showIssued('${s.code}')" title="The outbound notes that took it">${[...s.sites].join(', ')}</button>`:''}</td></tr>`).join('')}</tbody>`;
   } else {
     let rows=lines.filter(inProj).filter(L=>(!cat||L.cat===cat)&&(!q||[L.code,L.name,L.sn,L.site,L.siteName,L.fromSite,L.loc,L.inTicket,L.outTicket,L.drum&&L.drum.name,L.party,L.res].join(' ').toLowerCase().includes(q)));
     if(fSt==='in') rows=rows.filter(L=>L.status==='in'); if(fSt==='out') rows=rows.filter(L=>L.status==='out'); if(fSt==='rt') rows=rows.filter(L=>L.source==='return'); if(fSt==='pend') rows=rows.filter(L=>L.pending); if(fSt==='tp') rows=rows.filter(L=>L.party);
@@ -747,7 +786,7 @@ function showInbound(t){
   $('#rPane').innerHTML=`<div class="h"><span class="tk ${tkCls(t.id)}" style="font-size:14px">${t.id}</span><h3>${t.type==='RN'?'Inbound · returned from site (RTN)':t.type==='RT'?'Inbound · site return (SRN)':'Inbound · new stock (GRN)'}</h3>${t.type==='RN'&&t.reverses?`<span class="tk dn" title="the note this reverses" onclick="openTicket('${esc(t.reverses)}')" style="cursor:pointer;margin-left:8px">↩ ${esc(t.reverses)}</span>`:''}<div class="sp"></div><button class="btn sm" onclick="printNote('${t.id}')">Print note</button>${noteEditBtn(t)}<button class="btn sm danger" onclick="delNote('${t.id}')" title="Delete this note and remove what it booked in">Delete note</button></div>
   <div class="pbody">
     ${t.type==='RT'?`<div class="box rt"><h4>Site return details</h4><div class="fh five">${kv('Site ID',`<span class="mono">${esc(siteCell(t))}</span>`)}${kv('Site name',esc(t.siteName))}${kv('Removed on',t.removed?dshort(t.removed):'<span style="color:var(--dim)">not known</span>')}${kv('Inbound date',dshort(t.date))}${kv('Returned by',esc(t.by))}</div><div class="fh">${kv('Return note',esc(t.ref))}${kv('Project',esc(t.project))}</div></div>`
-    :`<div class="box"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Delivery</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">${kv('Inbound date',dshort(t.date))}${kv('Project',esc(t.project))}${kv('Reservation no',`<span class="mono">${esc(t.res)}</span>`)}${kv('Received by',esc(t.by))}</div><div class="fh">${kv('Supplier DN / PO',esc(t.ref))}${kv('From warehouse',whOfNote(t))}${kv('Vendor',vendorOfNote(t))}</div></div>`}
+    :`<div class="box"><div class="seghd"><h4>Delivery</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">${kv('Inbound date',dshort(t.date))}${kv('Project',esc(t.project))}${kv('Reservation no',`<span class="mono">${esc(t.res)}</span>`)}${kv('Received by',esc(t.by))}</div><div class="fh">${kv('Supplier DN / PO',esc(t.ref))}${kv('From warehouse',whOfNote(t))}${kv('Vendor',vendorOfNote(t))}</div></div>`}
     ${(()=>{const ks=[];items.forEach(L=>{const k=String(L.res||'').trim();if(k&&!ks.includes(k))ks.push(k)});
        return ks.map(k=>rsvLine(rsvTotals(k,null))).join('')})()}
     <div class="rows"><table style="min-width:1560px"><thead><tr><th style="width:36px">#</th><th style="width:120px">Code</th><th>Material name</th><th style="width:100px">Category</th><th style="width:60px">UoM</th><th style="width:70px;text-align:right">Qty</th><th style="width:130px">Reservation</th><th style="width:220px">SN / drum / reading</th>${t.type==='RT'?'<th style="width:100px">Condition</th>':''}<th style="width:110px">Site ID</th><th style="width:160px">Site name</th><th style="width:240px">Current location</th><th style="width:40px"></th></tr></thead><tbody>
@@ -858,19 +897,19 @@ function drawInbound(){
   $('#rPane').innerHTML=`<div class="h"><h3>${E?'Editing '+esc(E):'New inbound'}</h3><span class="k">${E?'every row at once · ✕ removes one · changes land together':'gets its ticket no when saved'}</span><div class="sp"></div>
     ${histBtns('in')}</div>
   <div class="pbody">
-    ${R?`<div class="box rt"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Site return details</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">
+    ${R?`<div class="box rt"><div class="seghd"><h4>Site return details</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">
       <div class="f"><label>Removed on · optional</label><input class="in mono" type="date" id="nRem" value="${nIn.removed||''}"><small>leave empty if not known</small></div>
       <div class="f"><label>Inbound date</label><input class="in mono" type="date" id="nDate" value="${nIn.date||today}"><small>the day it reached the warehouse</small></div>
       <div class="f"><label>Returned by</label><input class="in" id="nBy" placeholder="team / rigger" value="${esc(nIn.by||'')}"></div>
     </div><div class="fh"><div class="f"><label>Return note no</label><input class="in mono" id="nRef" placeholder="paper note no" value="${esc(nIn.ref||'')}"></div><div class="f"><label>Project</label>${pjBox()}</div></div></div>`
-    :`<div class="box"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Delivery</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">
+    :`<div class="box"><div class="seghd"><h4>Delivery</h4>${E?'':`<div class="seg"><button class="${!R?'on':''}" onclick="nIn.type='IN';keepHead();drawInbound()">New stock</button><button class="${R?'on':''}" onclick="nIn.type='RT';keepHead();drawInbound()">Return from site</button></div>`}</div><div class="fh">
       <div class="f"><label>Inbound date</label><input class="in mono" type="date" id="nDate" value="${nIn.date||today}"></div>
       <div class="f"><label>Project</label>${pjBox()}</div>
       <div class="f"><label>Local purchase</label><button class="dbtn ${nIn.local?'on':''}" style="margin-top:0;padding:9px 12px" onclick="keepHead();nIn.local=!nIn.local;if(nIn.local){nIn.res='';nIn.wh=''}drawInbound()">${nIn.local?'● Local purchase':'Mark as local purchase'}</button></div>
       <div class="f"><label>Vendor · who owns it</label>${pickBox('vendor',{id:'nVen',value:nIn.vendor,first:'Pick a vendor…'})}<small>written onto every row, correctable per row later</small></div>
       <div class="f"><label>Received by</label><input class="in" id="nBy" value="${esc(nIn.by||ME())}"></div>
     </div><div class="fh"><div class="f"><label>From warehouse</label>${pickBox('source',{id:'nWh',value:nIn.wh,first:nIn.local?'local purchase - no warehouse':'Pick a warehouse…',extra:nIn.local?'disabled':''})}<small>${nIn.local?'a local purchase comes from nobody\'s warehouse':'+ New warehouse… adds one for everybody'}</small></div><div class="f"><label>Supplier DN / PO</label><input class="in mono" id="nRef" placeholder="e.g. Huawei DN 89501" value="${esc(nIn.ref||'')}"></div></div></div>`}
-    <div class="rows"><table style="min-width:1760px"><thead><tr><th style="width:2.2%">#</th><th style="width:11.5%">Material code</th><th style="width:17%">Material name</th><th style="width:7.5%">Category</th><th style="width:4%">UoM</th><th style="width:4.3%">Qty</th>${R?'':'<th style="width:8%">Reservation</th>'}<th style="width:11%">SN</th>${R?'<th style="width:8%">Condition</th>':''}<th style="width:6%">Site ID</th><th style="width:9%">Site name</th><th style="width:7.5%">WH location</th><th style="width:9.8%">Remarks</th><th style="width:2.2%"></th></tr></thead><tbody id="nBody"></tbody></table></div>
+    <div class="rows"><table style="min-width:1760px"><thead><tr><th style="width:2.2%">#</th><th style="width:11.5%">Material code</th><th style="width:14.8%">Material name</th><th style="width:7.5%">Category</th><th style="width:4%">UoM</th><th style="width:4.3%">Qty</th>${R?'':'<th style="width:8%">Reservation</th>'}<th style="width:11%">SN</th>${R?'<th style="width:8%">Condition</th>':''}<th style="width:6%">Site ID</th><th style="width:9%">Site name</th><th style="width:7.5%">WH location</th><th style="width:9.8%">Remarks</th><th style="width:4.4%"></th></tr></thead><tbody id="nBody"></tbody></table></div>
     <div id="rsvRoll"></div>
     <button class="btn sm" style="margin-top:10px" onclick="nIn.rows.push({});drawRows()">+ Add row</button>
 
@@ -1377,7 +1416,7 @@ function drawDispatch(){
   const E=nDn.edit;
   $('#iPane').innerHTML=`<div class="h"><span class="tk dn" style="font-size:14px">${E?esc(E):'OBN · new'}</span><h3>${E?'Editing '+esc(E):'New outbound'}</h3><span class="k">${E?'every row at once · ✕ removes one, which puts its stock back · changes land together':'gets its note no when saved'}</span><div class="sp"></div>${histBtns('out')}${E?'':''}</div>
   <div class="pbody">
-    <div class="box ${nDn.dest==='party'?'tpb':''}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><h4 style="margin:0">Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
+    <div class="box ${nDn.dest==='party'?'tpb':''}"><div class="seghd"><h4>Outbound details</h4><div class="seg"><button class="${nDn.dest!=='party'?'on':''}" onclick="nDn.dest='site';drawDispatch()">To site</button><button class="${nDn.dest==='party'?'on':''}" onclick="nDn.dest='party';drawDispatch()">To 3rd party</button></div></div><div class="fh five">
       <div class="f"><label>Date</label><input class="in mono" type="date" value="${nDn.date}" oninput="nDn.date=this.value"></div>
       <div class="f"><label>Time out</label><input class="in mono" type="time" value="${esc(nDn.time||'')}" oninput="nDn.time=this.value"><small>which lorry it went on</small></div>
       ${nDn.dest==='party'?`<div class="f"><label>3rd party company</label>${pickBox('party',{value:nDn.party,first:'Pick a company…',extra:'onchange="nDn.party=this.value"'})}</div>
@@ -1387,7 +1426,7 @@ function drawDispatch(){
       ${f('receiver','Receiver','')}${f('vehicle','Vehicle no','','mono')}${f('driver','Driver name','')}${f('driverNic','Driver NIC','','mono')}${f('contact','Receiver contact no','','mono')}${f('issuedBy','Issued by','')}${f('issuedContact','Issuer contact no','','mono')}${nDn.dest==='party'?f('partyRef','Their ref / PO','e.g. BR-RMA-2240','mono'):''}
     </div></div>
     <div class="pick" style="margin-bottom:12px"><input class="in" id="pq" style="width:100%" placeholder="Quick add from stock: scan an SN, or type code / name / drum…" oninput="pickSearch(this.value)" onblur="setTimeout(()=>$('#pr').hidden=true,180)"><div class="ac" id="pr" hidden></div></div>
-    <div class="rows"><table><thead><tr><th style="width:36px">#</th><th style="width:220px">Material code</th><th>Material name</th><th style="width:130px">Category</th><th style="width:84px">UoM</th><th style="width:90px">Qty</th><th style="width:200px">SN</th><th style="width:140px">Remarks</th><th style="width:40px"></th></tr></thead><tbody id="dBody"></tbody></table></div>
+    <div class="rows"><table><thead><tr><th style="width:36px">#</th><th style="width:220px">Material code</th><th>Material name</th><th style="width:130px">Category</th><th style="width:84px">UoM</th><th style="width:90px">Qty</th><th style="width:200px">SN</th><th style="width:140px">Remarks</th><th style="width:76px"></th></tr></thead><tbody id="dBody"></tbody></table></div>
     <button class="btn sm" style="margin-top:10px" onclick="nDn.rows.push({});drawDRows()">+ Add row</button>
   </div>
   <div class="ff"><div class="msg" id="dMsg">Type a code, SN or name in a row. Stock links itself; anything else (local purchase, not received yet) goes out as a <b style="color:var(--warn)">direct issue</b> and waits for you to receive it later.</div><button class="btn" onclick="${E?`openTicket('${esc(E)}')`:'newDispatch()'}">${E?'Cancel':'Clear'}</button><button class="btn pri" onclick="saveDispatch()">${E?'Save changes':'Save outbound'}</button></div>`;
@@ -1853,7 +1892,9 @@ async function addAllMC(){ for(const c of [...newMats.keys()]) await addMC(c); }
 
 /* ================= WIRING ================= */
 function renderAll(){ renderOv(); renderInv(); renderRList(); renderIList(); renderDrums(); renderNm(); }
-function go(v){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+/* Materials and Settings are the owner's alone - not shown to anyone else, and not reachable by any other way in */
+const OWNER_TABS=new Set(['nm','set']);
+function go(v){ if(OWNER_TABS.has(v)&&!CAN_EDIT()) v='ov'; document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   /* the view is visible from here, so a deferred Inventory render can
      run - before the ripple measures, so it measures real rows */
   if(v==='inv') invShow(); }
@@ -1880,8 +1921,10 @@ window.today=today;
   document.documentElement.dataset.tool='warehouse';
   try{ const r=await DB.materialsLoad(); (r.rows||[]).forEach(m=>{ const c=String(m.code||'').trim(); if(c) MC.set(c,{code:c,name:m.descr||m.desc||m.name||'',cat:m.type||''}); }); }catch(e){ console.warn('Material Codes did not load:',e.message); }
   try{ SITES=buildSiteIndex(await DB.load('site_access')); }catch(e){ SITES={}; }
+  document.documentElement.classList.toggle('wh-ro',!CAN_EDIT());
   const ok=await reload(); if(!ok) return;
-  newInbound(); newDispatch(); go('ov');
+  if(CAN_EDIT()){ newInbound(); newDispatch(); } else { roPane('#rPane','an inbound note'); roPane('#iPane','an outbound note'); }
+  go('ov');
   try{ DB.whSubscribe(()=>syncArrived()); }catch(e){}
 })();
 
@@ -3642,7 +3685,7 @@ function matRows(){
     if(!m){ const k=lookup(L.code); m={code:L.code,name:(k&&k.name)||L.name,cats:new Map(),isNew:newMats.has(L.code),rows:0,notes:new Set(),projects:new Set(),first:L.inDate||''}; by.set(L.code,m); }
     m.rows++; m.cats.set(L.cat,(m.cats.get(L.cat)||0)+1); if(L.inTicket) m.notes.add(L.inTicket); if(L.outTicket) m.notes.add(L.outTicket);
     if(L.project) m.projects.add(L.project); if(L.inDate&&(!m.first||L.inDate<m.first)) m.first=L.inDate; });
-  return [...by.values()].map(m=>{ m.cat=[...m.cats.entries()].sort((a,b)=>b[1]-a[1])[0][0]; m.on=(S.get(m.code)||{inQty:0}).inQty; return m; })
+  return [...by.values()].map(m=>{ m.cat=[...m.cats.entries()].sort((a,b)=>b[1]-a[1])[0][0]; m.on=(S.get(m.code)||{left:0}).left; return m; })
     .sort((a,b)=>(b.isNew-a.isNew)||a.code.localeCompare(b.code));
 }
 function renderNm(){
@@ -3741,9 +3784,23 @@ renderSet();
    loadingDone() fades the screen out instead of snapping it off. */
 const ldTick=setInterval(()=>{ const c=document.getElementById('ldCount'); if(!c){ clearInterval(ldTick); return; }
   const n=(+(c.dataset.n||0)+1)%40; c.dataset.n=n; c.textContent='GRN · '+n+' item'+(n===1?'':'s'); },900);
+/* THE WAY IN (23 Dec 2026). When the data is in, the scan succeeds - the pallet held up at the scanner, the light green, "ready", the floor line run full - then the scene lifts away and the page
+   rises in behind it, the header and the Overview's tiles one after another - the tab bar stays still, as the
+   motion test asks. About 0.9 s in all. */
+window.__ldT0=window.__ldT0||performance.now();
 function loadingDone(){ const el=$('#loading'); if(!el||el.hidden) return; clearInterval(ldTick);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.hidden=true; return; }
-  el.classList.add('gone'); setTimeout(()=>{ el.hidden=true; el.classList.remove('gone'); },360); }
+  /* the forklift has to have arrived and lifted, and the beam to have swept at least once, before the scan can
+     succeed - data that comes back sooner waits for it (1.6 s from the page starting) */
+  const wait=Math.max(0,1600-(performance.now()-(window.__ldT0||0)));
+  if(wait){ setTimeout(()=>loadingFinish(el),wait); return; }
+  loadingFinish(el); }
+function loadingFinish(el){
+  const root=document.documentElement;
+  el.classList.add('done');
+  setTimeout(()=>{ el.classList.add('gone'); root.classList.add('wh-enter'); },400);
+  setTimeout(()=>{ el.hidden=true; el.classList.remove('gone','done'); },800);
+  setTimeout(()=>root.classList.remove('wh-enter'),1500); }
 
 /* ---------- the water drop on the segment switches (1 Dec 2026) ----------
    Every .seg gets one glass drop behind its .on button, gliding like the
@@ -3976,3 +4033,21 @@ function markHits(){
   wrap('impScan',()=>table(window.IMP||(typeof IMP!=='undefined'?IMP:null),false));
   wrap('impoScan',()=>table(window.IMPO||(typeof IMPO!=='undefined'?IMPO:null),true));
 })();
+
+/* ---- view only ------------------------------------------------------
+   Every function that starts a change, and every database write. For anyone but the owner each one says why
+   and does nothing; the page's #wh-ro CSS hides the buttons that call them, so this is what catches the rest
+   (a keyboard shortcut, an old tab, a control drawn somewhere new). New Inbound and New Outbound fall back to
+   the view-only pane rather than an empty one. Materials and Settings are not shown at all (go() and #wh-ro). */
+const WH_EDITS=['newInbound','newDispatch','openReturn','editItem','editNoteFull','delNote','delLine','deleteSelectedNotes',
+  'removeSelected','reconcileSelected','togglePin','setMin','setAdd','setEdit','setRemove','saveInbound','saveDispatch',
+  'importInbound','openImportOut','openSplit','applySplit','addMC','addAllMC','addCodeHere','nmSave','setSN','showNewMaterials'];
+WH_EDITS.forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
+  window[n]=function(){ if(CAN_EDIT()) return f.apply(this,arguments);
+    if(n==='newInbound') return roPane('#rPane','an inbound note');
+    if(n==='newDispatch') return roPane('#iPane','an outbound note');
+    toast(VIEW_ONLY); }; });
+const WH_WRITES=['whInbound','whOutbound','whSetSN','whRename','whPin','whMin','whAddLookup','whAddMaterial','whDeleteNote','whDeleteItem',
+  'whUpdateNote','whDeleteLine','whUpdateItem','whReturn','whReconcile','whFixCode','whMarkReconciled','whDeleteLookup','whRenameLookup'];
+if(window.DB) WH_WRITES.forEach(n=>{ const f=DB[n]; if(typeof f!=='function') return;
+  DB[n]=function(){ return CAN_EDIT()?f.apply(this,arguments):Promise.reject(new Error(VIEW_ONLY)); }; });

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-skin="E" data-cat="design" data-tool="warehouse" data-theme="dark">
+<html lang="en" data-skin="E" data-cat="design" data-tool="warehouse">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,12 +26,6 @@
 <script src="../_lib/db.js?v=24"></script>
 <script src="../_lib/access-config.js"></script>
 <script src="../_lib/access.js"></script>
-<script>
-/* Dark only (23 Dec 2026): this tool is drawn for the dark theme and he asked for no light mode here. The site's
-   own choice is left as it is for every other page - this only keeps the attribute at dark on this one. */
-(function(){ var r = document.documentElement, keep = function(){ if (r.dataset.theme !== 'dark') r.dataset.theme = 'dark'; };
-  keep(); new MutationObserver(keep).observe(r, { attributes: true, attributeFilter: ['data-theme'] }); })();
-</script>
 <script src="../_lib/ask.js?v=1"></script>
 <script src="../_lib/xlsx.js?v=1"></script>
 <script>Access.protect({ feature: 'tool:warehouse' });</script>
@@ -846,32 +840,67 @@ html[data-theme="light"] .tlist>.tic.on .c *{color:inherit !important}
 </style>
 
 <style id="wh-loading">
-/* THE LOADING SCREEN (approved 30 Nov 2026, "Conveyor"): equipment rides a belt
-   into the store while a GRN counter ticks up. It fades out when the data is in
-   (loadingDone in warehouse.js). An error still replaces it with plain text. */
-.loading{transition:opacity .35s ease}
+/* THE LOADING SCREEN (S4, approved 23 Dec 2026). Once, not on a loop: a forklift drives in with a labelled pallet
+   and lifts it to the scanner, and stays there. The beam sweeps the label for as long as the data takes, while a
+   glowing line creeps along the floor - the progress. When the data is in (loadingDone in warehouse.js) the scan
+   succeeds: the light and the pallet go green, "scanned · ready", the line runs full, and the tool comes in. An
+   error still replaces it with plain text. */
+.loading{transition:opacity .38s ease}
 .loading.gone{opacity:0;pointer-events:none}
+.loading .ld{transition:transform .38s cubic-bezier(.5,0,.75,0),filter .38s ease}
+.loading.gone .ld{transform:translateY(-24px) scale(1.06);filter:blur(6px)}
 .ld{display:flex;flex-direction:column;align-items:center;gap:22px}
 .ld-t{font:400 14px 'Space Mono',monospace;color:var(--soft)}
 .ld-t i{font-style:normal;display:inline-block;width:1.4em;overflow:hidden;vertical-align:bottom;animation:ldDots 1.4s steps(4) infinite}
 @keyframes ldDots{0%{width:0}100%{width:1.4em}}
-.cv{--cvl:rgba(195,250,202,.5);position:relative;width:340px;max-width:86vw;height:150px}
-.cv-n{position:absolute;right:0;top:-38px;font:700 12px 'Space Mono',monospace;color:var(--ok)}
-.cv-belt{position:absolute;left:0;right:90px;bottom:18px;height:14px;border-radius:999px;border:2px solid var(--cvl);
-  background:repeating-linear-gradient(90deg,var(--cvl) 0 6px,transparent 6px 18px);background-size:18px 100%;animation:cvBelt .5s linear infinite}
-@keyframes cvBelt{to{background-position:18px 0}}
-.cv-wh{position:absolute;right:0;bottom:18px;width:86px;height:96px;border:2px solid var(--cvl);border-bottom:0;border-radius:8px 8px 0 0}
-.cv-wh::before{content:'';position:absolute;left:-8px;right:-8px;top:-24px;height:24px;background:var(--cvl);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.6}
-.cv-door{position:absolute;left:16px;right:16px;bottom:0;height:52px;border-radius:4px 4px 0 0;background:rgba(255,255,255,.06);border:1px solid var(--cvl);border-bottom:0}
-.cv-pk{position:absolute;bottom:34px;left:0;height:34px;padding:0 9px;border-radius:7px;display:grid;place-items:center;opacity:0;
-  font:700 8.5px 'Space Mono',monospace;letter-spacing:.04em;color:#ecfdee;
-  background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
-  animation:cvRide 3.6s linear infinite}
-@keyframes cvRide{0%{transform:translateX(-10px);opacity:0}8%{opacity:1}70%{transform:translateX(230px);opacity:1}80%,100%{transform:translateX(265px) scale(.7);opacity:0}}
-html[data-theme="light"] .cv{--cvl:rgba(71,175,85,.45)}
-html[data-theme="light"] .cv-pk{color:#193c1e;background:linear-gradient(160deg,#fff,#e9fbec);border-color:rgba(71,175,85,.35)}
-html[data-theme="light"] .cv-n{color:#15803d}
-@media (prefers-reduced-motion:reduce){.cv-belt,.cv-pk,.ld-t i{animation:none}.cv-pk{opacity:1}.cv-pk+.cv-pk{display:none}}
+.ls{--ll:rgba(195,250,202,.5);--ll2:rgba(195,250,202,.22);position:relative;width:330px;max-width:86vw;height:190px}
+.ls-floor{position:absolute;left:0;right:0;bottom:20px;height:2px;background:var(--ll2)}
+.ls-fk{position:absolute;left:70px;bottom:22px;width:120px;height:80px;transform-origin:0 100%;animation:lsDrive .8s cubic-bezier(.3,.7,.3,1) both}
+@keyframes lsDrive{0%{transform:translateX(-200px) scale(.8);opacity:0}20%{opacity:1}100%{transform:translateX(0) scale(.8);opacity:1}}
+.ls-body{position:absolute;left:0;bottom:12px;width:62px;height:40px;border-radius:8px 14px 4px 4px;background:linear-gradient(160deg,#F2B05E,#c98634)}
+.ls-cab{position:absolute;left:8px;bottom:52px;width:36px;height:28px;border:3px solid #F2B05E;border-bottom:0;border-radius:6px 6px 0 0}
+.ls-w{position:absolute;bottom:0;width:22px;height:22px;border-radius:50%;background:#0c2610;border:4px solid #f1f7f3;animation:lsWheel .8s cubic-bezier(.3,.7,.3,1) both}
+@keyframes lsWheel{0%{transform:rotate(-720deg)}100%{transform:rotate(0)}}
+.ls-mast{position:absolute;left:66px;bottom:10px;width:5px;height:74px;background:var(--ll)}
+.ls-fork{position:absolute;left:66px;bottom:10px;width:50px;height:46px;animation:lsLift .4s ease-in-out .8s both}
+@keyframes lsLift{from{transform:none}to{transform:translateY(-40px)}}
+.ls-fork::before{content:'';position:absolute;left:0;bottom:0;width:50px;height:4px;background:#f1f7f3;border-radius:2px}
+.ls-pal{position:absolute;left:6px;bottom:4px;width:40px;height:30px;border-radius:5px;background:#f1f7f3;display:grid;place-items:center}
+.ls-pal::before{content:'';width:30px;height:16px;background:repeating-linear-gradient(90deg,#0c2610 0 2px,transparent 2px 4px,#0c2610 4px 7px,transparent 7px 9px)}
+.ls-post{position:absolute;right:40px;bottom:20px;width:5px;height:118px;background:var(--ll)}
+.ls-head{position:absolute;right:30px;top:100px;width:44px;height:24px;border-radius:8px 4px 4px 8px;background:var(--ll)}
+.ls-head::before{content:'';position:absolute;left:4px;top:8px;width:8px;height:8px;border-radius:50%;background:#7a2b33;animation:lsLed .5s ease-in-out 1.2s infinite alternate}
+@keyframes lsLed{from{background:#a8323e;box-shadow:none}to{background:#ff5d6c;box-shadow:0 0 8px #ff5d6c}}
+.ls-beam{position:absolute;left:158px;right:74px;top:110px;height:3px;border-radius:3px;background:#ff5d6c;box-shadow:0 0 12px 3px rgba(255,93,108,.65);transform-origin:100% 50%;opacity:0;animation:lsBeamOn .15s ease-out 1.2s both,lsBeam .5s ease-in-out 1.35s infinite alternate}
+@keyframes lsBeamOn{from{opacity:0;transform:scaleX(0) translateY(-6px)}to{opacity:1;transform:scaleX(1) translateY(-6px)}}
+@keyframes lsBeam{from{opacity:1;transform:scaleX(1) translateY(-6px)}to{opacity:1;transform:scaleX(1) translateY(20px)}}
+.ls-ok{position:absolute;left:120px;top:40px;padding:3px 10px;border-radius:999px;font:700 11px 'Space Mono',monospace;color:#0c2610;background:#5ED39A;opacity:0;transform:translateY(8px) scale(.8)}
+/* the progress: the scan runs on as a green line along the floor, from the scanner back under the forklift */
+.ls-line{position:absolute;left:0;bottom:19px;height:4px;width:100%;border-radius:4px;background:linear-gradient(90deg,#5ED39A,#C3FACA);box-shadow:0 0 12px rgba(94,211,154,.7);transform-origin:100% 50%;transform:scaleX(0);animation:lsLine 6s cubic-bezier(.15,.6,.3,1) 1.2s both}
+@keyframes lsLine{from{transform:scaleX(0)}to{transform:scaleX(.88)}}
+/* done: the scene stops on a success, whatever moment it was at */
+.loading.done .ls-fk{animation:none;transform:scale(.8);opacity:1;transition:transform .35s cubic-bezier(.3,.7,.3,1)}
+.loading.done .ls-w{animation:none}
+.loading.done .ls-fork{animation:none;transform:translateY(-40px);transition:transform .3s ease}
+.loading.done .ls-pal{animation:none;box-shadow:0 0 0 3px #5ED39A,0 0 18px 4px rgba(94,211,154,.7);transition:box-shadow .25s}
+.loading.done .ls-head::before{animation:none;background:#5ED39A;box-shadow:0 0 10px #5ED39A}
+.loading.done .ls-beam{animation:none;opacity:0;transition:opacity .2s}
+.loading.done .ls-ok{animation:none;opacity:1;transform:none;transition:opacity .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+.loading.done .ls-ok::after{content:' · ready'}
+.loading.done .ls-line{animation:none;transform:scaleX(1);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.loading.done .ld-t i{animation:none;width:0}
+/* the page rising in behind it */
+html.wh-enter .hdr,html.wh-enter .view.on .kpi,html.wh-enter .view.on .ov > :not(.kpis){animation:whIn .5s cubic-bezier(.2,.8,.25,1) both}
+html.wh-enter .view.on .kpi:nth-child(1){animation-delay:.06s}html.wh-enter .view.on .kpi:nth-child(2){animation-delay:.09s}
+html.wh-enter .view.on .kpi:nth-child(3){animation-delay:.12s}html.wh-enter .view.on .kpi:nth-child(4){animation-delay:.15s}
+html.wh-enter .view.on .kpi:nth-child(5){animation-delay:.18s}html.wh-enter .view.on .kpi:nth-child(6){animation-delay:.21s}
+html.wh-enter .view.on .ov > :nth-child(2){animation-delay:.2s}html.wh-enter .view.on .ov > :nth-child(3){animation-delay:.26s}html.wh-enter .view.on .ov > :nth-child(4){animation-delay:.32s}
+@keyframes whIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html.wh-enter *{animation:none !important}}
+html[data-theme="light"] .ls{--ll:rgba(71,175,85,.45);--ll2:rgba(71,175,85,.25)}
+html[data-theme="light"] .ls-pal,html[data-theme="light"] .ls-fork::before{background:#fff}
+html[data-theme="light"] .ls-pal{box-shadow:0 0 0 1px rgba(25,60,30,.15)}
+@media (prefers-reduced-motion:reduce){.ls *,.ls *::before,.ld-t i{animation:none !important}.ls-fk{transform:scale(.8);opacity:1}.ls-fork{transform:translateY(-40px)}.ls-line{transform:scaleX(.6)}.ls-beam{opacity:1;transform:translateY(6px)}}
 </style>
 <style id="wh-polish">
 /* ---- polish (approved 1 Dec 2026, "A · Blue, fixed"): colour fixes in both themes + the segment drop ---- */
@@ -1098,7 +1127,7 @@ html:not(#_) .tl>.h .btn.pri{background:linear-gradient(115deg,rgba(255,255,255,
 html[data-theme="light"]:not(#_) .tl>.h .btn.pri{background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%,rgba(255,255,255,.15)),color-mix(in srgb,var(--vc) 85%,#000) !important;box-shadow:0 0 0 1px color-mix(in srgb,var(--vc) 60%,#000),0 6px 14px -6px color-mix(in srgb,var(--vc) 60%,transparent) !important}
 
 /* ---- light mode notes list (approved 6 Dec 2026, "K1 · White cards") ---- */
-html[data-theme="light"]:not(#_) .tlist>.tic{margin-bottom:8px}
+
 
 html[data-theme="light"]:not(#_) .tlist>.tic:not(.on){background:#fff !important;border:1px solid rgba(25,60,30,.10) !important;box-shadow:0 2px 6px -3px rgba(25,60,30,.18)}
 html[data-theme="light"]:not(#_) .tlist>.tic:not(.on):hover{border-color:color-mix(in srgb,var(--vc) 40%,#fff) !important}
@@ -1222,9 +1251,10 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
 </head>
 <body>
 <div class="loading" id="loading"><div class="ld" aria-label="Loading the warehouse">
-  <div class="cv"><div class="cv-n" id="ldCount">GRN · 0 items</div><div class="cv-belt"></div><div class="cv-wh"><div class="cv-door"></div></div>
-    <span class="cv-pk">RRU 5909</span><span class="cv-pk" style="animation-delay:.9s">BBU 5900</span><span class="cv-pk" style="animation-delay:1.8s">AAU 5636</span><span class="cv-pk" style="animation-delay:2.7s">SFP 25G</span></div>
+  <div class="ls" aria-hidden="true"><div class="ls-floor"></div><div class="ls-line"></div><div class="ls-post"></div><div class="ls-head"></div><div class="ls-beam"></div><div class="ls-ok">✓ scanned</div>
+    <div class="ls-fk"><div class="ls-cab"></div><div class="ls-body"></div><div class="ls-mast"></div><div class="ls-fork"><div class="ls-pal"></div></div><span class="ls-w" style="left:4px"></span><span class="ls-w" style="left:40px"></span></div></div>
   <div class="ld-t">Loading the warehouse<i>...</i></div></div></div>
+<script>window.__ldT0=performance.now();</script>
 
 
 <header class="top hdr">
@@ -1232,7 +1262,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
   <div class="sep"></div>
   <h1 class="ttl" style="margin:0">Tooway Warehouse</h1>
   <div class="sp"></div>
-  <div class="whbtns"><button class="wbell" id="whBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mpop" title="Inbox" aria-label="Inbox"></button></div>
+  <div class="whbtns"><button class="wbell" id="whBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mpop" title="Inbox" aria-label="Inbox"></button><button id="whTheme" type="button" title="Light or dark" aria-label="Light or dark"></button></div>
   <!-- access.js puts the account chip (and its menu, styled as glass A below) here, as on every tool -->
 </header>
 
@@ -1374,7 +1404,7 @@ html[data-theme="light"]:not(#_) .pbody .rows::-webkit-scrollbar-thumb{backgroun
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=101"></script>
+<script src="warehouse.js?v=102"></script>
 <style id="wh-wh24-green">
 /* Tooway Warehouse in the WH24 colours, 14 Dec 2026: every blue and navy literal above was moved to the WH24 green,
    and the ground and panels take WH24's own values. Colours only - layout, motion and behaviour are untouched. */
@@ -1387,7 +1417,7 @@ html[data-theme="light"] body{background:radial-gradient(130% 98% at 50% 36%,tra
 </style>
 <div class="mpop" id="mpop" role="dialog" aria-labelledby="mpopH" hidden><div class="mpop-top"><h2 class="mpop-h" id="mpopH">Inbox</h2><button class="mpop-x" id="mpopX" type="button" aria-label="Close"></button><span class="mpop-st" id="mpopSt"><i></i><span id="mpopL">Updated</span> <em id="mpopA"></em></span><span class="mpop-n"><b id="mpopN">0</b><span>new</span></span></div><div class="wi-body"><div class="wi-chips" role="tablist"></div><div class="wi-feed"></div></div></div>
 <style id="wh-bar-css">
-/* the top bar as on WH24 and Material Codes: no account chip; the bell opens the Inbox */
+/* the top bar as on WH24 and Material Codes: no account chip; the bell opens the Inbox, the round button switches the theme */
 html:not([data-theme="light"]){--card:#08130c;--line3:rgba(255,255,255,.17);--text:#f1f7f3;--wa:#81D67B;--waD:#569252;--bar:#0f2d18}
 html[data-theme="light"]{--card:#fff;--line3:rgba(10,50,25,.22);--text:#0b1f13;--wa:#006400;--waD:#004E00;--bar:#fff}
 html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
@@ -1452,8 +1482,23 @@ html:not(#_):not(#__) .mpop-x{position:relative}
 html:not(#_):not(#__) .mpop-x::before,html:not(#_):not(#__) .mpop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
 html:not(#_):not(#__) .mpop-x::after{transform:rotate(-45deg)}
 
-/* no theme switch on this page: it is dark only */
+/* ===== the bar: no account chip on this page, one theme switch in its place ===== */
 html:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html:not(#_):not(#__) .hdr #whTheme{display:inline-flex !important;align-items:center;justify-content:center;line-height:0;flex:none;position:relative;cursor:pointer;align-self:center;margin:0 !important;
+  height:44px;width:44px;padding:0;border-radius:999px;font-size:0 !important;color:var(--text);
+  background:var(--card) !important;border:1px solid var(--line3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55);
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease,background .3s ease}
+html[data-theme="light"]:not(#_):not(#__) .hdr #whTheme{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(10,60,30,.35),0 0 0 1px rgba(10,60,30,.06)}
+html:not(#_):not(#__) .hdr #whTheme:hover{transform:translateY(-2px)}
+html:not(#_):not(#__) .hdr #whTheme:active{transform:scale(.94)}
+html:not(#_):not(#__) .hdr #whTheme:focus-visible{outline:2px solid var(--wa);outline-offset:3px}
+/* the two icons, drawn once and reused */
+html:not(#_){--sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+/* T1 · Round icon: the sun or the moon in a white/ink circle, turning as it changes */
+html:not(#_):not(#__) .hdr #whTheme::before{content:'';display:block;flex:none;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+html[data-theme="light"]:not(#_):not(#__) .hdr #whTheme::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);transform:rotate(90deg);color:#d97706}
 
 </style>
 <style id="wh-tiles">
@@ -1465,9 +1510,10 @@ html:not(#_):not(#__) .kpi .v{font-family:"Bricolage Grotesque",sans-serif !impo
 html:not(#_):not(#__) .kpi .s{color:var(--ink) !important;opacity:.9}
 </style>
 <script id="wh-bar">
-/* The bell: it opens the Inbox (#wh-inbox-js draws what is in it). */
+/* The bell and the theme button. The bell opens the Inbox (#wh-inbox-js draws what is in it); the theme button flips
+   the same em-theme choice the account menu uses. The theme switch came back on 23 Dec 2026 - he wants it on this page. */
 (function(){
-  const B = document.getElementById('whBell'), P = document.getElementById('mpop');
+  const B = document.getElementById('whBell'), P = document.getElementById('mpop'), T = document.getElementById('whTheme');
   const pad = n => String(n).padStart(2, '0');
   const when = () => {
     let best = null;
@@ -1482,7 +1528,7 @@ html:not(#_):not(#__) .kpi .s{color:var(--ink) !important;opacity:.9}
   };
   const fill = () => {};   /* the Inbox's band is drawn by #wh-inbox-js */
   const place = () => {
-    const r = B.getBoundingClientRect(), e = r;
+    const r = B.getBoundingClientRect(), e = T.getBoundingClientRect();
     P.style.top = (r.bottom + 12) + 'px'; P.style.right = Math.max(12, innerWidth - e.right) + 'px';
   };
   const open = on => { P.hidden = !on; B.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on){ fill(); place(); } };
@@ -1491,6 +1537,12 @@ html:not(#_):not(#__) .kpi .s{color:var(--ink) !important;opacity:.9}
   document.addEventListener('click', e => { if (e.isTrusted && !P.hidden && document.contains(e.target) && !P.contains(e.target)) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden){ open(false); B.focus(); } });
   addEventListener('resize', () => { if (!P.hidden) place(); });
+  T.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('em-theme', t); } catch(e){}
+    try { window.dispatchEvent(new CustomEvent('em:theme', { detail: t })); } catch(e){}
+  });
 })();
 </script>
 <style id="wh-inbox">
@@ -1735,6 +1787,106 @@ html[data-theme="light"]:not(#_):not(#__) .qx,html[data-theme="light"]:not(#_):n
 /* the clear cross only shows when the box has something in it - in every search box on the page */
 html:not(#_):not(#__) .qx-w:not(.has) .qx{opacity:0 !important;pointer-events:none !important;transform:scale(.6) !important}
 html:not(#_):not(#__) .qx-w .qx{transition:opacity .2s ease,transform .25s cubic-bezier(.22,.8,.24,1),box-shadow .2s ease,color .2s ease}
+/* New inbound and New outbound: the heading at the left, its switch (New stock / Return from site, To site /
+   To 3rd party) at the right end of the same row - so changing the heading never moves the switch */
+.box .seghd{display:flex;align-items:center;gap:12px;margin-bottom:10px;min-height:40px}
+.box .seghd h4{margin:0}
+.box .seghd .seg{margin-left:auto}
+/* one weight in both states: the chosen one going bold made it wider and nudged the switch half a pixel each
+   time - it reads as heavier by a hairline of text-shadow instead, which takes no width */
+html:not(#_) .box .seghd .seg button{font-weight:600 !important}
+html:not(#_) .box .seghd .seg button.on{text-shadow:0 0 .4px currentColor,0 0 .4px currentColor}
+/* received / issued / left: the issued figure opens the notes that took it */
+.isl{all:unset;cursor:pointer;color:var(--site);border-bottom:1px dotted currentColor;font:inherit;line-height:1.2}
+.isl:hover{filter:brightness(1.2)}
+.isl:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
+.isl[disabled]{cursor:default;border-bottom-color:transparent;color:var(--dim)}
+.isl.sites{white-space:normal;text-align:left}
+.neg,.pt .q.neg{color:var(--warn) !important}
+.pt .cd .isl{color:inherit;border-bottom-color:rgba(255,255,255,.28)}
+.pt .cd .isl:hover{color:var(--site);border-bottom-color:currentColor}
+html[data-theme="light"] .pt .cd .isl{border-bottom-color:rgba(25,60,30,.3)}
+.rrow.iss{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;cursor:pointer;border-radius:10px;padding:8px 10px}
+.rrow.iss:hover{background:rgba(255,255,255,.06)}
+html[data-theme="light"] .rrow.iss:hover{background:rgba(25,60,30,.05)}
+.rrow.iss .iw{display:flex;flex-direction:column;min-width:0}
+.rrow.iss .iw i{font-style:normal;font-size:11.5px;color:var(--dim)}
+.rrow.iss .iq{font-family:'Space Mono',monospace;white-space:nowrap}
+.rrow.iss b{display:inline;margin:0;font-family:inherit;font-size:13px}.rrow.iss .iq{font-family:'Space Mono',monospace;font-size:12.5px}
+.rrow.iss .iw{font-size:13px;color:var(--soft)}
+</style>
+<style id="wh-same-shape">
+/* ONE SHAPE IN BOTH THEMES (23 Dec 2026). Switching light and dark changes colours only: nothing may move or
+   stretch. The dark rules below set type and spacing for dark alone, so light drew the tabs a weight heavier,
+   the headings in another face and the tiles two pixels narrower, and everything shifted on the switch. Each
+   one is said again here for light, with the same values. */
+html[data-theme="light"] .logo,html[data-theme="light"] .ttl{font-weight:700 !important}
+html[data-theme="light"] .tab{font-weight:500 !important;padding:10px 15px !important}
+html[data-theme="light"] .h h3,html[data-theme="light"] .kpi .v,html[data-theme="light"] .pt .q{font-family:'Hanken Grotesk',sans-serif !important}
+html[data-theme="light"] .h h3{font-weight:600 !important;font-size:19px !important}
+html[data-theme="light"] .kpi .v{font-weight:500 !important;font-size:36px !important;letter-spacing:-.01em}
+html[data-theme="light"] .pt .q{font-weight:500 !important}
+html[data-theme="light"] .kpi .k,html[data-theme="light"] .h .k,html[data-theme="light"] .pt .cat{font-family:'Hanken Grotesk',sans-serif !important;text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;font-weight:500 !important}
+html[data-theme="light"] .kpi{padding:18px 22px !important}
+html[data-theme="light"] .seg{padding:4px !important}
+html[data-theme="light"] th{font-family:'Hanken Grotesk',sans-serif !important;text-transform:none !important;letter-spacing:0 !important;font-size:12.5px !important;font-weight:600 !important}
+/* the row's tick and cross sit side by side in both themes - dark let them stack, which made every new row half as
+   tall again, and light let the cross hang outside the column */
+html:not(#_) .rows td.rowx{white-space:nowrap !important}
+</style>
+<style id="wh-ro">
+/* View only for everyone but the owner (html.wh-ro, set by warehouse.js): the controls that change anything are
+   not drawn - every button that calls one of the editing functions, the pins and the minimum boxes, the Settings
+   add row, the tick boxes. warehouse.js refuses the same functions too, so a missed one still does nothing. */
+html.wh-ro [onclick*="newInbound("],
+html.wh-ro [onclick*="newDispatch("],
+html.wh-ro [onclick*="openReturn("],
+html.wh-ro [onclick*="editItem("],
+html.wh-ro [onclick*="editNoteFull("],
+html.wh-ro [onclick*="delNote("],
+html.wh-ro [onclick*="delLine("],
+html.wh-ro [onclick*="deleteSelectedNotes("],
+html.wh-ro [onclick*="removeSelected("],
+html.wh-ro [onclick*="reconcileSelected("],
+html.wh-ro [onclick*="setAdd("],
+html.wh-ro [onclick*="setEdit("],
+html.wh-ro [onclick*="setRemove("],
+html.wh-ro [onclick*="importInbound("],
+html.wh-ro [onclick*="openImportOut("],
+html.wh-ro [onclick*="openSplit("],
+html.wh-ro [onclick*="addMC("],
+html.wh-ro [onclick*="addAllMC("],
+html.wh-ro [onclick*="addCodeHere("],
+html.wh-ro [onclick*="nmSave("],
+html.wh-ro [onclick*="editSn="]{display:none !important}
+html.wh-ro [onclick="go('inv');setInvMode('stock')"],html.wh-ro .pin:not(.on),html.wh-ro .unpin,html.wh-ro .tickbox,html.wh-ro .li.add{display:none !important}
+html.wh-ro .pin.on{pointer-events:none}
+/* Materials and Settings are the owner's: no tab, no view, and the New materials tile opens nothing */
+html.wh-ro .tab[data-v="nm"],html.wh-ro .tab[data-v="set"],html.wh-ro #v-nm,html.wh-ro #v-set,html.wh-ro .go.set{display:none !important}
+html.wh-ro #kNwTile{pointer-events:none;cursor:default}
+html.wh-ro .minin{pointer-events:none;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
+html.wh-ro .minin:placeholder-shown{opacity:.5}
+.ropane{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:260px;text-align:center;color:var(--soft);padding:30px}
+.ropane b{font:800 20px 'Bricolage Grotesque',sans-serif;color:var(--ink)}
+.ropane span{max-width:340px;font-size:13.5px;line-height:1.5}
+</style>
+<style id="wh-levels">
+/* The pinned card by level (B1, approved 23 Dec 2026): lv-ok / lv-low / lv-zero on the card, --p its percent. The
+   line is green while there is plenty, fades to orange as it runs low, and the empty track turns red at nothing. */
+.pt{--lc:var(--ok);--p:100}
+.pt.lv-low{--lc:color-mix(in srgb,var(--ok) calc(var(--p) * 1.2%),var(--warn))}
+.pt.lv-zero{--lc:var(--bad)}
+html:not(#_) .pt .bar{position:relative}
+html:not(#_) .pt .bar b{background:var(--lc) !important;transition:width .5s cubic-bezier(.22,.8,.24,1),background .3s ease}
+html:not(#_) .pt.lv-zero .bar{background:color-mix(in srgb,var(--bad) 30%,transparent) !important}
+.pt .bpc,.pt .bar .mk{display:none}
+@media (prefers-reduced-motion:reduce){html:not(#_) .pt .bar b{transition:none}}
+
+/* the tile (P1 + P6, approved 23 Dec 2026): a soft wash of the level's colour on the card, and the figure in a shaded pill */
+html:not(#_) .pt{background:linear-gradient(150deg,color-mix(in srgb,var(--lc) 22%,transparent),color-mix(in srgb,var(--lc) 4%,transparent) 55%,rgba(255,255,255,.03)),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 40%,rgba(0,0,0,.12)) !important;border-color:color-mix(in srgb,var(--lc) 30%,transparent) !important}
+html:not(#_) .pt .q{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;display:inline-flex;align-items:baseline;gap:4px;padding:2px 14px 4px;border-radius:14px;color:#fff !important;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--lc) 80%,#fff),color-mix(in srgb,var(--lc) 60%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px -10px color-mix(in srgb,var(--lc) 80%,#000)}
+html:not(#_) .pt .q small{color:rgba(255,255,255,.85) !important}
 </style>
 <style id="wh-note">
 /* THE PRINTED NOTE (D4, approved 23 Dec 2026) - drawn by noteHTML in warehouse.js. Navy and sky blue on white,

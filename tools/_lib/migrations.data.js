@@ -397,6 +397,10 @@
       {
         "file": "085_attend_photo_column_is_dead.sql",
         "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
+      },
+      {
+        "file": "087_warehouse_owner_writes.sql",
+        "why": "creates no table and no column - policies, data or functions only. Functions are not probed by calling them, because some of them write."
       }
     ]
   };

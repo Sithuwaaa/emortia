@@ -1198,8 +1198,8 @@
     /* Austin SWAP stays here, and its folder stays where it is - unlisted on
        the Tools page from 16 November, so old links and everything already
        filed still work. */
-    { key:'tool:warehouse', name:'Tooway Warehouse', since:'2026-11-16', tier:'mine', group:'Design & materials',
-      what:'The Tooway warehouse: stock in and out, notes, drums. Whoever can open it can file and issue stock.' },
+    { key:'tool:warehouse', name:'Tooway Warehouse', since:'2026-11-16', tier:'tooway', group:'Design & materials',
+      what:'The Tooway warehouse: stock in and out, notes, drums. Tooway can see it; only I can file, issue or change stock.' },
     { key:'tool:esn', name:'ESN Sharing', since:'2026-08-17', tier:'tooway', group:'Field operations',
       what:'Filing an ESN from the field.' },
     { key:'tool:design-extractor', name:'Design Extractor', since:'2026-08-13', tier:'tooway', group:'Design & materials',
