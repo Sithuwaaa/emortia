@@ -2756,6 +2756,128 @@ function drawImportOut(){
   setTimeout(function(){ const t=$('#impoText'); if(t) t.focus(); },30);
 }
 async function impoRead(el){ return impFile(el,IMPO,'#impoMsg','#impoText',impoScan); }
+/* ============ WHAT THE SHEET ASKED FOR, AND WHAT IS IN THERE ========
+
+   "FILED 97 OF 97" IS A COUNT OF ACCEPTED CALLS, not a statement about
+   quantities. A note can be accepted and still hold less than the row
+   asked for, and the server is entitled to do that: a row asking 60 of
+   a line holding 50 is not a part-issue - 60 is not less than 50 - so
+   the whole 50 goes out and the missing 10 is never mentioned again.
+   One sheet can carry a dozen of those, and in a month nobody will be
+   able to say where the difference came from.
+
+   So the notes are read back after they are filed, and the sheet is
+   laid beside the database. Two statements, both arithmetic:
+
+     EVERY ROW IS ACCOUNTED FOR. Rows in the sheet = the header, plus
+     the counts rows skipped, plus the empty rows dropped, plus the
+     rows that went into groups; and rows in groups = rows filed plus
+     rows refused. If either sum does not balance then a row went
+     somewhere nothing is counting, and that is said before anything
+     else - it means the rest of the figures cannot be trusted either.
+
+     EVERY QUANTITY SENT IS IN THE DATABASE. Per note: lines sent
+     against lines held, quantity sent against quantity held. A
+     difference is printed with both figures beside the note number,
+     never netted off against another note that went the other way.
+
+   IT READS THE DATABASE, NOT THE PAYLOAD IT JUST BUILT. Both importers
+   already await reload() before they report, and reload() is a fresh
+   whLoad() - so tickets and LQ at this point are what the server
+   stored. Comparing the payload with itself would agree every time and
+   prove nothing, which is the shape of every blind region this tool
+   has had.
+
+   AND IT CHANGES NOTHING. It counts, and it says. A shortfall is for
+   him to look at with the note open; guessing a correction and filing
+   it is how a second way in gets built. */
+const impQ = n => Math.round((+n||0)*1000)/1000;
+const impRowQty = g => impQ(((g&&g.rows)||[]).reduce((n,r)=>n+(+r.qty||0),0));
+/* how many lines a note holds and how much is on them, straight off
+   what reload() has just read. null means the note is not there at all
+   - which is not the same as holding nothing, and is reported as its
+   own case rather than as a quantity of zero. */
+function impHeld(noteId){
+  const t=tById(noteId); if(!t) return null;
+  const items=t.items||[];
+  let qty=0;
+  /* an outbound note's items are objects carrying the line quantity;
+     an inbound note's are bare item ids, and LQ is the only thing that
+     knows how much of each went on the note */
+  items.forEach(x=>{ if(x&&typeof x==='object'){ qty+=+x.qty||0; return; }
+    qty+=+(LQ.get(noteId+'|'+x)||0); });
+  return { lines:items.length, qty:impQ(qty) };
+}
+function impReconcile(o){
+  const plan=o.plan||null, groups=o.groups||[], filed=o.filed||[], refused=o.refused||[];
+  const head=plan&&plan.header?1:0, counts=(plan&&plan.counts)||0;
+  const empty=(plan&&plan.empty)||0, body=plan&&plan.body?plan.body.length:0;
+  const inGroups=groups.reduce((n,g)=>n+((g.rows||[]).length),0);
+  const rowsFiled=filed.reduce((n,f)=>n+(((f.grp&&f.grp.rows)||[]).length),0);
+  const rowsRefused=refused.reduce((n,g)=>n+((g.rows||[]).length),0);
+  const sheet={ header:head, counts:counts, empty:empty, body:body, read:head+counts+body,
+                inGroups:inGroups, filed:rowsFiled, refused:rowsRefused,
+                rowsBalance: body===inGroups+empty,
+                groupsBalance: inGroups===rowsFiled+rowsRefused };
+  const notes=filed.map(f=>{
+    const want={ lines:((f.grp&&f.grp.rows)||[]).length, qty:impRowQty(f.grp) };
+    const got=o.held(f.note);
+    return { note:f.note, date:(f.grp&&f.grp.date)||'', want:want, got:got,
+             v: !got ? 'gone'
+              : (got.lines!==want.lines||impQ(got.qty)!==want.qty) ? 'differs' : 'ok' };
+  });
+  const tot=(pick,key)=>impQ(notes.reduce((n,x)=>{ const s=pick(x); return n+((s&&+s[key])||0); },0));
+  return { sheet:sheet, notes:notes,
+    differs:notes.filter(n=>n.v!=='ok'),
+    totals:{ wantLines:tot(n=>n.want,'lines'), wantQty:tot(n=>n.want,'qty'),
+             gotLines:tot(n=>n.got,'lines'),  gotQty:tot(n=>n.got,'qty') },
+    agree: sheet.rowsBalance && sheet.groupsBalance && notes.every(n=>n.v==='ok') };
+}
+/* the comparison as he reads it. Every figure on it comes out of
+   impReconcile - nothing is worked out again here, so the report and
+   the verdict cannot disagree. */
+function impAuditHtml(rec){
+  const s=rec.sheet, t=rec.totals, out=[];
+  const row=(a,b,bad)=>'<div class="rrow"'+(bad?' style="color:var(--bad)"':'')
+    +'><b>'+esc(a)+'</b><span>'+esc(b)+'</span></div>';
+  /* THE BREAKDOWN ADDS UP TO THE HEADLINE, ALWAYS. Where it would not,
+     the shortfall is an item of its own rather than a silence the reader
+     has to find by doing the sum himself. */
+  const gap=s.body-s.inGroups-s.empty;
+  out.push(row(fmt(s.read)+' row'+(s.read===1?'':'s')+' read',
+    [s.header?'1 header':'', s.counts?fmt(s.counts)+' counts':'',
+     s.empty?fmt(s.empty)+' empty':'',
+     gap>0?fmt(gap)+' unaccounted for':gap<0?fmt(-gap)+' more grouped than read':'',
+     fmt(s.inGroups)+' to file'].filter(Boolean).join(' · '), gap!==0));
+  if(!s.rowsBalance)
+    out.push(row('the rows do not add up',
+      fmt(s.body)+' under the header, but '+fmt(s.inGroups)+' grouped and '+fmt(s.empty)
+      +' dropped as empty - '+fmt(Math.abs(s.body-s.inGroups-s.empty))+' unaccounted for', true));
+  if(!s.groupsBalance)
+    out.push(row('the groups do not add up',
+      fmt(s.inGroups)+' rows grouped, but '+fmt(s.filed)+' filed and '+fmt(s.refused)+' refused', true));
+  out.push(row(fmt(t.wantLines)+' lines sent, '+fmt(t.gotLines)+' stored',
+    fmt(t.wantQty)+' sent, '+fmt(t.gotQty)+' stored'
+    +(t.wantQty===t.gotQty?' - the same':' - a difference of '+fmt(impQ(t.gotQty-t.wantQty))),
+    t.wantQty!==t.gotQty||t.wantLines!==t.gotLines));
+  rec.differs.forEach(n=>out.push(row(n.note+(n.date?' · '+n.date:''),
+    n.v==='gone' ? 'it was filed, and it is not in the database'
+    : 'sent '+fmt(n.want.lines)+' line'+(n.want.lines===1?'':'s')+' / '+fmt(n.want.qty)
+      +', holds '+fmt(n.got.lines)+' line'+(n.got.lines===1?'':'s')+' / '+fmt(n.got.qty), true)));
+  return out.join('');
+}
+/* the sentence over the figures. A refusal and a difference are two
+   different things and are said as two, because "3 refused" has always
+   meant "and the rest went in as asked" - which is exactly the claim
+   this comparison exists to stop making on its own. */
+function impAuditSub(rec,f){
+  const bits=[];
+  if(f) bits.push(f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.');
+  bits.push(rec.agree
+    ? 'Everything else is in the database as the sheet had it.'
+    : 'What the sheet asked for and what is in the database are not the same. The figures are below, and nothing has been corrected.');
+  return bits.join(' ');
+}
 async function impoApply(){
   if(!IMPO||!IMPO.groups.length) throw new Error('Nothing to file yet - paste some rows first.');
   if(IMPO.plan&&IMPO.plan.ignored.length)
@@ -2777,15 +2899,15 @@ async function impoApply(){
     ? 'No group has a company. An outbound note to a 3rd party cannot be filed without one - fill the Company column in and paste again.'
     : 'No group has a site ID. An outbound note to a site cannot be filed without one - fill the Site ID column in and paste again.');
   IMPO.busy=true; impoCount();
-  const log=$('#impoLog'), done=[];
+  const log=$('#impoLog'), done=[], refused=noSite.slice();
   const failed=noSite.map(g=>({what:(g.date||'today')+' · '+(g.project||'no project')+' · '+g.rows.length+' row'+(g.rows.length===1?'':'s'),
                                why:impIsParty()
                                  ? 'no company - an outbound note to a 3rd party cannot be filed without one'
                                  : 'no site ID - an outbound note to a site cannot be filed without one'}));
   for(let i=0;i<filing.length;i++){
     const g=filing[i];
-    try{ const id=await DB.whOutbound(impOutPayload(g)); done.push(id); }
-    catch(e){ failed.push({what:g.site+' · '+(g.date||'today')+' · '+(g.project||'no project'),
+    try{ const id=await DB.whOutbound(impOutPayload(g)); done.push({note:id,grp:g}); }
+    catch(e){ refused.push(g); failed.push({what:g.site+' · '+(g.date||'today')+' · '+(g.project||'no project'),
                            why:(e&&e.message)||String(e)}); }
     if(log) log.innerHTML='<div>'+done.length+' filed, '+failed.length+' refused, '
       +(filing.length-i-1)+' to go</div>'
@@ -2795,12 +2917,16 @@ async function impoApply(){
     if(i%5===4) await new Promise(r=>setTimeout(r,0));
   }
   IMPO.busy=false;
+  const plan=IMPO.plan, groups=IMPO.groups;
   const n=done.length, f=failed.length; IMPO=null;
   await reload();
-  if(!f){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
+  /* read back before anything is said about what was filed */
+  const rec=impReconcile({plan:plan,groups:groups,filed:done,refused:refused,held:impHeld});
+  if(!f&&rec.agree){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
   reportSheet('Filed '+n+' of '+(n+f),
-    f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.',
-    failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
+    impAuditSub(rec,f),
+    impAuditHtml(rec)
+    +failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
 }
 /* ONE SHEET, SEVERAL NOTES. His inbound file is eleven dates across
    four warehouses - fifteen notes - and a note is one delivery from
@@ -2905,12 +3031,12 @@ const impByDate=(a,b)=>{ const x=a.date||'', y=b.date||'';
    the rest still land - the same shape the outbound import uses */
 async function impFileNotes(){
   IMP.busy=true; impCount();
-  const log=$('#impLog'), done=[], failed=[];
+  const log=$('#impLog'), done=[], failed=[], refused=[];
   const groups=IMP.groups.slice().sort(impByDate);
   for(let i=0;i<groups.length;i++){
     const g=groups[i];
-    try{ const id=await DB.whInbound(impInPayload(g)); done.push(id); }
-    catch(e){ failed.push({what:(g.date||'no date')+' · '+(g.wh||'no warehouse')+' · '+g.rows.length+' rows',
+    try{ const id=await DB.whInbound(impInPayload(g)); done.push({note:id,grp:g}); }
+    catch(e){ refused.push(g); failed.push({what:(g.date||'no date')+' · '+(g.wh||'no warehouse')+' · '+g.rows.length+' rows',
                            why:(e&&e.message)||String(e)}); }
     if(log) log.innerHTML='<div>'+done.length+' filed, '+failed.length+' refused, '
       +(groups.length-i-1)+' to go</div>'
@@ -2918,12 +3044,16 @@ async function impFileNotes(){
     if(i%5===4) await new Promise(r=>setTimeout(r,0));
   }
   IMP.busy=false;
+  const plan=IMP.plan; /* groups is already IMP.groups, sorted */
   const n=done.length, f=failed.length; IMP=null; nIn=null;
   await reload();
-  if(!f){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
+  /* read back before anything is said about what was filed */
+  const rec=impReconcile({plan:plan,groups:groups,filed:done,refused:refused,held:impHeld});
+  if(!f&&rec.agree){ toast(n+' note'+(n===1?'':'s')+' filed'); return; }
   reportSheet('Filed '+n+' of '+(n+f),
-    f+' '+(f===1?'was':'were')+' refused, and nothing about '+(f===1?'it':'them')+' has changed.',
-    failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
+    impAuditSub(rec,f),
+    impAuditHtml(rec)
+    +failed.map(k=>`<div class="rrow"><b>${esc(k.what)}</b><span>${esc(k.why)}</span></div>`).join(''));
 }
 let IMP=null;
 /* PASTE FROM EXCEL USED TO THROW THE FORM AWAY FIRST.
