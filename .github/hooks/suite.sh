@@ -114,8 +114,9 @@ echo "TOTALS: $files of $expected files, $skipped skipped of $skip_ceiling recor
 if [ "$skipped" -lt "$skip_ceiling" ]; then
   echo
   echo "note: $skipped skipped, $skip_ceiling recorded in .github/expected-skips."
-  echo "      Something that could not run now can. Take its line out of that file"
-  echo "      in a commit that says why, so the number comes down on purpose."
+  echo "      Either this machine has data a clean checkout does not, which is the"
+  echo "      ordinary case, or a test no longer needs any - and then its line comes"
+  echo "      out of that file in a commit that says why. CI sees the clean checkout."
 fi
 
 bad=0

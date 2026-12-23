@@ -18,10 +18,14 @@
 # THE RULE.
 #   more skips than there are entries here   -> the run fails
 #   a skip under a name not listed here      -> the run fails
-#   fewer skips than entries here            -> said loudly, not fatal:
-#        something that could not run now can. Take its line out of this
-#        file in a commit that says why, so the number comes down on
-#        purpose instead of drifting down while nobody looks.
+#   fewer skips than entries here            -> said loudly, not fatal.
+#        It means one of two things and only you can tell them apart:
+#        either this machine has data a clean checkout does not have,
+#        which is the ordinary case and nothing to do - or a test no
+#        longer needs anything out of the repository at all, and then its
+#        line comes out of this file in a commit that says why. The
+#        number is the clean-checkout truth, which is what CI sees, so it
+#        does not come down just because a local run was luckier.
 #
 # Every run prints the skipped files by name, whatever the count.
 #

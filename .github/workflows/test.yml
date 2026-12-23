@@ -151,7 +151,7 @@ jobs:
           # Fewer skips than recorded is good news that still needs a
           # commit, or the ceiling stops meaning anything.
           if [ "$skipped" -lt "$skip_ceiling" ]; then
-            echo "::notice::$skipped skipped, $skip_ceiling recorded in .github/expected-skips. Something that could not run now can - take its line out of that file in a commit that says why."
+            echo "::notice::$skipped skipped, $skip_ceiling recorded in .github/expected-skips. On the runner there is no local data, so a test here has stopped needing any - take its line out of that file in a commit that says why."
           fi
 
           bad=0
