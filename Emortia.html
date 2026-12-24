@@ -3344,30 +3344,24 @@ html.tl-on footer::before{display:none !important;}
 .hm-num small{display:block;margin:16px 0 8px;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#c19da8;}
 .hm-num p{margin:0;color:#e3cbd2;}
 
-/* The ground on the front page is the page's own wine with soft glows in it,
-   and nothing standing in it - the mark, the halo and the letters down the
-   right would sit behind the ring. The player row is painted with the same
-   layers, pinned the same way, so it still meets the page with no band. The
-   header keeps its colours: nothing scrolls under it here, so it needs no veil. */
+/* The ground on the front page is THE SAME GROUND AS EVERY OTHER PAGE.
+   It used to carry four coloured glows of its own on top of the site's blend
+   - rose at the left, pink at the right, a wine one low and a lilac one in
+   the middle - which made the front page the one place on the site with
+   patches in its background, and the picture behind the name had to be read
+   over them. The glows are gone: Home is the Music page's ground now, the
+   calm burgundy-to-near-black blend with the warm edge on the left.
+
+   The player row needed its own copy of those glows to meet the page with no
+   band. With them gone it needs nothing: the general footer rule already
+   paints the row with the site's blend, pinned the same way.
+
+   What stays is what is standing IN the ground rather than the colour of it
+   - the mark, the halo and the letters down the right are hidden here,
+   because they would sit behind the ring. The header keeps its colours:
+   nothing scrolls under it here, so it needs no veil. */
 [data-section="home"] .ground .g-halo,[data-section="home"] .ground .g-mark,
 [data-section="home"] .ground .g-name,[data-section="home"] .ground .g-fade{opacity:0;}
-[data-section="home"] .ground .g-sky{background:
-  radial-gradient(38vw 38vw at 12% 22%,rgba(176,58,86,.42),transparent 70%),
-  radial-gradient(30vw 30vw at 88% 30%,rgba(209,88,115,.28),transparent 70%),
-  radial-gradient(44vw 30vw at 70% 66%,rgba(135,33,60,.36),transparent 70%),
-  radial-gradient(24vw 24vw at 40% 50%,rgba(169,139,255,.10),transparent 70%),
-  linear-gradient(90deg,rgba(74,18,34,.38) 0%,rgba(40,10,20,.16) 50%,rgba(0,0,0,0) 100%),
-  linear-gradient(180deg,#2b0d17 0%,#1f0910 45%,#14060b 75%,#0d0407 100%);}
-[data-section="home"] footer,[data-section="home"] footer::before{
-  background:
-    radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),
-    radial-gradient(38vw 38vw at 12% 22%,rgba(176,58,86,.42),transparent 70%),
-    radial-gradient(30vw 30vw at 88% 30%,rgba(209,88,115,.28),transparent 70%),
-    radial-gradient(44vw 30vw at 70% 66%,rgba(135,33,60,.36),transparent 70%),
-    radial-gradient(24vw 24vw at 40% 50%,rgba(169,139,255,.10),transparent 70%),
-    linear-gradient(90deg,rgba(74,18,34,.38) 0%,rgba(40,10,20,.16) 50%,rgba(0,0,0,0) 100%),
-    linear-gradient(180deg,#2b0d17 0%,#1f0910 45%,#14060b 75%,#0d0407 100%) !important;
-  background-attachment:fixed !important;background-size:100vw 100vh !important;}
 
 /* Below 861px there is no stage: the scenes stack and the page scrolls. */
 @media (min-width:861px){ [data-section="home"] header::before{opacity:0 !important;} }
