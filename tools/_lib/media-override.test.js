@@ -419,14 +419,13 @@ const DECLARED = [
     'same block'],
   ['tools/site-access/index.html', '(min-width:1000px)', 'background', 'html:not(#_):not(#__) #list .card.on', 'bug',
     'same block - the inset accent bar loses its ground'],
-  ['tools/team/index.html', '(max-width:620px)', 'width', '.search', 'bug',
-    'the search box should go full width under 620px and stays capped at 260px'],
-  ['tools/team/index.html', '(max-width:780px)', 'padding', 'main', 'bug',
-    'the phone padding is replaced by the conformed desktop one'],
-  ['tools/team/index.html', '(max-width:780px)', 'font-size', 'h1', 'bug',
-    'the heading never steps down to 25px'],
-  ['tools/team/index.html', '(max-width:780px)', 'padding-bottom', '.side', 'bug',
-    'the aside keeps 18px at its foot on a phone instead of 14px - a longhand against a shorthand, invisible here until the box shorthands were expanded'],
+  /* Team Directory had four. The search and the aside's foot moved into
+     the conformed block beside the rules they vary. main's padding was
+     not moved: 18px 15px 90px described main when main was the page,
+     and it is a card now - a rule the conforming pass left behind, not
+     one it broke. The fourth stays, with a different verdict: */
+  ['tools/team/index.html', '(max-width:780px)', 'font-size', 'h1', 'scoped',
+    'reported against .hdr h1 in the top bar, which the conformed header pins at 20px on purpose. On the page title - main > .top h1 - nothing marked sets a size and the rule still lands: 25px, measured at 600 wide'],
   ['tools/warehouse/index.html', 'print', 'background', 'body', 'bug',
     'printing in light theme prints the page background instead of white'],
   ['tools/warehouse/index.html', 'print', 'display', '#printArea', 'no-op',
