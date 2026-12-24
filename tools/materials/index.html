@@ -1712,11 +1712,21 @@ html:not(#_):not(#__) main{gap:18px !important;padding-top:22px !important}
 html:not(#_):not(#__) .side{top:86px !important;max-height:calc(100vh - 104px) !important;gap:14px !important;margin:0 !important}
 /* under 900 the aside stops holding a column open and becomes a block
    above the list - sticky at 86px on a short screen pins the filters
-   over the very rows they are filtering, and the height cap above is
-   what makes it its own scroller, which a block must not be */
+   over the very rows they are filtering.
+
+   IT KEEPS A HEIGHT CAP, and that is not a layout preference. The panel
+   holds 16,555px of filters - every vendor and every model - and only
+   works at all because it is capped and scrolls inside itself. Stacked
+   with max-height:none it ran 1,213px tall and put the first material
+   row at y=1317: a screen and a half of filters before any data. The
+   cap is 48vh here rather than the desktop calc(100vh - 104px), because
+   above the list it has to leave the list room; it scales with the
+   window instead of a fixed figure so a short tablet is not worse off
+   than a tall one. */
 @media (max-width:900px){
   html:not(#_):not(#__) .side{position:static !important;top:auto !important;
-    max-width:none !important;max-height:none !important;flex-basis:100% !important}
+    max-width:none !important;max-height:48vh !important;overflow-y:auto !important;
+    flex-basis:100% !important}
 }
 html:not(#_):not(#__) .rcol{gap:14px !important;margin:0 !important}
 html:not(#_):not(#__) .side .tile{margin:0 !important}
