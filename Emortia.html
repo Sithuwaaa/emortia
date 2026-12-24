@@ -1659,7 +1659,18 @@ input,textarea,button{font-family:inherit;}
 .nav-toggle{display:none;align-items:center;justify-content:center;}
 @media (max-width:940px){
   .nav-toggle{display:flex;}
-  .site-nav{display:none !important;position:absolute;top:100%;left:0;right:0;flex-direction:column !important;align-items:stretch !important;background:var(--bar2);backdrop-filter:blur(16px);border-bottom:1px solid var(--line2);padding:8px 14px 14px;box-shadow:0 24px 40px rgba(0,0,0,0.45);}
+  /* THE GEOMETRY IS MARKED !important ON PURPOSE - do not take it off.
+     Below 941px the nav is not a row in the header, it is a panel hanging
+     under it, and that is the whole of what this rule says. A media query
+     adds no specificity, so a later unqualified .site-nav{position:relative}
+     - which is exactly what the nav bubble added - beat it at every width
+     under 941 and the menu became a 115px box floating beside the
+     hamburger. display was already marked, which is why the menu still
+     opened and closed and the bug read as a layout quirk rather than a
+     cascade one. Marking the position makes the rule win wherever it sits
+     in the sheet, so the next rule written below it cannot undo it again;
+     moving it down would only last until the one after that. */
+  .site-nav{display:none !important;position:absolute !important;top:100% !important;left:0 !important;right:0 !important;flex-direction:column !important;align-items:stretch !important;background:var(--bar2);backdrop-filter:blur(16px);border-bottom:1px solid var(--line2);padding:8px 14px 14px;box-shadow:0 24px 40px rgba(0,0,0,0.45);}
   .site-nav.open{display:flex !important;}
   .site-nav button{width:100%;text-align:left;font-size:16px !important;padding:12px 14px !important;}
 }
