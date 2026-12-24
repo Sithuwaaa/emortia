@@ -1,5 +1,5 @@
-/* media-override.test.js - a media query adds no specificity, so a later
-   rule written without one silently undoes it.
+/* media-override.test.js - a media query adds no specificity, so a rule
+   written without one silently undoes it.
 
      node tools/_lib/media-override.test.js
 
@@ -29,7 +29,8 @@
    "a rule that must win, losing quietly". This file takes the other axis:
 
        for every element, any property set inside a media query that a
-       later rule at equal or higher specificity sets unconditionally.
+       rule the cascade prefers sets unconditionally - wherever in the
+       sheet that rule happens to be written.
 
    HOW A RULE IS MADE TO WIN. Not by moving it down the sheet - the next
    rule written below it breaks it again, and nothing says which rules are
@@ -189,11 +190,25 @@ function spec(sel) {
 }
 const cmp = (x, y) => (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
 
-/* does the later declaration B beat the earlier A? */
+/* ---- which of two declarations the browser takes --------------------
+   POSITION IS THE LAST THING THE CASCADE LOOKS AT, not the first. This
+   file used to ask only whether a LATER rule beat the one under test,
+   and that let a real override through: on Material Codes a view-B rule
+   at (2,3,1) marked, written ABOVE the rule it outranks, stopped being
+   reported the moment the other rule moved below it - while still
+   winning, because marking and specificity are both settled before
+   order is reached. The scan went green on a live override, which is
+   worse than no scan, since everything downstream then trusts it. It
+   was caught by measuring the page, not by this file.
+
+   So: marking first, then specificity, then position. B wins over A on
+   the ties too, when it is written later. */
 function beats(A, B) {
   if (A.important && !B.important) return false;
   if (B.important && !A.important) return true;
-  return cmp(spec(B.sel), spec(A.sel)) >= 0;
+  const d = cmp(spec(B.sel), spec(A.sel));
+  if (d !== 0) return d > 0;
+  return B.order > A.order;
 }
 
 /* ---- can the two selectors land on the same element? ---------------- */
@@ -220,6 +235,11 @@ function overlap(m, u) {
   const ancM = cm.slice(0, -1).flatMap(compKeys);
   const ancU = cu.slice(0, -1).flatMap(compKeys);
   if (!(subset(ancM, ancU) || subset(ancU, ancM))) return false;
+  /* An element and its ::after are two different boxes, so a rule on
+     .side never takes a property off .side::after however strong it is.
+     The pseudo-element has to be the same one, or absent from both. */
+  const pe = s => (s.match(/::[\w-]+/g) || []).sort().join(',');
+  if (pe(m) !== pe(u)) return false;
   /* and the two have to be about the same element */
   const lm = compKeys(cm[cm.length - 1] || ''), lu = compKeys(cu[cu.length - 1] || '');
   const km = lm.filter(k => /^[.#]/.test(k)), ku = lu.filter(k => /^[.#]/.test(k));
@@ -257,6 +277,42 @@ function cover(outer, inner) {
   return false;
 }
 
+/* ---- shorthands write longhands --------------------------------------
+   The second blind spot this file had. It compared property NAMES, so
+   padding:10px 14px against a later padding-left/padding-right looked
+   like two unrelated properties - and on Material Codes it was exactly
+   that pair: the shorthand would have set the top and bottom and lost
+   the left and right straight back to 18px, and nothing here would have
+   said so.
+
+   The box shorthands are expanded, because their relationship to their
+   longhands is mechanical and a longhand override really does take a
+   piece out of the shorthand.
+
+   DECLARED LIMIT, not fixed: background, font, transition, animation,
+   flex, border and grid-template are NOT expanded. Their shorthands
+   reset longhands nobody wrote, so expanding them reports a pile of
+   pairs that are deliberate - a later background-color over an earlier
+   background is ordinary authoring, not an override anybody lost. If
+   one of those ever turns out to be a real symptom, expand that one
+   then, with the pairs it produces declared below like any other. */
+const LONGHANDS = {
+  padding: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
+  margin: ['margin-top', 'margin-right', 'margin-bottom', 'margin-left'],
+  inset: ['top', 'right', 'bottom', 'left'],
+  gap: ['row-gap', 'column-gap'],
+  overflow: ['overflow-x', 'overflow-y'],
+  'border-radius': ['border-top-left-radius', 'border-top-right-radius',
+    'border-bottom-right-radius', 'border-bottom-left-radius'],
+};
+const atoms = p => LONGHANDS[p] || [p];
+/* do two declarations write any of the same thing? */
+function shares(a, b) {
+  if (a === b) return true;
+  const A = atoms(a), B = atoms(b);
+  return A.some(x => B.includes(x));
+}
+
 /* ---- the scan ------------------------------------------------------- */
 function scan(parts) {
   const items = [];
@@ -275,17 +331,19 @@ function scan(parts) {
   for (const m of items) {
     if (!m.media.length) continue;
     const inner = m.media[m.media.length - 1];
+    /* every unconditional rule that can take this property off it,
+       wherever in the sheet it is written, and the strongest of them */
     let winner = null;
     for (const u of items) {
-      if (u.order <= m.order || u.media.length || u.prop !== m.prop) continue;
+      if (u === m || u.media.length || !shares(u.prop, m.prop)) continue;
       if (!beats(m, u) || !overlap(m.sel, u.sel) || addsState(m.sel, u.sel)) continue;
-      winner = u;
+      if (!winner || beats(winner, u)) winner = u;
     }
     if (!winner) continue;
-    /* anything later that puts the value back for this width */
+    /* and anything that puts the value back for this width */
     let restored = false;
     for (const v of items) {
-      if (v.order <= winner.order || v.prop !== m.prop || !v.media.length) continue;
+      if (v === m || !shares(v.prop, m.prop) || !v.media.length) continue;
       if (!v.media.every(q => cover(q, inner))) continue;
       if (!overlap(m.sel, v.sel) || !beats(winner, v)) continue;
       restored = true; break;
@@ -317,6 +375,14 @@ const DECLARED = [
     'dead - the ring is hidden on every page now, so the .5 is unreachable'],
   ['index.html', '(max-width:760px)', 'padding', '.hm-shuf .in', 'bug',
     'on a phone the words should sit at the floor of the tile with no top padding; they get the full 24-38px'],
+  ['index.html', '(hover:none)', 'opacity', '.mt-off', 'no-op',
+    'both say 1'],
+  ['index.html', '(max-width:860px)', 'justify-content', '.hm-else .row', 'no-op',
+    'both say center'],
+  ['index.html', '(max-width:860px)', 'pointer-events', '.hm-scene', 'no-op',
+    'both say auto'],
+  ['index.html', '(max-width:860px)', 'visibility', '.hm-scene', 'no-op',
+    'both say visible'],
   /* ---- the tools ---- */
   ['tools/attendance/index.html', '(max-width:640px)', 'width', '.lg-q', 'bug',
     'the log search should go full width under 640px and stays 260px'],
@@ -326,6 +392,8 @@ const DECLARED = [
     'both say 100%'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'bug',
     'a reader who asked for no motion still gets aiRise on every refilter'],
+  ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-st i', 'no-op',
+    'both say none'],
   /* Material Codes had nine here and has none: the 900 and 560 rules now
      live in the conformed block beside the rules they vary, armoured and
      marked like their neighbours. Arming alone would have cleared one of
@@ -357,6 +425,8 @@ const DECLARED = [
     'the phone padding is replaced by the conformed desktop one'],
   ['tools/team/index.html', '(max-width:780px)', 'font-size', 'h1', 'bug',
     'the heading never steps down to 25px'],
+  ['tools/team/index.html', '(max-width:780px)', 'padding-bottom', '.side', 'bug',
+    'the aside keeps 18px at its foot on a phone instead of 14px - a longhand against a shorthand, invisible here until the box shorthands were expanded'],
   ['tools/warehouse/index.html', 'print', 'background', 'body', 'bug',
     'printing in light theme prints the page background instead of white'],
   ['tools/warehouse/index.html', 'print', 'display', '#printArea', 'no-op',
@@ -365,12 +435,30 @@ const DECLARED = [
     'the tab bubble still animates for a reader who asked for no motion'],
   ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transition', 'html:not(#_):not(#__) .qx', 'bug',
     'so does the quick-entry panel'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transition', 'html:not(#_):not(#__) .lkdel .btn.sm', 'bug',
+    'and the two small buttons named in that same block, for the same reason'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transition', 'html:not(#_):not(#__) .rowx > .btn.sm', 'bug',
+    'the other of the two'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.kpi.go', 'bug',
+    'the tiles still play the whIn entry animation for a reader who asked for no motion'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'opacity', '.ls-beam', 'scoped',
+    '.loading.done is the loader having finished, and 0 is right once it has'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.ls-line', 'scoped',
+    'same - .loading.done takes the line to full width when the loader is done'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'opacity', '.ls-fk', 'no-op',
+    'both say 1'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.ls-fk', 'no-op',
+    'both say scale(.8)'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.ls-fork', 'no-op',
+    'both say translateY(-40px)'],
   ['tools/wh24/index.html', '(max-width:760px)', 'display', '.pill', 'no-op',
     'both say none'],
   ['tools/wh24/index.html', '(max-width:860px)', 'padding', '.news', 'scoped',
     'the conformed page takes the gutter off the news rail at every width on purpose'],
   ['tools/wh24/index.html', '(max-width:560px)', 'width', '.pick col.cm', 'bug',
     'the cells are hidden under 560px but the column still reserves 96px of the table'],
+  ['tools/wh24/index.html', '(max-width:560px)', 'grid-template-columns', '.rdy', 'bug',
+    'the phone two-column ready row never happens - html:not(.is-owner) .rdy is written ABOVE it and is more specific, which is the shape this file was blind to'],
   ['tools/wh24/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.tile:hover', 'bug',
     'the tiles still lift for a reader who asked for no motion'],
   ['tools/whattodo/index.html', '(min-width:900px)', '--wtd-scene', 'html[data-theme="light"][data-wtd-scene="on"]', 'bug',
@@ -398,7 +486,7 @@ const key = x => Array.isArray(x)
   ? x[0] + ' | @media ' + x[1] + ' | ' + x[2] + ' | ' + x[3]
   : x.page + ' | @media ' + x.media + ' | ' + x.prop + ' | ' + x.sel;
 
-is('EVERY MEDIA RULE A LATER UNCONDITIONAL RULE UNDOES IS DECLARED HERE',
+is('EVERY MEDIA RULE AN UNCONDITIONAL RULE UNDOES IS DECLARED HERE',
    got.map(key).sort(), expanded.map(key).sort());
 
 /* the verdicts have to say what the scan says about harm */
@@ -441,6 +529,31 @@ is('EVERY MEDIA RULE A LATER UNCONDITIONAL RULE UNDOES IS DECLARED HERE',
      scan(css('@media (prefers-reduced-motion:reduce){.t{transition:none}}' +
               'html[data-skin] .t{transition:color .3s}')).length, 1);
 
+  /* THE FALSE GREEN. A stronger rule written ABOVE the one it beats.
+     This is the shape that slipped through on Material Codes while the
+     scan asked only about rules written later. */
+  is('IT FINDS A STRONGER RULE WRITTEN ABOVE THE ONE IT BEATS',
+     scan(css('html[data-mv] .rows .row{padding:12px 20px !important}' +
+              '@media (max-width:560px){.rows .row{padding:10px 14px !important}}'))
+       .map(h => h.lost + ' -> ' + h.got),
+     ['10px 14px -> 12px 20px']);
+  is('and is satisfied once the media rule matches it',
+     scan(css('html[data-mv] .rows .row{padding:12px 20px !important}' +
+              '@media (max-width:560px){html[data-mv] .rows .row{padding:10px 14px !important}}')), []);
+
+  /* THE SHORTHAND. padding against padding-left is one property, not two. */
+  is('IT SEES A LONGHAND TAKE A PIECE OUT OF A SHORTHAND',
+     scan(css('@media (max-width:560px){.r{padding:10px 14px}}' +
+              '.x .r{padding-left:18px}')).length, 1);
+  is('and an unrelated longhand is not a conflict',
+     scan(css('@media (max-width:560px){.r{padding:10px 14px}}.x .r{margin-left:18px}')), []);
+
+  /* an element and its ::after are two boxes */
+  is('a rule on the element does not reach its pseudo-element',
+     scan(css('@media (min-width:901px){.s::after{margin-top:-30px}}.x .s{margin:0 !important}')), []);
+  is('but the same pseudo-element is the same box',
+     scan(css('@media (min-width:901px){.s::after{margin-top:-30px}}.x .s::after{margin:0 !important}')).length, 1);
+
   /* ---- and what it must NOT report ---- */
   is('a later rule is fine if it is less specific',
      scan(css('@media (max-width:940px){.a .b{color:red}}.b{color:blue}')), []);
@@ -463,7 +576,7 @@ is('EVERY MEDIA RULE A LATER UNCONDITIONAL RULE UNDOES IS DECLARED HERE',
 }
 
 /* ---- what it found, for reading ------------------------------------- */
-console.log('\nmedia declarations a later unconditional rule undoes:');
+console.log('\nmedia declarations an unconditional rule undoes:');
 const verdictOf = {};
 for (const d of expanded) verdictOf[key(d)] = d[4];
 for (const g of got.slice().sort((a, b) => key(a) < key(b) ? -1 : 1))
