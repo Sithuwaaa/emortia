@@ -269,7 +269,8 @@
   .fk{font-size:11.5px;color:var(--sa-mute);flex:0 0 104px}
   .fv{font-size:12.5px;font-weight:500;line-height:1.5;min-width:0;text-wrap:pretty;word-break:break-word}
   .fv.mono{font-family:'IBM Plex Mono',monospace}
-  @media (max-width:760px){ #detail{position:static} }
+  /* 760 is not here: it is beside the conformed #detail rule further
+     down, which is the only place it can win from. */
   .ghost,.fp{white-space:nowrap}
   #plan .ph>span{white-space:nowrap}
   .gm{text-decoration:none;color:var(--sa-ink)}
@@ -499,6 +500,18 @@ html:not(#_):not(#__) #list .card.on{border:2px solid var(--accent) !important;b
 html:not(#_):not(#__) #list .cid,html:not(#_):not(#__) #detail .did{color:var(--accent) !important}
 html:not(#_):not(#__) #detail{background:var(--card) !important;border:1px solid var(--line3) !important;border-radius:24px !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important;
   position:sticky;top:calc(64px + 210px);max-height:calc(100vh - 64px - 230px);overflow-y:auto}
+/* and on a phone it is not pinned at all. This was written at the top of
+   the page as a plain #detail rule, where it lost twice over: one id
+   against the two this block carries. Armoured it only draws level -
+   same selector, same weight - so it also has to be written after, and
+   here it is, next to the rule it varies rather than marked to win from
+   a distance. At 740 the panel was sticky with top:274px.
+
+   max-height is deliberately NOT touched. It is set unconditionally
+   above and still caps the panel at 526px on a phone with its own
+   scrollbar, which may or may not be wanted - that is a design call and
+   it is in the write-up with the 1000px block, not decided here. */
+@media (max-width:760px){ html:not(#_):not(#__) #detail{position:static} }
 html:not(#_):not(#__) .navb,html:not(#_):not(#__) .planb,html:not(#_):not(#__) #detail .bp,html:not(#_):not(#__) #detail .bs,html:not(#_):not(#__) #detail .ghost{border-radius:999px !important;box-shadow:none !important;background-image:none !important}
 html:not(#_):not(#__) .navb,html:not(#_):not(#__) #detail .bp{background:var(--accent) !important;color:var(--accent-ink) !important;border:0 !important;font-weight:700 !important}
 html:not(#_):not(#__) .planb,html:not(#_):not(#__) #detail .bs,html:not(#_):not(#__) #detail .ghost{background:transparent !important;border:1px solid var(--line3) !important;color:var(--text) !important}

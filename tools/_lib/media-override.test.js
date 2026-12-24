@@ -430,8 +430,6 @@ const DECLARED = [
     'both say none'],
   ['tools/rf-jumper/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.modal', 'no-op',
     'both say none'],
-  ['tools/site-access/index.html', '(max-width:760px)', 'position', '#detail', 'bug',
-    'the open site should stop sticking under 760px and still sticks'],
   ['tools/site-access/index.html', '(min-width:1000px)', 'padding', 'html:not(#_):not(#__) #list', 'bug',
     'the whole split-card desktop list presentation below is undone by the glow-card block written after it'],
   ['tools/site-access/index.html', '(min-width:1000px)', 'border', 'html:not(#_):not(#__) #list .card', 'bug',
