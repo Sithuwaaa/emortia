@@ -2114,9 +2114,18 @@ body.music-playing .ground .g-name,
 .ground{transition:opacity .9s ease;}
 [data-bg="music-bg on"] .ground{opacity:0;}
 @media (max-width:900px){
-  .ground .g-mark{right:-30vmin;opacity:.5;}
+  /* .g-mark and .g-fade were here and neither could do anything: the
+     decorative ground is turned off on every page by .ground .g-halo,
+     .ground .g-mark,.ground .g-fade{opacity:0 !important}, which is the
+     design and not an accident. Measured 0 at 740 for all three. The
+     letters are the one part still standing in the ground, and they are
+     only hidden on home, so .g-name stays.
+
+     The reduce rule below is kept though it is equally moot today: it is
+     a guard rather than a design detail, and if the ground is ever turned
+     back on, deleting it is how the animation returns for someone who
+     asked for none. */
   .ground .g-name{font-size:min(11vmin,9vh);color:rgba(247,237,240,.07);right:12px;}
-  .ground .g-fade{background:linear-gradient(180deg,rgba(22,12,16,.62),rgba(22,12,16,.84) 46%,#160c10);}
 }
 @media (prefers-reduced-motion:reduce){ .ground .g-mark{animation:none;} }
 
@@ -2695,7 +2704,9 @@ html.tl-on .ground .g-halo,html.tl-on .ground .g-mark,html.tl-on .ground .g-fade
   .hm-shuf .sleeve{object-position:50% 22%;}
   .hm-shuf .shuf-veil{background:linear-gradient(180deg,rgba(16,8,9,.18) 0%,
     rgba(16,8,9,.52) 50%,rgba(16,8,9,.95) 100%);}
-  .hm-shuf .in{padding:0 28px clamp(24px,3.4vw,38px);}
+  /* .hm-shuf .in is not here: the unconditional rule for it is written
+     below this block with the same selector, so from here the phone
+     padding lost on position alone. It is under that rule now. */
 }
 /* the text keeps the page's column even though the picture does not */
 /* Three lines and two buttons, kept together. With the counter, the caption
@@ -2705,6 +2716,12 @@ html.tl-on .ground .g-halo,html.tl-on .ground .g-mark,html.tl-on .ground .g-fade
 .hm-shuf .in{position:relative;width:100%;max-width:1180px;margin:0 auto;
   display:flex;flex-direction:column;gap:22px;
   padding:clamp(24px,3.4vw,38px) 28px;}
+/* and on a phone no padding at the top, because the words sit on the wash
+   at the foot of the picture rather than in a panel beside it. This has to
+   be written after the rule above and not with the rest of the 760 block:
+   same selector on both sides, so position is the only thing separating
+   them. The top padding measured 25.16px at 740. */
+@media (max-width:760px){ .hm-shuf .in{padding:0 28px clamp(24px,3.4vw,38px);} }
 /* the words never run under the record */
 @media (min-width:761px){ .hm-shuf .in > *{max-width:min(52%,560px);} }
 .hm-shuf .ttl{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;

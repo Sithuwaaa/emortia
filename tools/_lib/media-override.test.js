@@ -403,10 +403,6 @@ const DECLARED = [
   /* ---- the home page ---- */
   ['index.html', '(max-width:760px)', 'padding', 'main', 'scoped',
     'html.tl-on is the lyric-video overlay: it wants no padding at any width'],
-  ['index.html', '(max-width:900px)', 'opacity', '.ground .g-mark', 'bug',
-    'dead - the ring is hidden on every page now, so the .5 is unreachable'],
-  ['index.html', '(max-width:760px)', 'padding', '.hm-shuf .in', 'bug',
-    'on a phone the words should sit at the floor of the tile with no top padding; they get the full 24-38px'],
   ['index.html', '(hover:none)', 'opacity', '.mt-off', 'no-op',
     'both say 1'],
   ['index.html', '(max-width:860px)', 'justify-content', '.hm-else .row', 'no-op',
