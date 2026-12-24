@@ -488,8 +488,6 @@ const DECLARED = [
      nothing ever puts one there. */
   ['tools/project-update/index.html', '(max-width:640px)', 'padding', '.panel', 'scoped',
     'the winner is #xl *{padding:0}, a reset inside the Excel view. The dashboard panels are not in it - 18px measured at 600'],
-  ['tools/whattodo/index.html', '(min-width:900px)', '--wtd-scene', 'html[data-theme="light"][data-wtd-scene="on"]', 'bug',
-    'light theme on a desktop upscales the 1280 photograph; the 1672 one never loads'],
   ['tools/whattodo/index.html', '(prefers-reduced-motion:reduce)', 'animation', '*', 'no-op',
     'both say none'],
 ];
