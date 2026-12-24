@@ -3283,10 +3283,6 @@ html.tl-on footer::before{display:none !important;}
   background:linear-gradient(150deg,rgba(60,20,32,.55),rgba(30,10,18,.42));
   -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 70px -30px rgba(0,0,0,.8);}
-.hm-badge{display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.18);background:rgba(23,13,16,.35);color:#f7edf0;
-  font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;}
-.hm-badge i{width:7px;height:7px;border-radius:50%;background:#e87a94;}
 .hm-big{margin:18px 0 10px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
   font-size:clamp(100px,12vw,210px);line-height:.85;letter-spacing:-.065em;color:#f7edf0;}
 .hm-big span{display:inline-block;animation:wmRise .85s cubic-bezier(.2,.75,.2,1) both;}
@@ -3307,31 +3303,27 @@ html.tl-on footer::before{display:none !important;}
 .hm-scene.full > .hm-it{width:100%;}
 .hm-scene .hm-shuf{margin:0;width:100%;min-height:0;height:min(760px,var(--h));}
 
-/* One at random takes the whole room, and has no edges of its own.
-   It used to stop 760px down with a rule across the top of it and another
-   across the bottom - two lines on a page that draws none anywhere else, and
-   a strip of empty ground between the picture and the player. It fills the
-   stage now, right up to the header and down to the transport, and both the
-   picture and the wash over it are faded out along the top and the bottom
-   edge, so the photograph comes out of the ground and goes back into it
-   instead of starting and stopping at a line. The fades are measured in
-   pixels, not in a share of the height, so however tall the window is they
-   stay the depth of the bars they run under and never reach the words.
+/* One at random is a tile with room round it - Two halves (approved 24 Dec 2026).
+   It used to fill the stage edge to edge with the picture faded out top and
+   bottom, and the fades left the words standing on a smear. It is a tile now:
+   a gap from both sides of the window, from the header and from the player,
+   its own rounded edge and hairline like the three cards before it. The words
+   stand on the page's wine on the left; the picture takes the right 62% and is
+   feathered out along its own left edge, so the two halves meet in a fade
+   rather than a seam and nothing is laid over the photograph.
 
-   Only on the stage. Below 861px there is no stage: the band is a tile in a
-   page that scrolls, with ground above and below it, and there a rule is the
-   right way for a tile to end. */
+   Only on the stage. Below 861px there is no stage and the band keeps its
+   phone layout: the picture full, the words underneath on a wash. */
 @media (min-width:861px){
-  /* the scene centres what is in it, so the piece has to be told to take the
-     full height before the band inside it can ask for all of it */
-  .hm-scene.full{padding-top:0;padding-bottom:0;}
-  .hm-scene.full > .hm-it{align-self:stretch;}
-  .hm-scene .hm-shuf{height:100%;border:0;}
-  .hm-scene .hm-shuf .sleeves,.hm-scene .hm-shuf .shuf-veil{
-    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 104px,
-      #000 calc(100% - 140px),transparent 100%);
-            mask-image:linear-gradient(180deg,transparent 0,#000 104px,
-      #000 calc(100% - 140px),transparent 100%);}
+  .hm-scene.full{padding:18px 2.4vw 34px;}
+  .hm-scene .hm-shuf{height:min(880px,calc(var(--h) + 50px));border:1px solid #4a2632;border-radius:26px;
+    background:linear-gradient(160deg,#3a1220,#1f0910);box-shadow:0 30px 70px -40px rgba(0,0,0,.9);isolation:isolate;}
+  .hm-scene .hm-shuf .sleeves{left:38%;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 26%);
+            mask-image:linear-gradient(90deg,transparent 0%,#000 26%);}
+  .hm-scene .hm-shuf .shuf-veil{display:none;}
+  .hm-scene .hm-shuf .in{max-width:none;margin:0;padding:0 0 0 clamp(40px,4.4vw,64px);border-left:0;border-image:none;}
+  .hm-scene .hm-shuf .in > *{max-width:min(36%,520px);}
 }
 
 .hm-kick{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#d15873;}
@@ -3374,6 +3366,92 @@ html.tl-on footer::before{display:none !important;}
 [data-section="home"] .ground .g-halo,[data-section="home"] .ground .g-mark,
 [data-section="home"] .ground .g-name,[data-section="home"] .ground .g-fade{opacity:0;}
 
+/* The name's glass panel, the three newest and the portrait stand as tall as One at random: the same gap
+   under the header and above the player, its width unchanged. The words sit
+   in the middle of it. */
+@media (min-width:861px){
+  .hm-scene[data-k="0"],.hm-scene[data-k="1"],.hm-scene[data-k="3"]{padding-top:18px;padding-bottom:34px;}
+  .hm-mid{height:min(880px,calc(var(--h) + 50px));display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  /* and so do the three newest cards and the portrait */
+  .hm-scene .hm-feat3 .hm-feat,.hm-pframe{height:min(880px,calc(var(--h) + 50px));}
+  /* Their bottom edges come within the player's lead-in now, and the lead-in
+     dimmed them like dust. Nothing on the stage scrolls under the player, so on
+     Home it needs no lead-in at all - Tools is the same - and the tiles drop
+     their own drop shadows, so every edge ends clean on the ground. The row is
+     still painted with the page's blend, so there is no band. */
+  [data-section="home"] footer::before{display:none !important;}
+  .hm-scene .hm-feat3 .hm-feat,.hm-scene .hm-shuf{box-shadow:none;}
+  .hm-mid{box-shadow:inset 0 1px 0 rgba(255,255,255,.2);}
+  /* the sleeve's own printed name and label came through the foot of the wash
+     behind Play it now; the wash is solid for the last fifth of the taller card */
+  .hm-scene .hm-feat3 .hm-veil{background:linear-gradient(178deg,rgba(23,13,16,.12) 0%,rgba(23,13,16,.5) 46%,rgba(23,13,16,.94) 74%,#170d10 86%);}
+}
+/* ---- THE SEASON (24 Dec 2026 - 7 Jan 2027): see the comment in the HOME markup ---- */
+.hm-mid{overflow:hidden;}
+.hm-mid > .hm-big,.hm-mid > .hm-sub,.hm-mid > .hm-act,.hm-mid > .hm-wish{position:relative;z-index:2;}
+.hm-wish{position:relative;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(23,13,16,.35);color:#ffe3a3;
+  font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;}
+/* the countdown, as a band across the panel's top-left corner */
+.hm-cdr{position:absolute;left:-74px;top:62px;width:320px;transform:rotate(-40deg);z-index:3;display:flex;justify-content:center;
+  background:rgba(23,13,16,.72);border-top:1px solid rgba(255,207,107,.55);border-bottom:1px solid rgba(255,207,107,.55);
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.6);}
+.hm-cd{display:inline-flex;align-items:center;gap:8px;padding:9px 0;white-space:nowrap;
+  font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ffe3a3;}
+.hm-cd b{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:15px;letter-spacing:0;color:#fff;}
+/* glass baubles on threads of different lengths, swaying */
+.hm-baus{position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;z-index:1;}
+.hm-bb{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;
+  animation:hmSway var(--d) ease-in-out var(--l) infinite alternate;}
+.hm-bb i{width:1px;height:var(--h);background:linear-gradient(rgba(255,207,107,0),#ffcf6b);}
+.hm-bb u{width:10px;height:6px;border-radius:2px 2px 0 0;background:#ffcf6b;}
+.hm-bb b{width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff2f5,var(--c) 46%,#4a1322 100%);box-shadow:0 0 18px var(--c);}
+.hm-bb.b1{left:27%;--h:60px;--s:30px;--c:#d15873;--d:3.4s;--l:-.4s;}
+.hm-bb.b2{left:35%;--h:110px;--s:24px;--c:#ffcf6b;--d:4s;--l:-1.2s;}
+.hm-bb.b3{left:83%;--h:90px;--s:28px;--c:#e87a94;--d:3.7s;--l:-.8s;}
+.hm-bb.b4{left:92%;--h:40px;--s:22px;--c:#ffcf6b;--d:3.2s;--l:-1.6s;}
+.hm-bb.b5{left:75%;--h:140px;--s:20px;--c:#b03a56;--d:4.4s;--l:-.2s;}
+@keyframes hmSway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+/* snow settled along the foot of the panel */
+.hm-drift{position:absolute;left:-2%;right:-2%;bottom:-2px;height:70px;pointer-events:none;z-index:1;}
+.hm-drift{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='20' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 12 Q8 4 16 9 T32 8 T48 10 T64 6 T80 10 T100 7 V20 H0Z' fill='rgba%28255%2C255%2C255%2C.82%29'/%3E%3Cpath d='M0 15 Q10 9 22 13 T44 12 T66 13 T88 11 T100 13 V20 H0Z' fill='rgba%28240%2C226%2C232%2C.95%29'/%3E%3C/svg%3E") center/100% 100% no-repeat;}
+/* snow over the whole page, and the sleigh crossing the sky above the name */
+.hm-snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;}
+.hm-snow i{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.85);
+  filter:blur(.4px);animation:hmFall var(--d) linear var(--l) infinite;}
+@keyframes hmFall{to{transform:translate(var(--x),105vh)}}
+/* the sleigh takes the long climb: in from the lower left, up across the
+   whole window to the upper right, stars falling away behind it */
+.hm-sky{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden;}
+.hm-flyer{position:absolute;left:0;top:0;animation:hmClimb 17s linear infinite;filter:drop-shadow(0 0 10px rgba(255,214,140,.55));}
+@keyframes hmClimb{0%{transform:translate(-460px,70vh) rotate(-16deg) scale(.8)}
+  100%{transform:translate(calc(100vw + 60px),-10vh) rotate(-16deg) scale(1.15)}}
+.hm-sleigh{position:relative;display:block;width:380px;height:auto;}
+.hm-sleigh path,.hm-sleigh ellipse,.hm-sleigh circle{fill:#ffe9c2;}
+.hm-sleigh .ant,.hm-sleigh .rein,.hm-sleigh .rn,.hm-sleigh .leg path{fill:none;stroke:#ffe9c2;stroke-width:2.2;stroke-linecap:round;}
+.hm-sleigh .rein{stroke-width:1;opacity:.7;}
+.hm-sleigh .nose{fill:#ff4d6a;filter:drop-shadow(0 0 6px #ff4d6a);}
+.hm-sleigh .leg{transform-box:fill-box;transform-origin:50% 0;animation:hmGal .5s ease-in-out infinite alternate;}
+.hm-sleigh .l2,.hm-sleigh .l3{animation-delay:-.25s;}
+@keyframes hmGal{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.hm-trail{position:absolute;left:6px;top:46px;width:0;height:0;}
+.hm-trail i{position:absolute;left:calc(var(--d) * -150px);top:var(--y);width:var(--s);height:var(--s);background:#ffe9c2;opacity:0;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  animation:hmTrail 1.8s ease-out infinite;animation-delay:calc(var(--d) * -1s);}
+@keyframes hmTrail{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(40px) scale(.4)}}
+.hm-trail .t1{--d:0.00;--y:-11px;--s:4px;}.hm-trail .t2{--d:0.09;--y:-4px;--s:6px;}.hm-trail .t3{--d:0.18;--y:3px;--s:8px;}.hm-trail .t4{--d:0.27;--y:10px;--s:10px;}.hm-trail .t5{--d:0.36;--y:-5px;--s:4px;}.hm-trail .t6{--d:0.45;--y:2px;--s:6px;}.hm-trail .t7{--d:0.54;--y:9px;--s:8px;}.hm-trail .t8{--d:0.63;--y:-6px;--s:10px;}.hm-trail .t9{--d:0.72;--y:1px;--s:4px;}.hm-trail .t10{--d:0.81;--y:8px;--s:6px;}.hm-trail .t11{--d:0.90;--y:-7px;--s:8px;}.hm-trail .t12{--d:0.99;--y:0px;--s:10px;}.hm-trail .t13{--d:1.08;--y:7px;--s:4px;}.hm-trail .t14{--d:1.17;--y:-8px;--s:6px;}.hm-trail .t15{--d:1.26;--y:-1px;--s:8px;}.hm-trail .t16{--d:1.35;--y:6px;--s:10px;}.hm-trail .t17{--d:1.44;--y:-9px;--s:4px;}.hm-trail .t18{--d:1.53;--y:-2px;--s:6px;}.hm-trail .t19{--d:1.62;--y:5px;--s:8px;}.hm-trail .t20{--d:1.71;--y:-10px;--s:10px;}.hm-trail .t21{--d:1.80;--y:-3px;--s:4px;}.hm-trail .t22{--d:1.89;--y:4px;--s:6px;}
+/* a phone: room for the band above the wish and for the drift below the buttons; two baubles go */
+@media (max-width:860px){
+  .hm-sky{display:none;}
+  .hm-mid{padding-top:104px !important;padding-bottom:86px !important;}
+  .hm-cdr{left:-92px;top:34px;transform:rotate(-40deg) scale(.86);}
+  .hm-bb.b1,.hm-bb.b2{display:none;}
+  .hm-bb.b3{--h:50px;}.hm-bb.b5{--h:70px;left:68%;}
+  .hm-drift{height:48px;}
+  .hm-wish{font-size:10px;letter-spacing:.14em;padding:7px 12px;}
+}
+@media (prefers-reduced-motion:reduce){ .hm-snow,.hm-sky{display:none;} .hm-bb{animation:none;} }
 /* Below 861px there is no stage: the scenes stack and the page scrolls. */
 @media (min-width:861px){ [data-section="home"] header::before{opacity:0 !important;} }
 @media (max-width:860px){
@@ -3520,12 +3598,62 @@ html.tl-on footer::before{display:none !important;}
          in and out like cards. The script at the foot of the page drives it.
          Below 861px there is no stage - the scenes stack and scroll as a page. -->
     <section class="hm-flow" style="padding:0;">
+     <sc-if value="{{ hmSeason }}" hint-placeholder-val="{{ true }}">
+      <div class="hm-snow" aria-hidden="true">{{ hmSnow }}</div>
+      <div class="hm-sky" aria-hidden="true"><div class="hm-flyer"><span class="hm-trail"><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i><i class="t5"></i><i class="t6"></i><i class="t7"></i><i class="t8"></i><i class="t9"></i><i class="t10"></i><i class="t11"></i><i class="t12"></i><i class="t13"></i><i class="t14"></i><i class="t15"></i><i class="t16"></i><i class="t17"></i><i class="t18"></i><i class="t19"></i><i class="t20"></i><i class="t21"></i><i class="t22"></i></span><svg class="hm-sleigh" viewBox="-10 -20 420 80" aria-hidden="true">
+ <path class="rein" d="M56 22 Q120 30 170 24 Q230 18 300 22 Q330 24 356 16"></path>
+ <g transform="translate(0,4)"><g transform="translate(0,-2)">
+ <path class="rn" d="M-6 46 Q-2 52 8 52 L62 52 Q70 52 72 46"></path>
+ <path d="M4 44 L6 26 Q8 20 16 20 L40 20 L44 14 Q48 10 52 14 L56 30 Q60 40 56 44 Z"></path>
+ <circle cx="28" cy="10" r="9"></circle><path d="M22 4 Q28 -12 40 -6 Q34 -4 33 2 Z"></path><circle cx="41" cy="-6" r="2.6"></circle>
+ <path d="M10 22 Q4 8 14 2 Q20 0 22 12 Z"></path></g></g>
+ <g transform="translate(110,-6)"><g transform="translate(0,0)">
+ <g class="leg l1"><path d="M10 30 L6 44"></path></g><g class="leg l2"><path d="M14 30 L17 44"></path></g>
+ <g class="leg l3"><path d="M30 30 L27 44"></path></g><g class="leg l4"><path d="M34 30 L38 44"></path></g>
+ <ellipse cx="22" cy="25" rx="16" ry="7.5"></ellipse>
+ <path d="M34 22 Q40 14 44 9 L48 10 Q47 15 40 24 Z"></path>
+ <ellipse cx="47" cy="10" rx="5.5" ry="3.6"></ellipse>
+ <path class="ant" d="M45 7 Q44 0 40 -3 M44 3 Q40 2 38 -1 M48 7 Q50 0 54 -3 M49 3 Q53 2 55 -1"></path>
+ <path d="M6 22 Q2 20 3 16 Q7 19 9 21 Z"></path></g><g transform="translate(64,0)">
+ <g class="leg l1"><path d="M10 30 L6 44"></path></g><g class="leg l2"><path d="M14 30 L17 44"></path></g>
+ <g class="leg l3"><path d="M30 30 L27 44"></path></g><g class="leg l4"><path d="M34 30 L38 44"></path></g>
+ <ellipse cx="22" cy="25" rx="16" ry="7.5"></ellipse>
+ <path d="M34 22 Q40 14 44 9 L48 10 Q47 15 40 24 Z"></path>
+ <ellipse cx="47" cy="10" rx="5.5" ry="3.6"></ellipse>
+ <path class="ant" d="M45 7 Q44 0 40 -3 M44 3 Q40 2 38 -1 M48 7 Q50 0 54 -3 M49 3 Q53 2 55 -1"></path>
+ <path d="M6 22 Q2 20 3 16 Q7 19 9 21 Z"></path></g><g transform="translate(128,0)">
+ <g class="leg l1"><path d="M10 30 L6 44"></path></g><g class="leg l2"><path d="M14 30 L17 44"></path></g>
+ <g class="leg l3"><path d="M30 30 L27 44"></path></g><g class="leg l4"><path d="M34 30 L38 44"></path></g>
+ <ellipse cx="22" cy="25" rx="16" ry="7.5"></ellipse>
+ <path d="M34 22 Q40 14 44 9 L48 10 Q47 15 40 24 Z"></path>
+ <ellipse cx="47" cy="10" rx="5.5" ry="3.6"></ellipse>
+ <path class="ant" d="M45 7 Q44 0 40 -3 M44 3 Q40 2 38 -1 M48 7 Q50 0 54 -3 M49 3 Q53 2 55 -1"></path>
+ <path d="M6 22 Q2 20 3 16 Q7 19 9 21 Z"></path></g><g transform="translate(192,0)">
+ <g class="leg l1"><path d="M10 30 L6 44"></path></g><g class="leg l2"><path d="M14 30 L17 44"></path></g>
+ <g class="leg l3"><path d="M30 30 L27 44"></path></g><g class="leg l4"><path d="M34 30 L38 44"></path></g>
+ <ellipse cx="22" cy="25" rx="16" ry="7.5"></ellipse>
+ <path d="M34 22 Q40 14 44 9 L48 10 Q47 15 40 24 Z"></path>
+ <ellipse cx="47" cy="10" rx="5.5" ry="3.6"></ellipse>
+ <path class="ant" d="M45 7 Q44 0 40 -3 M44 3 Q40 2 38 -1 M48 7 Q50 0 54 -3 M49 3 Q53 2 55 -1"></path>
+ <path d="M6 22 Q2 20 3 16 Q7 19 9 21 Z"></path></g></g>
+ <circle class="nose" cx="355" cy="4" r="3.2"></circle>
+</svg></div></div>
+     </sc-if>
      <div class="hm-stage">
 
       <div class="hm-scene" data-k="0">
         <div class="hm-ring" aria-hidden="false">{{ hmRing }}</div>
         <div class="hm-mid">
-          <span class="hm-badge"><i></i>{{ hmBadge }}</span>
+          <!-- THE SEASON (24 Dec 2026, until 7 Jan 2027). The counts pill is gone;
+               while the season lasts the panel carries baubles on threads, a
+               countdown to the new year across its top-left corner, a wish, and a
+               drift of snow along its foot. hmSeason switches all of it off on 7
+               January, so nothing seasonal outstays the season. -->
+          <sc-if value="{{ hmSeason }}" hint-placeholder-val="{{ true }}">
+            <div class="hm-baus" aria-hidden="true"><div class="hm-bb b1"><i></i><u></u><b></b></div><div class="hm-bb b2"><i></i><u></u><b></b></div><div class="hm-bb b3"><i></i><u></u><b></b></div><div class="hm-bb b4"><i></i><u></u><b></b></div><div class="hm-bb b5"><i></i><u></u><b></b></div></div>
+            <div class="hm-cdr"><span class="hm-cd" data-cd="1">2027 in <b data-cdd="1">&nbsp;</b>d <b data-cdh="1">&nbsp;</b>h <b data-cdm="1">&nbsp;</b>m</span></div>
+            <span class="hm-wish">&#10022; A peaceful Christmas and a bright 2027</span>
+          </sc-if>
           <h1 class="hm-big">{{ heroWordmark }}</h1>
           <p class="hm-sub">Original Sinhala songs, written and sung at home.</p>
           <div class="hm-act">
@@ -3546,6 +3674,9 @@ html.tl-on footer::before{display:none !important;}
               </button>
             </sc-if>
           </div>
+          <sc-if value="{{ hmSeason }}" hint-placeholder-val="{{ true }}">
+            <div class="hm-drift" aria-hidden="true"></div>
+          </sc-if>
         </div>
       </div>
 
@@ -7347,15 +7478,14 @@ class Component extends DCLogic {
           style:{ '--i':k, '--n':c.length }, onClick:this.play(x.i) },
           React.createElement('img', { src:x.img, alt:'', width:900, height:900, decoding:'async' })));
       })(),
-      /* The line over the name, counted the way the four numbers are: the poems
-         only where they can be read, the tools only the ones this visitor may open. */
-      hmBadge: (()=>{
-        const n = this.tracks.length, out = [n + (n === 1 ? ' song' : ' songs')];
-        if (may('journal')) { const p = (s.poems || []).length; out.push(p + (p === 1 ? ' poem' : ' poems')); }
-        const t = ((window.Access && Access.FEATURES) || []).filter(f => f.key.indexOf('tool:') === 0 && may(f.key)).length;
-        if (t) out.push(t + (t === 1 ? ' tool' : ' tools'));
-        return out.join(' · ');
-      })(),
+      /* The season: on until 7 January 2027, then off by itself. */
+      hmSeason: Date.now() < new Date(2027, 0, 7).getTime(),
+      /* Eighty flakes, each its own size, speed and drift; laid out once, the
+         falling is CSS. Spread by a fixed rule rather than at random so the
+         snow does not jump on every redraw. */
+      hmSnow: Array.from({ length: 80 }, (_, i) => React.createElement('i', { key:'sn' + i, style:{
+        left: ((i * 37 + 11) % 100) + '%', '--s': (2 + i % 4) + 'px', '--d': (8 + i % 7) + 's',
+        '--l': '-' + ((i * 0.83) % 10).toFixed(1) + 's', '--x': ((i % 5 - 2) * 18) + 'px' } })),
       /* the newest sleeve, filling its card rather than sitting in a column */
       hmNewShot: this.artImg(this.big((this.tracks[this.tracks.length-1]||{}).img),
         {position:'absolute',inset:0,width:'100%',height:'100%',objectPosition:'50% 16%'}, true),
@@ -7755,6 +7885,33 @@ class Component extends DCLogic {
 })();
 </script>
 
+<script>
+/* THE SEASON - the countdown in the corner of the front page's panel.
+   The spans hold no template value, so React leaves what is written into
+   them alone; this fills them in every 20 seconds, and any redraw that
+   brings them back new gets them filled on the next tick. At midnight on
+   31 December it becomes the greeting. */
+(function(){
+  var T = new Date(2027, 0, 1).getTime();
+  function tick(){
+    var els = document.querySelectorAll('[data-cd]');
+    if (!els.length) return;
+    var d = T - Date.now();
+    [].forEach.call(els, function(e){
+      if (d <= 0) { if (e.getAttribute('data-done') !== '1') { e.textContent = '\u2726 Happy New Year \u00b7 2027'; e.setAttribute('data-done', '1'); } return; }
+      var q = function(a){ return e.querySelector('[' + a + ']'); };
+      var dd = q('data-cdd'), hh = q('data-cdh'), mm = q('data-cdm');
+      if (dd) dd.textContent = String(Math.floor(d / 864e5));
+      if (hh) hh.textContent = String(Math.floor(d / 36e5) % 24);
+      if (mm) mm.textContent = String(Math.floor(d / 6e4) % 60);
+    });
+  }
+  setInterval(tick, 20000);
+  try { new MutationObserver(function(){ if (document.querySelector('[data-cd] b') && document.querySelector('[data-cdd]').textContent.trim() === '') tick(); })
+    .observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  addEventListener('load', tick); tick();
+})();
+</script>
 <script>
 /* The nav's veil, as a number rather than a switch. A class toggled at
    the first pixel means the veil appears during the scroll and you see
