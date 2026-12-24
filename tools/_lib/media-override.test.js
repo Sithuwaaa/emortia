@@ -326,24 +326,11 @@ const DECLARED = [
     'both say 100%'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'bug',
     'a reader who asked for no motion still gets aiRise on every refilter'],
-  ['tools/materials/index.html', '(max-width:900px)', 'max-width', '.side', 'bug',
-    'the side panel should lose its 340px cap under 900px and does not'],
-  ['tools/materials/index.html', '(max-width:900px)', 'max-height', '.side', 'bug',
-    'and should lose the viewport-height cap with it'],
-  ['tools/materials/index.html', '(max-width:560px)', 'padding', 'main', 'bug',
-    'a phone gets the desktop 22px/clamp/90px padding instead of 14px 12px 24px'],
-  ['tools/materials/index.html', '(max-width:560px)', 'grid-template-columns', '.row', 'bug',
-    'the two-column phone row never happens'],
-  ['tools/materials/index.html', '(max-width:560px)', 'gap', '.row', 'bug',
-    'and keeps the 18px desktop gap'],
-  ['tools/materials/index.html', '(max-width:560px)', 'padding', '.row', 'scoped',
-    'view B sets its own row padding; the other views are not reported, so only B is affected'],
-  ['tools/materials/index.html', '(max-width:560px)', 'padding', '.phead', 'bug',
-    'the panel head keeps 18px on a phone instead of 12px 14px'],
-  ['tools/materials/index.html', '(max-width:560px)', 'border-radius', '.modal', 'bug',
-    'the sheet should square off against the screen edges and keeps its 28px corners'],
-  ['tools/materials/index.html', '(max-width:560px)', 'border', '.modal', 'no-op',
-    'both say 0'],
+  /* Material Codes had nine here and has none: the 900 and 560 rules now
+     live in the conformed block beside the rules they vary, armoured and
+     marked like their neighbours. Arming alone would have cleared one of
+     the nine - seven were beaten by !important, which no specificity
+     reaches, and the ninth by an equally specific rule written later. */
   ['tools/rf-jumper/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.combo', 'no-op',
     'both say none'],
   ['tools/rf-jumper/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.modal', 'no-op',

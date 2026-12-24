@@ -519,21 +519,13 @@
     color:var(--accent-ink);display:flex;align-items:center;justify-content:center;
     font-size:17px;font-weight:700}
 
-  @media (max-width:900px){
-    /* the aside stops holding a column open and becomes a block above the
-       list - sticky at 92px on a short screen pins the filters over the very
-       rows they are filtering */
-    .side{position:static;max-width:none;max-height:none;flex-basis:100%}
-  }
-  @media (max-width:560px){
-    main{padding:14px 12px 24px}
-    .row{grid-template-columns:9ch minmax(0,1fr);gap:10px;padding:10px 14px}
-    .row .cp{display:none}
-    .phead{padding:12px 14px}
-    .scrim{padding:0}
-    .modal{max-height:100%;border-radius:0;border:0}
-    .totop{right:14px;bottom:14px}
-  }
+  /* THE RESPONSIVE RULES ARE NOT HERE ANY MORE. 900 and 560 used to be
+     written in this block, and from here they did nothing: the conformed
+     stylesheet at the bottom of the page is later and nearly every
+     declaration in it is marked !important, so a plain rule up here loses
+     at every width. They are now beside the rules they vary, down there,
+     armoured and marked like their neighbours. See the note at the head
+     of that block, and tools/_lib/media-override.test.js. */
 </style>
 <link rel="stylesheet" href="../_lib/motion.css?v=1">
 <script src="../_lib/motion.js?v=1" defer></script>
@@ -1545,6 +1537,34 @@ load();
 <div class="mpop" id="mpop" role="dialog" aria-labelledby="mpopH" hidden><div class="mpop-top"><h2 class="mpop-h" id="mpopH">Inbox</h2><button class="mpop-x" id="mpopX" type="button" aria-label="Close">×</button><span class="mpop-st" id="mpopSt"><i></i>Last update <em id="mpopA"></em></span><span class="mpop-n"><b id="mpopN">0</b><span id="mpopW">materials</span></span></div><div class="mpop-body" id="mpopBody"></div></div>
 <style id="mat-wh24">
 /* Material Codes in the WH24 look, 14 Dec 2026: plain green ground, WH24 ink cards (K1), one filter card and one data card (B6) with the search in a still green band and only the list scrolling, flat capsule buttons, a round sun/moon theme button (T1) in place of the account chip. */
+/* ===================================================================
+   READ THIS BEFORE WRITING A RULE INTO THIS BLOCK.
+
+   Rules here are ARMOURED - html:not(#_):not(#__) in front - and MARKED
+   - !important on the declaration. Both by convention, not case by
+   case: a little over two thirds of what is inside an armoured rule in
+   this block is marked. That is this block speaking a dialect, and the
+   dialect has one consequence you have to know before you add to it:
+
+     AN UNMARKED RULE ADDED BELOW WILL NOT WIN. Not at the bottom of
+     this block, not in a new <style> after it, not in a stylesheet
+     linked after the page. Marking beats specificity and beats order,
+     so a plain rule loses to a marked one however far down it sits.
+
+   A BREAKPOINT VARIANT BELONGS BESIDE THE RULE IT VARIES, here, with
+   the same armour and the same marking. It does NOT belong in the
+   page's first stylesheet at the top of the file: a media query adds
+   no specificity of its own, so a plain rule up there loses to every
+   marked rule down here, at every width, silently. That is where the
+   900 and 560 rules used to live and why none of them did anything.
+   tools/_lib/media-override.test.js is the scan that found that, and
+   it will find it again.
+
+   This is volume standing in for the cascade, and it is worth saying
+   plainly rather than leaving the next person to infer it. The way out
+   is fewer marked rules in here, not more marked rules elsewhere - do
+   not take the marking outside this block to win an argument with it.
+   =================================================================== */
 html:not(#_){--c-ready:#34d399;--c-issue:#fbbf24;--c-res:#60a5fa;--c-bad:#fb7185;--c-done:#5eead4;--c-oth:#a3b1a8;
   --line:rgba(255,255,255,.08) !important;--line3:rgba(255,255,255,.14) !important;--text:#ecf5ee !important;--muted:#9fb5a6 !important;
   --wsoft:color-mix(in srgb,var(--muted) 55%,var(--text))}
@@ -1596,6 +1616,11 @@ html:not(#_):not(#__) .fv .n{font:600 12.5px 'Space Mono',monospace !important;c
 html:not(#_):not(#__) .fv.on{background:color-mix(in srgb,var(--accent) 10%,transparent) !important}
 html:not(#_):not(#__) .fclear{border-radius:999px !important;padding:3px 10px !important;border:1px solid var(--line3) !important;color:var(--accentB) !important;background:transparent !important}
 html:not(#_):not(#__) .row{grid-template-columns:max-content minmax(0,1fr) auto !important;gap:18px !important}
+/* on a phone two columns, tighter, and the copy button goes */
+@media (max-width:560px){
+  html:not(#_):not(#__) .row{grid-template-columns:9ch minmax(0,1fr) !important;gap:10px !important}
+  html:not(#_):not(#__) .row .cp{display:none !important}
+}
 html:not(#_):not(#__) .row .c{white-space:nowrap;min-width:9.5ch}
 html:not(#_):not(#__) .side{max-width:340px}
 html:not(#_):not(#__) .rows .row{transition:background .2s ease}
@@ -1622,6 +1647,12 @@ html:not(#_):not(#__) .more{border-radius:999px !important;height:48px;padding:0
 html:not(#_):not(#__) .scrim{background:rgba(0,0,0,.6) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 html:not(#_):not(#__) .modal{background:var(--card) !important;border:0 !important;border-radius:28px !important;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.75),0 0 0 1px var(--line3) !important;
   -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+/* on a phone the sheet takes the screen: no gutter around it and no
+   corners, so it meets the edges instead of floating inside them */
+@media (max-width:560px){
+  html:not(#_):not(#__) .scrim{padding:0 !important}
+  html:not(#_):not(#__) .modal{max-height:100% !important;border-radius:0 !important;border:0 !important}
+}
 html:not(#_):not(#__) .mhead{background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(135deg,var(--accentD),color-mix(in srgb,var(--accentD) 52%,black)) !important;border:0 !important;padding:22px 24px !important;color:#fff}
 html:not(#_):not(#__) .modal .dcode{color:#fff !important;font:800 26px 'Space Mono',monospace !important}
 html:not(#_):not(#__) .modal .ddesc{color:rgba(255,255,255,.92) !important;font:500 16px 'Hanken Grotesk' !important}
@@ -1674,7 +1705,19 @@ html[data-mt="T1"]:not(#_):not(#__) .hdr #themeBtn::before{content:'';display:bl
 html[data-mt="T1"][data-theme="light"]:not(#_):not(#__) .hdr #themeBtn::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);transform:rotate(90deg);color:#d97706}
 @media (prefers-reduced-motion:reduce){html:not(#_) .hdr #themeBtn,html:not(#_) .hdr #themeBtn::before,html:not(#_) .hdr #themeBtn::after{transition:none !important}}
 html:not(#_):not(#__) main{gap:18px !important;padding-top:22px !important}
+/* a phone gets its own gutter, and this is the rule that has to say so:
+   main's padding is set marked in two places above, so an unmarked copy
+   anywhere would lose the top edge back to 22px */
+@media (max-width:560px){html:not(#_):not(#__) main{padding:14px 12px 24px !important}}
 html:not(#_):not(#__) .side{top:86px !important;max-height:calc(100vh - 104px) !important;gap:14px !important;margin:0 !important}
+/* under 900 the aside stops holding a column open and becomes a block
+   above the list - sticky at 86px on a short screen pins the filters
+   over the very rows they are filtering, and the height cap above is
+   what makes it its own scroller, which a block must not be */
+@media (max-width:900px){
+  html:not(#_):not(#__) .side{position:static !important;top:auto !important;
+    max-width:none !important;max-height:none !important;flex-basis:100% !important}
+}
 html:not(#_):not(#__) .rcol{gap:14px !important;margin:0 !important}
 html:not(#_):not(#__) .side .tile{margin:0 !important}
 html:not(#_):not(#__) .hdr::after{display:none !important}
@@ -1706,6 +1749,25 @@ html:not(#_):not(#__) .panel .more{margin:16px auto 20px !important}
 html:not(#_):not(#__) .side .tile{padding:18px !important}
 html:not(#_):not(#__) .phead{padding:18px !important}
 html:not(#_):not(#__) .rows .row{padding-left:18px !important;padding-right:18px !important}
+/* The same inner edge, pulled in on a phone. Two things about the row
+   variant, both learned by measuring rather than by reading:
+
+   It is written .rows .row and not .row, because the line above it is:
+   a plain .row{padding} shorthand would set the top and bottom and lose
+   the left and right straight back to 18px.
+
+   And the view-B form is spelled out beside it. View B sets its own row
+   padding at (2,3,1) marked, which outranks the plain armoured form at
+   (2,2,1) WHEREVER either sits - so without this second selector the
+   phone padding would still not apply in the view the page actually
+   ships in, and because view B's rule is written above this one the
+   scan could not see that it was losing. A rule that stops being
+   reported is not the same as a rule that started working. */
+@media (max-width:560px){
+  html:not(#_):not(#__) .phead{padding:12px 14px !important}
+  html:not(#_):not(#__) .rows .row,
+  html[data-mv^="B"]:not(#_):not(#__) .rows .row{padding:10px 14px !important}
+}
 /* buttons in one flat colour each: no inner shading, no glow */
 html:not(#_):not(#__) .cpb.primary{box-shadow:none !important;background:var(--accent) !important}
 html:not(#_):not(#__) .cpb.primary:hover{filter:brightness(1.06)}
@@ -1756,6 +1818,8 @@ html:not(#_):not(#__) .rows.mat-in{animation:matRowsIn .36s cubic-bezier(.2,.8,.
 html:not(#_):not(#__) .totop{gap:8px !important;padding:11px 22px 11px 18px !important;font:700 15px 'Hanken Grotesk',sans-serif !important;box-shadow:0 10px 24px -10px rgba(0,0,0,.55) !important}
 html:not(#_):not(#__) .totop span{width:auto !important;height:auto !important;font-size:16px !important;border-radius:0 !important}
 html:not(#_):not(#__) .totop:hover{filter:brightness(1.06)}
+/* closer in to the corner on a phone, where 22px of gutter is a lot */
+@media (max-width:560px){html:not(#_):not(#__) .totop{right:14px !important;bottom:14px !important}}
 @media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .totop{transition:none !important}}
 /* the materials count: a round button like the WH24 bell (cube and green dot); it opens a small panel
    in the WH24 inbox look - a green band with the last update and the number of materials */
