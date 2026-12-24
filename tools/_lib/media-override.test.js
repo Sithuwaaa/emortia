@@ -475,12 +475,6 @@ const DECLARED = [
     'both say none'],
   ['tools/wh24/index.html', '(max-width:860px)', 'padding', '.news', 'scoped',
     'the conformed page takes the gutter off the news rail at every width on purpose'],
-  ['tools/wh24/index.html', '(max-width:560px)', 'width', '.pick col.cm', 'bug',
-    'the cells are hidden under 560px but the column still reserves 96px of the table'],
-  ['tools/wh24/index.html', '(max-width:560px)', 'grid-template-columns', '.rdy', 'bug',
-    'the phone two-column ready row never happens - html:not(.is-owner) .rdy is written ABOVE it and is more specific, which is the shape this file was blind to'],
-  ['tools/wh24/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.tile:hover', 'bug',
-    'the tiles still lift for a reader who asked for no motion'],
   /* .panel is rendered by renderDashboard, and #xl is built by
      renderExcel - the two never nest, so the reset cannot reach it.
      A descendant * is read here as reaching anything, which is what

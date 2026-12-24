@@ -366,8 +366,17 @@
   .age.hot b{color:var(--badT)} .age.hot i{background:var(--bad)}
   .age.warm b{color:var(--warnT)} .age.warm i{background:var(--warn)}
   .age.cool b{color:var(--okT)} .age.cool i{background:var(--ok)}
-  @media (max-width:560px){.rdy{grid-template-columns:minmax(0,1fr) auto}.rdy .sid{grid-column:1}.rdy .meta{grid-column:1/-1;grid-row:2;white-space:normal}
-    .rdy .age{grid-column:1;grid-row:3}.rdy .go{grid-column:2;grid-row:1}.pick col.cm{width:0}.pick .m{display:none}}
+  /* two of these are armoured and the rest are not, which is the whole
+     of what was wrong here. .rdy loses to html:not(.is-owner) .rdy,
+     written ABOVE it and more specific - so the phone row never
+     happened for anyone who is not an owner, and moving this block
+     lower would not have helped. .pick col.cm loses to an identical
+     selector written later, which is the plainest form of the same
+     thing: the column kept reserving 96px of the table while its
+     cells were hidden. The children below are untouched because they
+     already win. */
+  @media (max-width:560px){html:not(#_):not(#__) .rdy{grid-template-columns:minmax(0,1fr) auto}.rdy .sid{grid-column:1}.rdy .meta{grid-column:1/-1;grid-row:2;white-space:normal}
+    .rdy .age{grid-column:1;grid-row:3}.rdy .go{grid-column:2;grid-row:1}html:not(#_):not(#__) .pick col.cm{width:0}.pick .m{display:none}}
   /* ---- the pick list, folded ---- */
   .pickpanel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
   .pickpanel>summary::-webkit-details-marker{display:none}
@@ -616,7 +625,10 @@
   #toast.show{transform:translate(-50%,0)}
   @media (prefers-reduced-motion:reduce){
     *,.hdr h1::after{animation:none !important}
-    .ibtn:hover,.tile:hover{transform:none}
+    /* .tile:hover is armoured because html:not(#_) .tile:hover lifts it
+       by 2px further down the page; .ibtn:hover needs nothing and is
+       left plain. */
+    .ibtn:hover,html:not(#_):not(#__) .tile:hover{transform:none}
   }
 </style>
 <link rel="stylesheet" href="../_lib/nav.css?v=7">
