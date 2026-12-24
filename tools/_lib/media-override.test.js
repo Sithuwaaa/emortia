@@ -475,12 +475,19 @@ const DECLARED = [
     'both say none'],
   ['tools/wh24/index.html', '(max-width:860px)', 'padding', '.news', 'scoped',
     'the conformed page takes the gutter off the news rail at every width on purpose'],
-  /* .panel is rendered by renderDashboard, and #xl is built by
-     renderExcel - the two never nest, so the reset cannot reach it.
-     A descendant * is read here as reaching anything, which is what
-     Daily Attendance needs and what puts this one on the list. */
+  /* .panel is written by renderDashboard and #xl by renderExcel, and
+     both go into the same #view, so the two never nest and the reset
+     cannot reach a panel. A descendant * is read here as reaching
+     anything, which is what Daily Attendance needs and what puts this
+     one on the list.
+
+     Measured rather than argued: the Dashboard needs a loaded workbook
+     this copy has none of, so a .panel was built in each of the two
+     places the page can put one. In the Dashboard's slot it comes out
+     18px, which is this rule landing. Inside #xl it would be 0 - and
+     nothing ever puts one there. */
   ['tools/project-update/index.html', '(max-width:640px)', 'padding', '.panel', 'scoped',
-    'the winner is #xl *{padding:0}, a reset inside the Excel view. The dashboard panels are not in it'],
+    'the winner is #xl *{padding:0}, a reset inside the Excel view. The dashboard panels are not in it - 18px measured at 600'],
   ['tools/whattodo/index.html', '(min-width:900px)', '--wtd-scene', 'html[data-theme="light"][data-wtd-scene="on"]', 'bug',
     'light theme on a desktop upscales the 1280 photograph; the 1672 one never loads'],
   ['tools/whattodo/index.html', '(prefers-reduced-motion:reduce)', 'animation', '*', 'no-op',
