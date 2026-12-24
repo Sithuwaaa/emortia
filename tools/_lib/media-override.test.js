@@ -336,7 +336,7 @@ function shares(a, b) {
 }
 
 /* ---- the scan ------------------------------------------------------- */
-function scan(parts) {
+function scan(parts, symmetricStar) {
   const items = [];
   let order = 0;
   for (const part of parts)
@@ -367,7 +367,7 @@ function scan(parts) {
     for (const v of items) {
       if (v === m || !shares(v.prop, m.prop) || !v.media.length) continue;
       if (!v.media.every(q => cover(q, inner))) continue;
-      if (!overlap(m.sel, v.sel, false) || !beats(winner, v)) continue;
+      if (!overlap(m.sel, v.sel, !!symmetricStar) || !beats(winner, v)) continue;
       restored = true; break;
     }
     if (restored) continue;
@@ -409,10 +409,10 @@ const DECLARED = [
   /* Daily Attendance. The log search moved into the conformed tab
      band beside the rule it varies. The other two stay, both with a
      different verdict than they were given: */
-  ['tools/attendance/index.html', '(max-width:560px)', 'width', '.lk-qr', 'scoped',
-    'the winner is main > .lk-qr and the QR sits inside .lk-panel, so that rule matches nothing on the page. The phone rule lands: 240px, centred, measured at 540'],
   ['tools/attendance/index.html', '(max-width:540px)', 'width', '.xp-in', 'no-op',
     'both say 100%'],
+  ['tools/attendance/index.html', '(max-width:560px)', 'width', '.lk-qr', 'scoped',
+    'the winner is main > .lk-qr and the QR sits inside .lk-panel, so that rule matches nothing on the page. The phone rule lands: 240px, centred, measured at 540'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'scoped',
     '.ai-feed.refilter *{animation:none !important} covers it, and the rule that beats it only applies under the same .refilter. Reported because the * guess only runs in the direction where a wrong answer is noise'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-st i', 'no-op',
@@ -518,6 +518,43 @@ const key = x => Array.isArray(x)
 
 is('EVERY MEDIA RULE AN UNCONDITIONAL RULE UNDOES IS DECLARED HERE',
    got.map(key).sort(), expanded.map(key).sort());
+
+/* ---- THE ASYMMETRY IS ENFORCED HERE, NOT ONLY EXPLAINED -------------
+   overlap() guesses about * in one direction only. Looking for what
+   BEATS a rule it reads a descendant * as reaching anything; looking
+   for what puts a value BACK it does not. The comment on overlap says
+   why. This is the part that notices if someone makes the two the
+   same.
+
+   It does not argue from principle - it runs the symmetric version
+   over the real pages and shows what that version deletes. Making
+   both directions loose costs findings; making both strict costs
+   nothing here, so the test below says which findings, by name. If
+   the suppressing side is ever widened to match the reporting side,
+   this list stops being empty and the run goes red before anybody
+   reaches the explanation.
+
+   The reverse - a suppressing side WIDER than the reporting side - is
+   checked too, and means something has gone wrong with the argument
+   rather than with a page: a rule cannot put back a value it was
+   never able to take. */
+{
+  const loose = [];
+  for (const file of pages) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    for (const h of scan(sheet(file), true)) loose.push({ page: rel, ...h });
+  }
+  const lost = got.map(key).filter(k => !loose.map(key).includes(k));
+  const gained = loose.map(key).filter(k => !got.map(key).includes(k));
+
+  is('A SYMMETRIC * RULE DELETES REAL FINDINGS - THESE ONES', lost.sort(), [
+    'tools/attendance/index.html | @media (prefers-reduced-motion:reduce) | animation | html:not(#_):not(#__) .ai-it.pop',
+    'tools/rf-jumper/index.html | @media (prefers-reduced-motion:reduce) | animation | .combo',
+    'tools/rf-jumper/index.html | @media (prefers-reduced-motion:reduce) | animation | .modal',
+    'tools/warehouse/index.html | @media (prefers-reduced-motion:reduce) | animation | .kpi.go',
+  ].sort());
+  is('and the suppressing side never reaches further than the reporting side', gained, []);
+}
 
 /* the verdicts have to say what the scan says about harm */
 {
