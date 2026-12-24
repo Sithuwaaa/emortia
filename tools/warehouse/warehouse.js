@@ -4286,12 +4286,27 @@ function markHits(){
   let ours=false;
   const nativeAnimate=Element.prototype.animate;
   Element.prototype.animate=function(k,o){ if(!ours&&isDrop(this)) return nativeAnimate.call(this,[{},{}],{duration:0}); return nativeAnimate.call(this,k,o); };
-  const st=document.createElement('style');
-  st.textContent='.tab-bub,.sdrop,.ldrop{transition:opacity .3s ease !important}';
-  document.head.appendChild(st);
+  /* THIS STYLESHEET IS THE REASON .tab-bub KEPT MOVING FOR PEOPLE WHO
+     ASKED FOR NO MOTION. It is marked, so the page's own reduced-motion
+     rule - armoured or not - could never beat it, and because it is
+     written here rather than in a stylesheet, media-override.test.js
+     could not see it either: that file reads <style> and <link>, and
+     CSS a script builds at runtime is invisible to it. Found by reading
+     the computed transition off the element.
+
+     The fix is not another !important in the page. It is not injecting
+     a motion rule at all for someone who asked for none - play() below
+     already stands down, so the transition was the only thing left
+     moving, and .sdrop and .ldrop never had a reduce rule to begin
+     with. reduce is read here now because it is needed here. */
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce){
+    const st=document.createElement('style');
+    st.textContent='.tab-bub,.sdrop,.ldrop{transition:opacity .3s ease !important}';
+    document.head.appendChild(st);
+  }
   const parse=s=>{ if(!s) return null; const t=/translate(X)?\(\s*(-?[\d.]+)px(?:\s*,\s*(-?[\d.]+)px)?/.exec(s), w=/width:\s*([\d.]+)px/.exec(s), h=/height:\s*([\d.]+)px/.exec(s);
     if(!t||!w) return null; return {x:+t[2],y:t[3]!=null?+t[3]:0,w:+w[1],h:h?+h[1]:0}; };
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function play(el,a,b){
     if(reduce||!a||!b||(a.x===b.x&&a.y===b.y&&a.w===b.w)) return;
     const at=p=>({transform:`translate(${p.x}px,${p.y}px)`,width:p.w+'px',height:(p.h||b.h)+'px'});

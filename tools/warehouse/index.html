@@ -619,6 +619,13 @@ tr:has(> .rowx .tick.on) .in{opacity:.72}
 @page{size:A4;margin:8mm 10mm}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff !important}
+  /* and the body background again, armoured, because the marking above
+     was not enough. html[data-theme="light"] body is marked too and is
+     more specific, so in light theme every printed sheet carried the
+     green gradient across it - marking only settles an argument with
+     an unmarked rule, and both sides here are marked. ids beat
+     classes and attributes whatever the marking. */
+  html:not(#_):not(#__) body{background:#fff !important}
   body > *:not(#printArea){display:none !important}
   #printArea{display:block !important}
 }
@@ -738,7 +745,10 @@ html:not([data-theme="light"]) .tabs .tab.on{background:transparent !important;b
   transition:transform .6s cubic-bezier(.34,1.4,.64,1),width .6s cubic-bezier(.34,1.4,.64,1),opacity .3s ease}
 .tab-bub.on{opacity:1}
 html[data-theme="light"] .tab-bub{display:none}
-@media (prefers-reduced-motion:reduce){.tab-bub{transition:none}.esh{animation:none}}
+/* armoured, not marked: html[data-skin] .tab-bub gives the bubble a
+   colour transition and is unmarked, so two ids are enough to beat it
+   and nothing else in this small block needs the heavier dialect. */
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .tab-bub{transition:none}.esh{animation:none}}
 </style>
 <style id="wh-ui-round2">
 /* ---- round 2 (30 Nov 2026): list drop, glass dropdowns, Settings, Materials ---- */
@@ -1674,7 +1684,15 @@ html:not(#_):not(#__) .rdel:hover,html:not(#_):not(#__) .rowx > .btn.sm:not(.tic
 html:not(#_):not(#__) .mpop-x:hover,html:not(#_):not(#__) .qx:hover{box-shadow:0 0 0 4px rgba(255,255,255,.3),0 6px 14px -6px rgba(0,0,0,.5) !important}
 html[data-theme="light"]:not(#_):not(#__) .qx,html[data-theme="light"]:not(#_):not(#__) .rdel,html[data-theme="light"]:not(#_):not(#__) .rowx > .btn.sm:not(.tick),html[data-theme="light"]:not(#_):not(#__) .lkdel .btn.sm.danger{
   box-shadow:0 0 0 1.5px rgba(10,50,25,.16),0 4px 10px -4px rgba(10,60,30,.35) !important}
-@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .mpop-x,html:not(#_):not(#__) .qx,html:not(#_):not(#__) .rdel,html:not(#_):not(#__) .rowx > .btn.sm,html:not(#_):not(#__) .lkdel .btn.sm{transition:none}}
+/* MARKED, because arming is already spent here and lost anyway. Each
+   of these is beaten by a NARROWER form of itself written in this
+   same block - .qx-w .qx, .rowx > .btn.sm:not(.tick) and
+   .lkdel .btn.sm.danger - so adding ids changes nothing: the other
+   side has the same two and one more class on top. Only marking
+   crosses that, and marking is this block's dialect. A reader who
+   asked for no motion was still getting a .3s transform on the row
+   and link delete buttons and a .25s one on the search clear. */
+@media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .mpop-x,html:not(#_):not(#__) .qx,html:not(#_):not(#__) .rdel,html:not(#_):not(#__) .rowx > .btn.sm,html:not(#_):not(#__) .lkdel .btn.sm{transition:none !important}}
 </style>
 <script id="wh-inbox-js">
 /* The Inbox feed. It reads wh_activity (migration 084), which triggers fill and which keeps every line for good, so
