@@ -3717,7 +3717,9 @@ html[data-att-tab="links"]:not(#_):not(#__) main > .lk-panel::before{content:'Mo
 html[data-att-tab="links"]:not(#_):not(#__) main > .sec{grid-column:2;grid-row:3;padding:0 !important;overflow:hidden;height:56px;background:var(--at-band) !important;color:#fff !important;font:800 16px 'Bricolage Grotesque',sans-serif !important;letter-spacing:0 !important;text-transform:none !important;border:0 !important;padding-left:14px !important}
 html[data-att-tab="links"]:not(#_):not(#__) main > .sec::before{background-color:rgba(255,255,255,.16)}
 html[data-att-tab="links"]:not(#_):not(#__) main > .ctl{grid-column:2;grid-row:4;padding-top:22px !important}html[data-att-tab="links"]:not(#_):not(#__) main > .foot{grid-column:2;grid-row:5}
-html[data-att-tab="links"]:not(#_):not(#__) main > .lk-qr{width:200px !important}
+/* main > .lk-qr{width:200px !important} was here and matched nothing:
+   the QR sits inside .lk-panel, not directly under main. Deleted. The
+   phone rule under 560 does the sizing - 240px, centred. */
 html[data-att-tab="links"]:not(#_):not(#__) main > .ctl{flex-direction:column;align-items:stretch !important}
 html[data-att-tab="links"]:not(#_):not(#__) main > .ctl .xsel{min-width:0 !important;width:100%}
 html[data-att-tab="links"]:not(#_):not(#__) main > .ctl #pclear{width:100%;height:46px;justify-content:center}

@@ -317,7 +317,17 @@ function cover(outer, inner) {
    pairs that are deliberate - a later background-color over an earlier
    background is ordinary authoring, not an override anybody lost. If
    one of those ever turns out to be a real symptom, expand that one
-   then, with the pairs it produces declared below like any other. */
+   then, with the pairs it produces declared below like any other.
+
+   WHAT THAT LIMIT COSTS, named rather than left to be met: border is
+   the one of them that hides DEAD rules as well as live overrides.
+   Team Directory carried .side{border-right:0;border-bottom:...} under
+   780 for as long as the conformed card has had a marked border all
+   round, and this file could not say so, because border-right against
+   border reads here as two unrelated properties. It was found by
+   measuring the page. Expect the same of the others: a rule that does
+   nothing is invisible to this scan in exactly the cases a rule that
+   does the wrong thing is. */
 const LONGHANDS = {
   padding: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
   margin: ['margin-top', 'margin-right', 'margin-bottom', 'margin-left'],
@@ -411,8 +421,6 @@ const DECLARED = [
      different verdict than they were given: */
   ['tools/attendance/index.html', '(max-width:540px)', 'width', '.xp-in', 'no-op',
     'both say 100%'],
-  ['tools/attendance/index.html', '(max-width:560px)', 'width', '.lk-qr', 'scoped',
-    'the winner is main > .lk-qr and the QR sits inside .lk-panel, so that rule matches nothing on the page. The phone rule lands: 240px, centred, measured at 540'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'scoped',
     '.ai-feed.refilter *{animation:none !important} covers it, and the rule that beats it only applies under the same .refilter. Reported because the * guess only runs in the direction where a wrong answer is noise'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-st i', 'no-op',

@@ -292,7 +292,15 @@
 
   @media(max-width:780px){
     .frame{grid-template-columns:1fr}
-    .side{border-right:0;border-bottom:1px solid var(--line);position:static;max-height:none}
+    /* border-right:0 and border-bottom were here and both were dead:
+       the conformed .side is a card with a marked border all round, so
+       neither has had any effect since that pass. Measured 0.8px on
+       both edges at 600. The scan could not tell me - border is not
+       one of the shorthands it expands, so border-right against border
+       reads as two unrelated properties. Deleted rather than noted,
+       because a noted dead rule stays, and the next reader has to
+       work out again that it is dead. */
+    .side{position:static;max-height:none}
     /* .side's padding-bottom moved to the conformed block, beside the
        rule that sets the card's padding.
 
