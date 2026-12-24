@@ -2346,8 +2346,30 @@ html.tl-on .ground .g-halo,html.tl-on .ground .g-mark,html.tl-on .ground .g-fade
    link is clicked. The words never move: the bubble is a separate box
    behind them, and only its width and its transform change. Placed by
    navBub(), which measures the button rather than guessing at the text. */
-.site-nav{position:relative;}
-.site-nav>button{position:relative;z-index:1;}
+.site-nav{position:relative;display:flex;}
+.nav-links{position:relative;display:flex;align-items:center;gap:4px;}
+.nav-end{display:flex;align-items:center;}
+/* ---- the links sit on the page's centre line ----
+   They used to be the last thing in a space-between header, so on a wide
+   screen the row ended hard against the right edge with half the page empty
+   beside the name. Three boxes now - the name, the links, and whoever is
+   signed in - and the two outer ones are given the same share of what is
+   left over, which puts the links in the middle and keeps them there whether
+   or not there is an account chip on the right to balance the name.
+   The nav itself steps out of the way with display:contents so its two boxes
+   are the header's own children; below 941px it is a box again, because the
+   drop-down menu is the nav and everything in it stacks. */
+@media (min-width:941px){
+  .hdr-inner>.site-nav{display:contents;}
+  .hdr-inner>[data-navlock]{flex:1 1 0;}
+  .nav-links{flex:0 0 auto;}
+  .nav-end{flex:1 1 0;justify-content:flex-end;}
+}
+@media (max-width:940px){
+  .nav-links{flex-direction:column;align-items:stretch;width:100%;gap:0;}
+  .nav-end{width:100%;}
+}
+.nav-links>button{position:relative;z-index:1;}
 .nav-bub{position:absolute;z-index:0;top:0;left:0;width:0;height:0;
   border-radius:999px;pointer-events:none;opacity:0;
   background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 45%,rgba(255,255,255,.02) 70%),var(--glowSoft);
@@ -2357,12 +2379,12 @@ html.tl-on .ground .g-halo,html.tl-on .ground .g-mark,html.tl-on .ground .g-fade
     inset 0 0 12px rgba(255,255,255,.10),0 6px 16px -8px rgba(0,0,0,.7);
   transition:transform .6s cubic-bezier(.34,1.4,.64,1),width .6s cubic-bezier(.34,1.4,.64,1),opacity .3s ease;}
 .nav-bub.on{opacity:1;}
-.site-nav>button[data-on="1"]{color:var(--text);}
+.nav-links>button[data-on="1"]{color:var(--text);}
 @media (max-width:940px){
   /* stacked in the drop-down menu there is nothing for a bubble to slide
      along, so the current page is simply marked */
   .nav-bub{display:none;}
-  .site-nav>button[data-on="1"]{background:rgba(244,239,230,0.07);}
+  .nav-links>button[data-on="1"]{background:rgba(244,239,230,0.07);}
 }
 @media (prefers-reduced-motion:reduce){.nav-bub{transition:none;}}
 .pp-art{position:absolute;inset:-6%;background-position:50% 40%;background-size:cover;
@@ -3390,7 +3412,14 @@ html.tl-on footer::before{display:none !important;}
         </div>
         <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;letter-spacing:-0.02em;">Emortia</div>
       </div>
-      <nav class="{{ navClass }}" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+      <!-- display is left to the stylesheet: above 941px the nav steps out of
+           the way so the header can place the links and the chip itself, and
+           an inline display would win over that. -->
+      <nav class="{{ navClass }}" style="align-items:center;gap:4px;flex-wrap:wrap;">
+        <!-- The links are their own box, and so is whoever is signed in, so
+             the header can give the two sides of the row the same share of
+             the space and leave the links on the page's centre line. -->
+        <span class="nav-links">
         <!-- the water-drop bubble the current page sits in. One box behind
              the links, placed by navBub() off the button it belongs to, so
              the words themselves never move when it slides. -->
@@ -3400,6 +3429,8 @@ html.tl-on footer::before{display:none !important;}
             {{ item.label }}
           </button>
         </sc-for>
+        </span>
+        <span class="nav-end">
         <!-- who is signed in, and the way out -->
         <sc-if value="{{ showAccount }}" hint-placeholder-val="{{ false }}">
           <span class="{{ acctClass }}" data-role="{{ accountRole }}">
@@ -3430,6 +3461,7 @@ html.tl-on footer::before{display:none !important;}
             </div>
           </span>
         </sc-if>
+        </span>
       </nav>
       <button class="nav-toggle" onClick="{{ toggleMenu }}" title="Menu" style="background:none;border:1px solid var(--line2);border-radius:9px;padding:9px;cursor:pointer;color:var(--text);flex-shrink:0;">
         <sc-if value="{{ menuClosed }}" hint-placeholder-val="{{ true }}">
