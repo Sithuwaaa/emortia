@@ -338,7 +338,9 @@
     border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
   .xp-out span{font-size:13px;color:var(--muted)}
   @media (max-width:540px){ .xp-lab{width:100%} .xp-in{width:100%} }
-  @media (max-width:640px){ .lg-q{margin-left:0;width:100%} }
+  /* 640 is not here any more - the search sits in the conformed tab band
+     now, and this rule lost to it from up here. It is beside the band's
+     own .lg-q rule at the foot of this file. */
   /* ---- mobile links ---- */
   .lk-head{margin-bottom:16px}
   .lk-sub{font-size:13px;color:var(--muted);line-height:1.55;max-width:60ch;margin-top:4px}
@@ -3597,6 +3599,15 @@ html:not(#_):not(#__) .tabs > .lg-qw .lg-q{width:260px;height:42px;background-co
 html:not(#_):not(#__) .tabs > .lg-qw .lg-q::placeholder{color:rgba(255,255,255,.75)}
 html:not(#_):not(#__) .tabs > .lg-qw .lg-q:focus{border-color:#fff !important;box-shadow:0 0 0 3px rgba(255,255,255,.18) !important;outline:0}
 html:not(#_):not(#__) .tabs > .lg-qw .lg-qx{background:#fff;color:#1a0b2a;border-color:transparent;height:30px;width:30px;margin-top:-15px}
+/* under 640 the search drops to its own row across the band instead of
+   being pushed to the right end of it. The band already wraps at that
+   width; it is the wrapper that has to become a full-width flex item,
+   because the width was being set on the input inside it and the
+   wrapper is what the band lays out. Measured 260px before. */
+@media (max-width:640px){
+  html:not(#_):not(#__) .tabs > .lg-qw{margin-left:0 !important;flex:1 1 100% !important}
+  html:not(#_):not(#__) .tabs > .lg-qw .lg-q{width:100% !important}
+}
 
 /* the leave list: L4 date blocks (chosen 17 Dec) - each leave a card with a filled date block */
 html:not(#_):not(#__) .lv-row{margin:8px 12px;border:1px solid var(--line) !important;border-radius:18px;background:var(--card-2)}

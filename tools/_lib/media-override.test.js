@@ -224,7 +224,7 @@ function compKeys(c) {
   return out;
 }
 const subset = (p, q) => p.every(v => q.includes(v));
-function overlap(m, u) {
+function overlap(m, u, allowStar) {
   const cm = compounds(m), cu = compounds(u);
   /* The context the two rules are written in has to nest one way or the
      other. A later rule that adds an ancestor nobody asked about -
@@ -240,7 +240,29 @@ function overlap(m, u) {
      The pseudo-element has to be the same one, or absent from both. */
   const pe = s => (s.match(/::[\w-]+/g) || []).sort().join(',');
   if (pe(m) !== pe(u)) return false;
-  /* and the two have to be about the same element */
+  /* and the two have to be about the same element. A * in the last
+     compound matches any element, but whether it REACHES this one is a
+     question about the DOM, and nothing here has the DOM. .dust-layer *
+     and .ai-feed.refilter * are the same shape to this file; one of
+     them covers the rule it is being compared against and the other
+     does not.
+
+     So the guess only runs in the direction where being wrong is
+     noise. allowStar is true when looking for what BEATS a rule - a
+     wrong yes there puts a line on the list, and the list is read.
+     It is false when looking for what puts the value BACK - a wrong
+     yes there deletes a finding, and nobody reads what is not
+     printed. The asymmetry is the point: Daily Attendance's refilter
+     block and rf-jumper's .combo both turn on it, and relaxing the
+     second direction took rf-jumper's two off the list while they
+     were still real.
+
+     A * that is a CHILD of something - main > * - is not every
+     element, it is that element's own children, and treating it as
+     everything put Daily Attendance's .dsh-who on the list against a
+     rule that cannot reach it. Only a descendant * counts. */
+  const star = s => /(^|\s)\*/.test(s.replace(/\s*>\s*/g, '>'));
+  if (allowStar && (star(m) || star(u))) return true;
   const lm = compKeys(cm[cm.length - 1] || ''), lu = compKeys(cu[cu.length - 1] || '');
   const km = lm.filter(k => /^[.#]/.test(k)), ku = lu.filter(k => /^[.#]/.test(k));
   if (km.length || ku.length) return km.some(k => ku.includes(k));
@@ -336,7 +358,7 @@ function scan(parts) {
     let winner = null;
     for (const u of items) {
       if (u === m || u.media.length || !shares(u.prop, m.prop)) continue;
-      if (!beats(m, u) || !overlap(m.sel, u.sel) || addsState(m.sel, u.sel)) continue;
+      if (!beats(m, u) || !overlap(m.sel, u.sel, true) || addsState(m.sel, u.sel)) continue;
       if (!winner || beats(winner, u)) winner = u;
     }
     if (!winner) continue;
@@ -345,7 +367,7 @@ function scan(parts) {
     for (const v of items) {
       if (v === m || !shares(v.prop, m.prop) || !v.media.length) continue;
       if (!v.media.every(q => cover(q, inner))) continue;
-      if (!overlap(m.sel, v.sel) || !beats(winner, v)) continue;
+      if (!overlap(m.sel, v.sel, false) || !beats(winner, v)) continue;
       restored = true; break;
     }
     if (restored) continue;
@@ -384,14 +406,15 @@ const DECLARED = [
   ['index.html', '(max-width:860px)', 'visibility', '.hm-scene', 'no-op',
     'both say visible'],
   /* ---- the tools ---- */
-  ['tools/attendance/index.html', '(max-width:640px)', 'width', '.lg-q', 'bug',
-    'the log search should go full width under 640px and stays 260px'],
-  ['tools/attendance/index.html', '(max-width:560px)', 'width', '.lk-qr', 'bug',
-    'the QR should go full width under 560px and stays 200px'],
+  /* Daily Attendance. The log search moved into the conformed tab
+     band beside the rule it varies. The other two stay, both with a
+     different verdict than they were given: */
+  ['tools/attendance/index.html', '(max-width:560px)', 'width', '.lk-qr', 'scoped',
+    'the winner is main > .lk-qr and the QR sits inside .lk-panel, so that rule matches nothing on the page. The phone rule lands: 240px, centred, measured at 540'],
   ['tools/attendance/index.html', '(max-width:540px)', 'width', '.xp-in', 'no-op',
     'both say 100%'],
-  ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'bug',
-    'a reader who asked for no motion still gets aiRise on every refilter'],
+  ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-it.pop', 'scoped',
+    '.ai-feed.refilter *{animation:none !important} covers it, and the rule that beats it only applies under the same .refilter. Reported because the * guess only runs in the direction where a wrong answer is noise'],
   ['tools/attendance/index.html', '(prefers-reduced-motion:reduce)', 'animation', 'html:not(#_):not(#__) .ai-st i', 'no-op',
     'both say none'],
   /* Material Codes had nine here and has none: the 900 and 560 rules now
@@ -438,8 +461,8 @@ const DECLARED = [
     'and the two small buttons named in that same block, for the same reason'],
   ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transition', 'html:not(#_):not(#__) .rowx > .btn.sm', 'bug',
     'the other of the two'],
-  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.kpi.go', 'bug',
-    'the tiles still play the whIn entry animation for a reader who asked for no motion'],
+  ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'animation', '.kpi.go', 'scoped',
+    'html.wh-enter *{animation:none !important} covers it, and the rule that beats it is gated on the same html.wh-enter. Reported because the * guess only runs in the direction where a wrong answer is noise'],
   ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'opacity', '.ls-beam', 'scoped',
     '.loading.done is the loader having finished, and 0 is right once it has'],
   ['tools/warehouse/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.ls-line', 'scoped',
@@ -460,8 +483,16 @@ const DECLARED = [
     'the phone two-column ready row never happens - html:not(.is-owner) .rdy is written ABOVE it and is more specific, which is the shape this file was blind to'],
   ['tools/wh24/index.html', '(prefers-reduced-motion:reduce)', 'transform', '.tile:hover', 'bug',
     'the tiles still lift for a reader who asked for no motion'],
+  /* .panel is rendered by renderDashboard, and #xl is built by
+     renderExcel - the two never nest, so the reset cannot reach it.
+     A descendant * is read here as reaching anything, which is what
+     Daily Attendance needs and what puts this one on the list. */
+  ['tools/project-update/index.html', '(max-width:640px)', 'padding', '.panel', 'scoped',
+    'the winner is #xl *{padding:0}, a reset inside the Excel view. The dashboard panels are not in it'],
   ['tools/whattodo/index.html', '(min-width:900px)', '--wtd-scene', 'html[data-theme="light"][data-wtd-scene="on"]', 'bug',
     'light theme on a desktop upscales the 1280 photograph; the 1672 one never loads'],
+  ['tools/whattodo/index.html', '(prefers-reduced-motion:reduce)', 'animation', '*', 'no-op',
+    'both say none'],
 ];
 
 /* ---- run it --------------------------------------------------------- */
