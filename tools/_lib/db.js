@@ -2109,6 +2109,36 @@
         : error.message);
   }
 
+  /* ---------------------------------------------------------------- seasons
+
+     The days the front page dresses for (migration 090). Readable signed out - the front page
+     has to know before anyone signs in. null, not [], when the table is not there yet, so the
+     page can tell "nothing stored" from "nothing to read" and keep its built-in list. */
+  const SEASON_COLS = 'key,name,starts,ends,theme,color,kind,year,shown,about,sort,updated_at';
+  async function seasons(){
+    const c = await client(); if (!c) return null;
+    const { data, error } = await c.from('seasons').select(SEASON_COLS).order('sort');
+    if (error) return null;
+    return data || [];
+  }
+  async function seasonSave(row){
+    const c = await client(); if (!c) throw new Error('Not connected.');
+    const s = await session(); if (!s) throw new Error('Sign in first.');
+    const md = v => /^[01][0-9]-[0-3][0-9]$/.test(String(v || ''));
+    if (!row || !row.key) throw new Error('Which day?');
+    if (!md(row.starts) || !md(row.ends)) throw new Error('Dates are month and day, like 12-25.');
+    const out = { key: row.key, name: row.name, starts: row.starts, ends: row.ends,
+      theme: row.theme, color: row.color, kind: row.kind,
+      year: row.year == null ? null : Number(row.year), shown: !!row.shown,
+      about: row.about || null, sort: Number(row.sort) || 0 };
+    const { error } = await c.from('seasons').upsert(out, { onConflict: 'key' });
+    if (error) throw new Error(/row-level security|permission/i.test(error.message)
+      ? 'Only the owner can change these.'
+      : /seasons/i.test(error.message || '') && /exist|schema cache/i.test(error.message || '')
+        ? 'The seasons are not set up yet – run migration 090 in Supabase.'
+        : error.message);
+  }
+
   async function onFeatureLocks(fn){
     const c = await client(); if (!c) return;
     return liveChannel(
@@ -3327,6 +3357,7 @@
                 attendBooking, attendClearBooking, attendBookingSpans,
                 attendClearPhoto, attendDropRecord, attendClearBefore,
                 featureLocks, setFeatureLock, onFeatureLocks,
+                seasons, seasonSave,
                 teamLoad, teamActivity, teamAddGroup, teamRenameGroup, teamDeleteGroup,
                 teamSavePerson, teamDeletePerson, teamVerify, teamSaveVehicle, teamDeleteVehicle,
                 teamSubscribe, teamNextSort: nextSort, teamApplyImport,
