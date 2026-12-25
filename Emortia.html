@@ -8022,7 +8022,21 @@ class Component extends DCLogic {
     var who = a ? esc(a.currentUser() || '') : '';
     return '<div class="phd"><div class="kk">This device</div><h2>Signed in, and where to go</h2></div>' +
       '<div class="lsc">' +
-      row('out', who + ' \u00b7 owner', 'Named in ACCESS_OWNERS. Asks again after ' + ((a && a.days) || 7) + ' days.', '<span class="v"><button class="b" data-act="signout">Sign out</button></span>') +
+      /* WHICH BRANCH LIT OWNER MODE, said on the page, because the two are
+         not the same claim. 'role' means profiles.role came back 'owner' and
+         the database agrees, so the writes go through. 'list' means only the
+         local ACCESS_OWNERS list matched and the server has not confirmed
+         anything - the policies in migration 015 are what enforce owner
+         status, and this decides what to draw. Said in those terms so it
+         reads as provisional rather than as an entitlement, and so nobody
+         takes what the interface is showing them for what they may do. */
+      row('out', who + ' \u00b7 owner',
+        ((a && a.ownerBy && a.ownerBy()) === 'role'
+          ? 'Confirmed by the server: your account carries the owner role.'
+          : 'From the list in this browser - the server has not confirmed it yet, ' +
+            'so owner mode here is provisional and the database decides every write.') +
+        ' Asks again after ' + ((a && a.days) || 7) + ' days.',
+        '<span class="v"><button class="b" data-act="signout">Sign out</button></span>') +
       row('sync', 'Sync the words', 'Tap out the timings for whatever is playing. The panel opens over the player.', '<span class="v go">' + (sync ? 'Close' : 'Open') + '</span>', 'sync') +
       row('tools', 'The tools', 'Everything on the Tools tab; owner mode adds the editing.', '<span class="v go">Open</span>', 'tools') +
       row('dash', 'The dashboard', 'Visits, tools opened, and every machine signed in - with the switch to sign one out.', '<span class="v go">Open</span>', 'dash') +

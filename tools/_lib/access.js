@@ -79,15 +79,33 @@
   /* Matched on the name or on the whole address, because the same person may
      sign up as "Sithuwaaa" or as their real inbox and should be the owner
      either way. */
-  function isOwner() {
+  /* WHICH OF THE TWO SAID SO. They do not mean the same thing, and anything
+     that tells the user they are the owner has to be able to say which:
+
+       'role'  profiles.role came back 'owner'. is_owner() in the database
+               agrees, so the writes will go through as well as the drawing.
+       'list'  the server has not said so. This is the local ACCESS_OWNERS
+               list, which the DATABASE HAS NEVER HEARD OF - it cannot, the
+               list is a browser global. The policies in migration 015 are
+               what enforce it; this only decides what to draw. Provisional,
+               and not an entitlement.
+       null    not the owner.
+
+     The 'list' branch is kept deliberately. profiles.role arrives from
+     my_profile() a moment after the session does, and without the fallback a
+     slow or failed answer locks the owner out of their own site. It grants
+     the interface and nothing else, so the cost of being wrong is a page
+     that draws controls the database then refuses. */
+  function ownerBy() {
     var s = session();
-    if (!s) return false;
-    if (s.role === 'owner') return true;
+    if (!s) return null;
+    if (s.role === 'owner') return 'role';
     var list = owners();
     var name = String(s.user || '').trim().toLowerCase();
     var mail = String(s.email || '').trim().toLowerCase();
-    return list.indexOf(name) > -1 || (!!mail && list.indexOf(mail) > -1);
+    return (list.indexOf(name) > -1 || (!!mail && list.indexOf(mail) > -1)) ? 'list' : null;
   }
+  function isOwner() { return ownerBy() !== null; }
 
   /* ------------------------------------------------------------- the role
 
@@ -1492,7 +1510,7 @@
 
   window.Access = {
     signedIn: signedIn, currentUser: currentUser, currentName: currentName, currentEmail: currentEmail,
-    daysLeft: daysLeft, isOwner: isOwner,
+    daysLeft: daysLeft, isOwner: isOwner, ownerBy: ownerBy,
     signIn: signIn, signUp: signUp, signOut: signOut, guard: guard, protect: protect,
     rename: rename, refresh: refresh, verifyRemote: verifyRemote,
     allowed: allowed, allow: allow, locks: locks,
