@@ -44,7 +44,11 @@
 
   function index(r) {
     var d = { notes: r.notes || [], items: r.items || [], lines: r.lines || [], lookups: r.lookups || [],
-      note: {}, sn: {}, code: {}, resv: {}, site: {}, people: {}, projects: [] };
+      note: {}, sn: {}, code: {}, resv: {}, site: {}, people: {}, projects: [],
+      /* stock() as warehouse.js computes it, when a caller hands it over.
+         The page does not need to - the global is reachable. The tests do,
+         so that what they check is the shipped derivation and not a copy. */
+      stock: r.stock || null };
     d.notes.forEach(function (n) {
       d.note[low(n.id)] = n; d.note[squash(n.id)] = n;
       add(d.resv, squash(n.reservation_no), { note: n });
@@ -82,7 +86,7 @@
   var STOP = ' do we have any is the a an of on in at to for what whats what\'s where who when how many much stock left available got there any it its this that show me tell about list all from with by and or our are was were did does item items qty quantity ';
 
   function find(q, d) {
-    var t = tokens(q), hit = { notes: [], sns: [], resv: [], sites: [], codes: [], names: [], projects: [], people: [] };
+    var t = tokens(q), hit = { notes: [], sns: [], resv: [], sites: [], codes: [], names: [], projects: [], people: [], groups: [] };
     var seen = {};
     function once(k) { if (seen[k]) return false; seen[k] = 1; return true; }
     t.forEach(function (w) {
@@ -92,14 +96,14 @@
       if (d.sn[s]) { if (once('s' + s)) hit.sns.push(s); return; }
       if (d.resv[s]) { if (once('r' + s)) hit.resv.push(s); return; }
       if (l in d.site) { if (once('t' + l)) hit.sites.push(l); return; }
-      if (d.code[l]) { if (once('c' + l)) hit.codes.push(l); return; }
+      if (d.code[l]) { if (once('c' + l)) hit.codes.push(l); hit.groups.push([l]); return; }
       /* a name or part of one: "rru5909", "umpte", "jumpers" */
       var stem = s.length > 4 && /[a-z]s$/.test(s) ? s.slice(0, -1) : s;
       if (stem.length >= 4 || /\d/.test(stem)) {
         var codes = Object.keys(d.code).filter(function (c) {
           var it = d.code[c][0]; return squash(it.name).indexOf(stem) > -1 || squash(it.cat).indexOf(stem) > -1;
         });
-        if (codes.length) { codes.forEach(function (c) { if (once('c' + c)) hit.codes.push(c); }); return; }
+        if (codes.length) { hit.groups.push(codes.slice()); codes.forEach(function (c) { if (once('c' + c)) hit.codes.push(c); }); return; }
       }
       /* a serial number given in part - the last digits off a label - if it narrows to a few */
       if (s.length >= 4 && /\d/.test(s)) {
@@ -125,7 +129,14 @@
       who: /\bwho\b|\breceived by\b|\btook\b|\bgave\b|\bissued to\b/.test(l),
       when: /\bwhen\b|\bdate\b/.test(l),
       history: /\bhistory\b|\bmovements?\b|\btrail\b/.test(l),
-      count: /how many|how much|\bstock\b|\bhave\b|\bavailable\b|\bleft\b|\bbalance\b|\bin hand\b/.test(l)
+      count: /how many|how much|\bstock\b|\bhave\b|\bavailable\b|\bleft\b|\bbalance\b|\bin hand\b/.test(l),
+      /* OWED INWARD. Fifteen codes have had more go out than ever came in and
+         no phrasing reached them: there was no owed, inward, short or negative
+         anywhere in this file, so the question fell through to "nothing in the
+         warehouse", which reads as "nothing is owed". Silence about a concept
+         is not neutral. stock() has always known - a negative Left IS material
+         still to come in - so this is only the word for a figure that exists. */
+      owed: /\bowed?\b|\binward\b|\bnegative\b|\bshortfalls?\b|\bshortages?\b|\bdue in\b|\boutstanding\b|\bbelow zero\b|\bto come in\b/.test(l)
     };
   }
 
@@ -151,34 +162,121 @@
       (n.project ? ' \u00b7 ' + esc(n.project) : '');
   }
 
+  /* THE FIGURES COME FROM stock() IN warehouse.js. THERE IS NO ARITHMETIC HERE.
+     This file used to add up wh_items.qty across the rows with status 'in' and
+     call the total "in stock". For the code at 1000000743 in wh-left-derived.test.js that is 8,790 m and the warehouse
+     holds 1,370: the difference is 7,420 m of DIRECT ISSUES - material that
+     reached site before it was booked in, which is a row of its own and never
+     draws the stock row down. warehouse.js has derived both public figures
+     correctly since 23 December,
+
+         left = inQty - direct        recv = inQty + outQty - direct
+
+     and wh-left-derived.test.js holds it there with the -6,050 trap. A second
+     answer to the same question is how two surfaces of one page came to
+     disagree, so this one asks the answer that already exists:
+
+       d.stock   a Map shaped as stock() returns it, handed in. The tests hand
+                 over the real function lifted out of warehouse.js, so they
+                 check the shipped derivation rather than a likeness of it.
+       stock()   the global. warehouse.js is a classic script loaded before
+                 this one, so its top-level declaration is in reach, and it
+                 closes over the same `lines` the Overview reads. Both
+                 surfaces therefore cannot answer differently - not because
+                 they agree, but because there is only one answer.
+
+     With neither, this says it cannot give a figure. It does NOT fall back to
+     adding the rows up: that is the wrong number, and a wrong number given
+     confidently is the whole of what this change removes. */
+  function stockOf(d, code) {
+    var m = d && d.stock;
+    if (!m && typeof stock === 'function') { try { m = stock(); } catch (e) { m = null; } }
+    return m && typeof m.get === 'function' ? (m.get(code) || null) : null;
+  }
+  /* 1370 reads as 1,370. Presentation only - it groups digits, it does not
+     compute, and nothing downstream reads it back. */
+  function grp(v) {
+    var x = num(Number(v) || 0), neg = x < 0 ? '-' : '', p = String(Math.abs(x)).split('.');
+    return neg + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (p[1] ? '.' + p[1] : '');
+  }
+
   function material(code, d, ctx) {
     var all = d.code[code] || [], it0 = all[0] || {};
     var proj = ctx.projects.length ? ctx.projects : null;
     var pool = proj ? all.filter(function (x) { return proj.indexOf(x.project) > -1; }) : all;
     var inn = pool.filter(function (x) { return x.status === 'in'; }), out = pool.filter(function (x) { return x.status === 'out'; });
-    var qIn = num(qtyOf(inn)), qOut = num(qtyOf(out)), uom = it0.uom && it0.uom !== 'pcs' ? ' ' + it0.uom : '';
-    var by = {}, bins = {};
-    inn.forEach(function (x) { by[x.project || 'No project'] = (by[x.project || 'No project'] || 0) + (Number(x.qty) || 0); if (x.bin) bins[x.bin] = 1; });
-    var h = hero(qIn, qIn > 0 ? (uom.trim() || 'in stock') : 'none', qIn > 0 ? 'ok' : 'bad',
-      (qIn > 0 ? 'Yes, in stock' : 'None in stock') + (proj ? ' \u00b7 ' + proj.join(', ') : '') + ' \u00b7 ' + code, it0.name || code);
+    var uom = it0.uom && it0.uom !== 'pcs' ? ' ' + it0.uom : '';
+
+    /* the one derivation, asked for rather than repeated */
+    var s = stockOf(d, code);
+    if (!s) {
+      /* stock() is not in reach. Say so, and give what is true without it - the
+         rows on file. Adding their quantities up is the wrong answer to this
+         question, so no quantity is shown at all. */
+      return hero('?', 'no figure', 'bad', 'Cannot say how much is left \u00b7 ' + code, it0.name || code) +
+        '<p class="wa-sub">The stock figure is derived by the Overview and it is not loaded here. Adding the ' +
+        'stored rows up answers a different question and gives the wrong number, so this says nothing rather ' +
+        'than something untrue. ' + plural(all.length, 'row') + ' on file.</p>';
+    }
+    var left = num(s.left), issued = num(s.outQty), recv = num(s.recv), direct = num(s.direct || 0);
+
+    /* THE CARD HAS TO ADD UP. It used to head the card 8,790 in stock and then
+       say 7,630 issued, against a 9,000 m receipt - both halves of the proof
+       that the headline was wrong, side by side on one card. stock() keeps
+       received = left + issued by construction, so printing the three together
+       is self-checking: they cannot drift apart without the card showing it. */
+    var tone = left > 0 ? 'ok' : left < 0 ? 'bad' : 'warn';
+    var kick = left > 0 ? 'In stock' : left < 0 ? 'Owed inward - more has gone out than has come in' : 'None left';
+    var h = hero(grp(left) + uom, left < 0 ? 'owed' : 'left', tone, kick + ' \u00b7 ' + code, it0.name || code);
+    h += '<p class="wa-sub">Received <b>' + grp(recv) + uom + '</b> \u00b7 issued <b>' + grp(issued) + uom +
+      '</b> \u00b7 left <b>' + grp(left) + uom + '</b>.</p>';
+    if (direct) h += '<p class="wa-sub">Of what went out, ' + grp(direct) + uom + ' was issued direct: it reached site ' +
+      'before the warehouse booked it in, so it never drew the stored row down and that row still reads ' + grp(s.inQty) + uom + '.</p>';
+
+    /* WHERE IT IS, AND WHOSE. Bins are places rather than quantities, so they
+       are always safe to show. A split by project is shown only when nothing
+       was issued direct: once there are direct issues outstanding the stored
+       rows no longer equal Left, and per-project figures adding to 8,790 under
+       a 1,370 headline is the contradiction being removed here. */
+    var bins = {};
+    inn.forEach(function (x) { if (x.bin) bins[x.bin] = 1; });
+    var binPills = Object.keys(bins).sort().map(function (b) { return '<span class="wa-pill wa-bin">' + esc(b) + '</span>'; });
+    /* The split is taken from EVERY in-row, not from the rows left after a
+       project was named, so the pills add up to the figure in the headline.
+       Filtering both would be a second project-scoped Left, which stock() is
+       the only thing entitled to compute - and it scopes by the page's own
+       project selector, not by a word in a question. Naming a project here
+       therefore points at its share; it does not change the headline. */
+    var by = {}, splitOk = !direct;
+    var innAll = all.filter(function (x) { return x.status === 'in'; });
+    if (splitOk) innAll.forEach(function (x) { by[x.project || 'No project'] = (by[x.project || 'No project'] || 0) + (Number(x.qty) || 0); });
     var parts = Object.keys(by);
-    if (qIn > 0 && parts.length) h += pills(parts.map(function (p) { return pill(p, num(by[p]) + uom); }).concat(Object.keys(bins).sort().map(function (b) { return '<span class="wa-pill wa-bin">' + esc(b) + '</span>'; })));
-    if (proj && qIn <= 0) {
-      var else_ = all.filter(function (x) { return x.status === 'in' && proj.indexOf(x.project) < 0; });
-      if (else_.length) h += '<p class="wa-sub">Other projects hold ' + num(qtyOf(else_)) + uom + ' (' + Object.keys(else_.reduce(function (a, x) { a[x.project] = 1; return a; }, {})).map(esc).join(', ') + ').</p>';
+    if (left > 0 && parts.length) h += pills(parts.map(function (p) { return pill(p, grp(by[p]) + uom); }).concat(binPills));
+    if (proj && splitOk) {
+      var mine = proj.reduce(function (a, p) { return a + (by[p] || 0); }, 0);
+      h += '<p class="wa-sub">Of that, ' + esc(proj.join(' and ')) + ' holds <b>' + grp(mine) + uom + '</b>. ' +
+        'The figure above is the whole warehouse - use the project selector to scope it.</p>';
+    }
+    else {
+      var pj = s.projects && s.projects.size ? [].slice.call(s.projects).filter(Boolean) : [];
+      if (pj.length || binPills.length) h += pills((pj.length ? [pill('projects', pj.map(esc).join(', '))] : []).concat(binPills));
     }
     var sns = inn.filter(function (x) { return x.sn; });
     if (sns.length) h += '<p class="wa-sub">On the shelf: ' + sns.slice(0, 8).map(function (x) { return chip(x.sn); }).join(' ') + (sns.length > 8 ? ' and ' + (sns.length - 8) + ' more' : '') + '</p>';
-    if (qOut > 0 && (ctx.w.who || ctx.w.history || ctx.w.when)) {
+    /* ISSUED comes from stock() and counts the whole warehouse; these rows are
+       the ones left after a project was named. The two can disagree - a code
+       issued only from another project leaves none here to describe - so the
+       detail is drawn only from rows that exist. */
+    if (issued > 0 && out.length && (ctx.w.who || ctx.w.history || ctx.w.when)) {
       var bn = {};
       out.forEach(function (x) { var k = x.out_note || '?'; (bn[k] = bn[k] || { q: 0, x: x }); bn[k].q += Number(x.qty) || 0; });
       h += '<p class="wa-sub">Issued:</p><ul class="wa-list">' + Object.keys(bn).sort(function (a, b) { return String(bn[b].x.out_date).localeCompare(String(bn[a].x.out_date)); }).slice(0, 10).map(function (k) {
         var e = bn[k], n = d.note[low(k)] || {};
         return '<li><b>' + num(e.q) + (uom || '\u00d7') + '</b> ' + day(e.x.out_date) + ' to ' + esc(e.x.site_id || '') + ' ' + chip(k) + (n.receiver || e.x.party ? ' \u2014 ' + esc(n.receiver || e.x.party) : '') + '</li>';
       }).join('') + '</ul>';
-    } else if (qOut > 0) {
+    } else if (issued > 0 && out.length) {
       var last = out.slice().sort(function (a, b) { return String(b.out_date).localeCompare(String(a.out_date)); })[0];
-      h += '<p class="wa-sub">' + qOut + uom + ' issued so far. Last: ' + day(last.out_date) + (last.site_id ? ' to ' + esc(last.site_id) : '') + (last.out_note ? ' on ' + chip(last.out_note) : '') + '.</p>';
+      h += '<p class="wa-sub">Last issue: ' + day(last.out_date) + (last.site_id ? ' to ' + esc(last.site_id) : '') + (last.out_note ? ' on ' + chip(last.out_note) : '') + '.</p>';
     }
     return h;
   }
@@ -279,6 +377,32 @@
       '<p class="wa-sub">' + d.notes.length + ' notes so far: ' + ['GRN', 'OBN', 'SRN'].map(function (k) { return d.notes.filter(function (n) { return n.kind === k; }).length + ' ' + KIND[k]; }).join(', ') + '.</p>';
   }
 
+  /* WHAT IS OWED INWARD: the codes whose Left is below zero. Same derivation
+     as every other figure here - stock() - so this cannot disagree with the
+     Overview or with a material card about any single code. */
+  function owed(d) {
+    var rows = [], known = false;
+    Object.keys(d.code).forEach(function (c) {
+      var s = stockOf(d, c); if (!s) return;
+      known = true;
+      var l = num(s.left);
+      if (l < 0) rows.push({ c: c, l: l, uom: s.uom && s.uom !== 'pcs' ? ' ' + s.uom : '', name: (d.code[c][0] || {}).name || c });
+    });
+    if (!known) return hero('?', 'no figure', 'bad', 'Cannot say what is owed inward',
+      'the derived stock figures are not loaded here') +
+      '<p class="wa-sub">This needs Left, which the Overview derives. Without it the only honest answer is none.</p>';
+    if (!rows.length) return hero(0, 'codes', 'ok', 'Owed inward',
+      'nothing has gone out beyond what came in');
+    rows.sort(function (a, b) { return a.l - b.l; });
+    return hero(rows.length, rows.length === 1 ? 'code' : 'codes', 'warn', 'Owed inward',
+      'more has gone out than has come in') +
+      '<p class="wa-sub">The shortfall against each is what is still to arrive.</p>' +
+      '<ul class="wa-list">' + rows.slice(0, 20).map(function (r) {
+        return '<li><b>' + grp(r.l) + r.uom + '</b> ' + esc(r.name) + ' ' + chip(r.c) + '</li>';
+      }).join('') + '</ul>' +
+      (rows.length > 20 ? '<p class="wa-sub">and ' + plural(rows.length - 20, 'more code') + '.</p>' : '');
+  }
+
   function answer(q, d) {
     var hit = find(q, d), w = wants(q), out = [];
     var named = hit.notes.length + hit.sns.length + hit.resv.length + hit.sites.length + hit.codes.length + hit.people.length;
@@ -289,16 +413,45 @@
     hit.notes.slice(0, 3).forEach(function (n) { out.push(noteAns(n, d)); });
     hit.resv.slice(0, 3).forEach(function (k) { out.push(resvAns(k, d)); });
     hit.sites.slice(0, 2).forEach(function (s) { out.push(siteAns(s, d)); });
+    /* THE NARROWEST MATERIAL THE QUESTION NAMES. "how much 10AWG cable" used
+       to answer with all three cables: "10awg" picked out one code, "cable"
+       picked out three, and every match was shown - the one asked for first
+       and the others appended under it. Ranking the right answer first and
+       then adding the rest is the confident miss: the reader cannot tell
+       which card answers the question they asked. So when one word of the
+       question picks out fewer materials than another, that word wins, and
+       the broad set is answered only when nothing narrower was asked for. */
+    if (hit.groups.length > 1 && hit.codes.length > 1) {
+      var small = hit.groups.reduce(function (a, g) { return g.length && g.length < a ? g.length : a; }, Infinity);
+      if (small < hit.codes.length) {
+        var keep_ = {};
+        hit.groups.forEach(function (g) { if (g.length === small) g.forEach(function (c) { keep_[c] = 1; }); });
+        hit.codes = hit.codes.filter(function (c) { return keep_[c]; });
+      }
+    }
+    hit.w = w;
     if (hit.codes.length > 4) {
-      out.push('<p>' + hit.codes.length + ' materials match. Stock of each:</p><ul class="wa-list">' + hit.codes.slice(0, 15).map(function (c) {
-        var all = d.code[c], q = num(qtyOf(all.filter(function (x) { return x.status === 'in' && (!hit.projects.length || hit.projects.indexOf(x.project) > -1); })));
-        return '<li><b>' + q + '</b> ' + esc(all[0].name) + ' ' + chip(c) + '</li>'; }).join('') + '</ul>');
-    } else hit.w = w; hit.codes.forEach(function (c) { out.push(material(c, d, hit)); });
+      /* too many to draw a card each: one line apiece, and the figure is Left,
+         the same one the cards and the Overview show. */
+      out.push('<p>' + hit.codes.length + ' materials match. Left of each:</p><ul class="wa-list">' + hit.codes.slice(0, 15).map(function (c) {
+        var all = d.code[c], st = stockOf(d, c);
+        var u = st && st.uom && st.uom !== 'pcs' ? ' ' + st.uom : '';
+        return '<li><b>' + (st ? grp(st.left) + u : '\u2014') + '</b> ' + esc(all[0].name) + ' ' + chip(c) + '</li>'; }).join('') + '</ul>');
+    } else {
+      hit.codes.forEach(function (c) { out.push(material(c, d, hit)); });
+    }
+    if (!out.length && w.owed) out.push(owed(d));
     if (!out.length && hit.people.length) hit.people.slice(0, 2).forEach(function (p) { out.push(personAns(p, d)); });
     if (!out.length && hit.projects.length) hit.projects.forEach(function (p) { out.push(projectAns(p, d)); });
     if (!out.length && (/\b(everything|overall|total|summary|warehouse)\b/i.test(q) || (w.count && !low(q).replace(/[?!.,]/g, ' ').split(/\s+/).some(function (x) { return x && STOP.indexOf(' ' + x + ' ') < 0 && !/^(we|in|right|now|currently|warehouse)$/.test(x); })))) out.push(overview(d));
     if (!out.length) {
-      out.push(hero('?', 'not found', 'bad', 'Nothing in the warehouse for', q) + '<p class="wa-sub">Ask about a material (name or code), a serial number, a reservation, a note such as OBN-0004, a site ID, a project or a person.</p>');
+      /* NAMING WHAT IT CANNOT ANSWER, not only what it can. Listing the things
+         it handles and stopping there lets a question it has no concept of
+         read as a question with the answer "none" - which is how "what is owed
+         inward" came back empty while fifteen codes were negative. */
+      out.push(hero('?', 'no match', 'bad', 'Nothing here matched', q) +
+        '<p class="wa-sub">This box matches the words you type against the rows the page has loaded. It does not understand the question, so a word these rows do not contain finds nothing - and finding nothing is not the same as there being none.</p>' +
+        '<p class="wa-sub">It can look up a material by name or code, a serial number or its last digits, a reservation, a note such as OBN-0004, a site ID, a project, a name on a note, and what is owed inward. It cannot answer anything that is not in these rows - cost or price, who ordered it, when more is arriving, or anything held in another tool.</p>');
     }
     return out.join('<hr class="wa-hr">');
   }
@@ -350,10 +503,9 @@
     '.wa-ex{padding:8px}.wa-ex .wa-sh{padding:6px 8px 4px}' +
     '.wa-gr{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;padding:10px 12px;border:0;border-radius:14px;cursor:pointer;text-align:left;color:#06240c;background:linear-gradient(180deg,#a9ec9f,#6fcf6a);font:600 13.5px "Hanken Grotesk",sans-serif}' +
     '.wa-gr svg{width:17px;height:17px;flex:none}.wa-gr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wa-gr kbd{font:700 10px "Space Mono",monospace;padding:2px 6px;border-radius:6px;background:rgba(6,36,12,.15)}' +
-        /* the find box as the assistant: a sparkle, an AI badge, and a rim of green and teal that slowly flows round it */
+        /* the find box as the place you ask: a sparkle and a rim of green and teal that slowly flows round it */
     '.wa-find>svg{display:none !important}.wa-find{position:relative}.wa-spark{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--acc);z-index:2;pointer-events:none}.wa-spark svg{width:100%;height:100%;position:static !important;transform:none !important;display:block}' +
     '.wa-find input{padding-left:44px !important;padding-right:52px !important;position:relative;z-index:1}' +
-    '.wa-aib{position:absolute;right:9px;top:50%;transform:translateY(-50%);z-index:2;padding:3px 8px;border-radius:999px;font:800 10.5px "Space Mono",monospace;letter-spacing:.08em;color:#06240c;background:linear-gradient(135deg,#c9f7c2,#6fcf6a 55%,#5cc8d6);pointer-events:none}' +
     '.wa-find input{background:#0b1c10 !important;border:1.5px solid transparent !important;background-clip:padding-box !important}' +
     '.wa-find::before{content:"";position:absolute;inset:-1.5px;border-radius:15.5px;background:linear-gradient(90deg,#2f8f4a,#a9ec9f,#5cc8d6,#2f8f4a,#a9ec9f);background-size:300% 100%;animation:waSh 4s linear infinite;z-index:0}' +
     '@keyframes waSh{to{background-position:300% 0}}html[data-theme="light"] .wa-find input{background:#fff !important}' +
@@ -375,7 +527,7 @@
     return s;
   }
   function rows() {
-    return '<div class="wa-list2"><div class="wa-sh">\u2726 Warehouse AI \u00b7 try asking</div>' + SUG.map(function (x) {
+    return '<div class="wa-list2"><div class="wa-sh">\u2726 Ask the warehouse \u00b7 try asking</div>' + SUG.map(function (x) {
       return '<button type="button" class="wa-row t-' + x.t + '" data-q="' + esc(x.q) + '"><span class="wa-sq"><b>' + esc(x.b) + '</b></span><span><small>' + esc(x.k) + '</small>' + esc(x.q) + '</span></button>'; }).join('') + '</div>';
   }
   function keep(el) { parts.push(el); return el; }
@@ -401,14 +553,20 @@
       var c = e.target.closest('.wa-chip'); if (c) ask(c.getAttribute('data-find'));
     });
   }
-  /* THE FIND BOX IS THE ASSISTANT. Typing still shows the page's own live
-     matches (#gr), with an "Ask" row on top; Enter asks. The box wears a
-     sparkle, an AI badge and a glowing rim so nobody mistakes it for a plain
-     search, and the answer drops down under it in a card headed
-     "Warehouse AI". */
+  /* THE FIND BOX IS WHERE YOU ASK. Typing still shows the page's own live
+     matches (#gr), with an "Ask" row on top; Enter asks. The answer drops
+     down under it in a card headed "Ask the warehouse".
+
+     IT IS NOT CALLED AI, BECAUSE IT IS NOT. It matches the words you type
+     against the rows the page has loaded: no model, no service, no network
+     call of its own. The badge reading AI was removed on 25 December along
+     with the name, because a badge promising understanding over a matcher
+     that has none fails the same way the stock figure did - confidently, in
+     a place the reader has no reason to doubt. The sparkle and the rim stay:
+     they mark the box as the one that answers, which is true. */
   var gq = null, ex = null, ph0 = '';
   function dropPanel() {
-    fl = keep(mk('div', 'wa-fl wa-drop', '<div class="wa-band"><span class="wa-ic6">' + SPARK + '</span><b>Warehouse AI<small>answers from your own records</small></b><button type="button" class="wa-kill wa-close" aria-label="Close">\u2715</button></div>' +
+    fl = keep(mk('div', 'wa-fl wa-drop', '<div class="wa-band"><span class="wa-ic6">' + SPARK + '</span><b>Ask the warehouse<small>matches your words against your rows</small></b><button type="button" class="wa-kill wa-close" aria-label="Close">\u2715</button></div>' +
       '<div class="wa-stack" aria-live="polite"></div>'));
     fl.hidden = true; document.body.appendChild(fl); stack = fl.querySelector('.wa-stack');
     fl.place = function () { var f = gq.getBoundingClientRect(), w = Math.min(640, innerWidth - 24); fl.style.width = w + 'px'; fl.style.left = Math.max(12, f.right - w) + 'px'; fl.style.top = (f.bottom + 10) + 'px'; };
@@ -420,7 +578,7 @@
   function askRow() {
     var gr = document.getElementById('gr'); if (!gr || gr.hidden) return;
     var q = gq.value.trim(); var old = gr.querySelector('.wa-gr'); if (old) old.remove(); if (!q) return;
-    var r = mk('button', 'wa-gr', SPARK + '<span>Ask Warehouse AI: <b>' + esc(q) + '</b></span><kbd>\u21b5</kbd>'); r.type = 'button';
+    var r = mk('button', 'wa-gr', SPARK + '<span>Ask the warehouse: <b>' + esc(q) + '</b></span><kbd>\u21b5</kbd>'); r.type = 'button';
     r.addEventListener('mousedown', function (e) { e.preventDefault(); go_(q); });
     gr.insertBefore(r, gr.firstChild);
   }
@@ -430,10 +588,9 @@
   }
   function build() {
     gq = document.getElementById('gq'); ph0 = gq.placeholder;
-    gq.placeholder = 'Ask AI or find: \u201cdo we have RRU5909?\u201d, SN, reservation\u2026';
+    gq.placeholder = 'Ask the warehouse: \u201chow much 10AWG is left?\u201d, SN, reservation\u2026';
     var f = gq.closest('.find') || gq.parentNode; f.classList.add('wa-find');
     f.insertBefore(mk('span', 'wa-spark', SPARK), f.firstChild);
-    f.appendChild(mk('span', 'wa-aib', 'AI'));
     load().then(function (d) { SUG = examples(d); });
     dropPanel(); exPanel();
     host = f;

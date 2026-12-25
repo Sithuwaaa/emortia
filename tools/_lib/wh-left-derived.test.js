@@ -181,5 +181,83 @@ console.log('\n--- the formulas are the ones in the file ---');
   is('it changes no data', /^\s*(update|delete|insert|alter|drop)\b/im.test(sql), false);
 }
 
+console.log('\n--- the Find box and the Overview cannot answer differently ---');
+{
+  /* TWO SURFACES, ONE QUESTION. tools/warehouse/assist.js answers "how much
+     10AWG is left" in the Find box; the Overview answers it in a tile. On
+     25 December they disagreed - 8,790 against 1,370 - because assist.js had
+     grown its own sum over wh_items.qty instead of asking stock(). It now
+     takes the figure from stock() and nothing else, so the two are not merely
+     consistent, they are the same number arriving in two places.
+
+     This holds that. The SAME Map goes into both: the tile reads s.left, and
+     the card is asked to print it. If anyone gives assist.js arithmetic of its
+     own again, the card stops matching the tile and this fails. */
+  const vm = require('vm');
+  const A_SRC = fs.readFileSync(path.join(__dirname, '..', 'warehouse', 'assist.js'), 'utf8');
+  const noop = () => {};
+  const win = { document: { readyState: 'loading', addEventListener: noop,
+                            documentElement: { classList: { toggle: noop, add: noop } } },
+                addEventListener: noop };
+  win.window = win;
+  vm.runInNewContext(A_SRC, Object.assign(win, { location: { search: '' }, setTimeout, clearTimeout, console }));
+  const ASSIST = win.WhAssist;
+  is('assist.js is loadable on its own', typeof (ASSIST && ASSIST.answer), 'function');
+
+  /* the rows the Find box indexes, alongside the lines the Overview groups */
+  const L = freshLines();
+  const map = runStock(L);
+  const tile = map.get(CODE);
+  const items = L.map(x => ({ id: x.id, code: x.code, name: x.name, cat: x.cat, uom: x.uom,
+    qty: x.qty, sn: '', bin: x.loc || '', project: x.project, status: x.status,
+    source: x.pending ? 'direct' : 'new', in_note: 'ZZ-GRN-1', in_date: '2026-10-01',
+    out_note: x.status === 'out' ? 'ZZ-OBN-1' : null, out_date: x.status === 'out' ? '2026-11-01' : null,
+    site_id: x.site || null, site_name: null }));
+  const rows = { notes: [{ id: 'ZZ-GRN-1', kind: 'GRN', note_date: '2026-10-01', project: base.project },
+                         { id: 'ZZ-OBN-1', kind: 'OBN', note_date: '2026-11-01', project: base.project }],
+                 items: items, lines: [], materials: [], lookups: [], stock: map };
+  const card = ASSIST.answer('how much ' + NAME + ' is left', rows);
+  const flat = card.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const grouped = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  is('the Overview tile says this much is left', tile.left, 1370);
+  is('and the Find box prints the same figure',
+     new RegExp('\\b' + grouped(tile.left) + '\\b').test(flat), true);
+  is('it does not print the stored row as the answer',
+     new RegExp('\\b' + grouped(tile.inQty) + ' M left').test(flat), false);
+  is('the card names Received as well', new RegExp('Received[^.]*' + grouped(tile.recv)).test(flat), true);
+  is('and Issued', new RegExp('issued[^.]*' + grouped(tile.outQty)).test(flat), true);
+
+  /* THE CARD HAS TO ADD UP. Received, issued and left on one card, agreeing
+     with each other - the state that was wrong on 25 December printed 8,790
+     in stock beside 7,630 issued against a 9,000 receipt, so a reader had the
+     refutation in front of them. */
+  is('received is left plus issued, on the card as in the tile',
+     tile.left + tile.outQty, tile.recv);
+  const got = flat.match(/Received ([\d,]+) M . issued ([\d,]+) M . left (-?[\d,]+) M/);
+  is('the three figures are on the card', !!got, true);
+  if (got) {
+    const un = v => +String(v).replace(/,/g, '');
+    is('and the three on the card add up', un(got[3]) + un(got[2]), un(got[1]));
+    is('the card agrees with the tile, figure for figure',
+       [un(got[1]), un(got[2]), un(got[3])], [tile.recv, tile.outQty, tile.left]);
+  }
+
+  /* THE TRAP, THROUGH THE FIND BOX. Writing the derived figure back into the
+     stored row takes Left to -6,050; the card must follow the tile there too,
+     rather than hiding it behind a cheerful number. */
+  const poisoned = freshLines();
+  poisoned[0].qty = 1370;
+  const pmap = runStock(poisoned);
+  const ptile = pmap.get(CODE);
+  is('the tile goes to -6,050 when the row is corrected', ptile.left, -6050);
+  const pitems = items.map(x => (x.status === 'in' ? Object.assign({}, x, { qty: 1370 }) : x));
+  const pcard = ASSIST.answer('how much ' + NAME + ' is left',
+    Object.assign({}, rows, { items: pitems, stock: pmap }));
+  const pflat = pcard.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  is('and the Find box says so too', /-6,050/.test(pflat), true);
+  is('and calls it owed inward rather than in stock', /[Oo]wed inward/.test(pflat), true);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
