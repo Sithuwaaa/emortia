@@ -7832,11 +7832,28 @@ class Component extends DCLogic {
       parts:(r.parts && typeof r.parts === 'object') ? r.parts : {},
       words:Array.isArray(r.words) ? r.words.map(String).filter(function(w){ return w.trim(); }) : [] };
   }
+  var SRC = 'built-in';
   var ROWS = (function(){
-    try { var c = JSON.parse(localStorage.getItem(CK)||'null'); if (c && c.length) return c.map(norm); } catch(e){}
+    try { var c = JSON.parse(localStorage.getItem(CK)||'null'); if (c && c.length) { SRC = 'cache'; return c.map(norm); } } catch(e){}
     return DEF.map(norm);
   })();
   var FROM_DB = false;
+
+  /* WHERE THE ROWS CAME FROM, which is not the same question as whether
+     the database has answered yet, and the Owner page was telling people
+     the wrong one. ROWS is seeded from the localStorage cache above, and
+     that cache is only ever written from the database - so a page could
+     render 29 rows that came from Supabase while FROM_DB was still false,
+     under a banner reading "Showing the built-in calendar". It was right
+     about the flag and wrong about the screen.
+
+       'db'       read from seasons on this page load
+       'cache'    database rows this browser kept from an earlier load
+       'built-in' DEF - the table has never been read here
+
+     Three values rather than two because the middle one is the state that
+     caused the wrong message, and folding it into either neighbour would
+     put the lie back. */
 
   function md(s){ var p = String(s).split('-'); return [Number(p[0]), Number(p[1])]; }
   function pad(n){ return (n<10?'0':'') + n; }
@@ -7911,7 +7928,7 @@ class Component extends DCLogic {
     if (!D || !D.seasons) return;
     D.seasons().then(function(list){
       if (!list || !list.length) return;          /* 090 not run yet: keep the built-in list */
-      ROWS = list.map(norm); FROM_DB = true; keep(); emit();
+      ROWS = list.map(norm); FROM_DB = true; SRC = 'db'; keep(); emit();
     }).catch(function(){});
   }
   function save(row){
@@ -8141,6 +8158,7 @@ class Component extends DCLogic {
   window.EmSeason = {
     rows: function(){ return ROWS.map(function(r){ var o = {}; for (var k in r) o[k] = r[k]; return o; }); },
     fromDb: function(){ return FROM_DB; },
+    source: function(){ return SRC; },
     active: active, scene: scene, sceneOf: sceneOf, win: win, liveWin: liveWin, nextWin: nextWin,
     ruleDay: ruleDay, newYear: newYear, nationalCount: nationalCount, save: save, reload: load,
     PARTS: PARTS, mini: mini, fit: fit, offOf: offOf, ord: ord
@@ -8418,7 +8436,16 @@ class Component extends DCLogic {
     if (!S.sel || !list.some(function(x){ return x.key === S.sel; })) { var act = E.active(); S.sel = act ? act.key : (list[0] || {}).key; }
     var e = list.filter(function(x){ return x.key === S.sel; })[0];
     var h = '<div class="phd"><div class="kk">Animations</div><h2>Seasons and days</h2><p class="lead">Every day on the calendar keeps its own scene. Each one shows on its dates and goes by itself - the countdown and the year move on with the clock. Pick a day to see it and change it.</p></div>';
-    if (!E.fromDb()) h += '<p class="oerr" style="color:#e9b979">Showing the built-in calendar. Changes save once migration 090 is run in Supabase.</p>';
+    /* Name the source. A page with two of them has to say which one is on
+       screen, or it is describing itself wrongly even while it works. The
+       amber is kept for the two states that are not the live table, and
+       dropped for the one that is - an alarm colour over "everything is
+       fine" is its own small untruth. */
+    h += E.source() === 'db'
+      ? '<p class="oerr" style="color:#9ad7a0">Showing the days saved in Supabase.</p>'
+      : E.source() === 'cache'
+        ? '<p class="oerr" style="color:#e9b979">Showing the days saved in Supabase, as this browser last read them - the table has not answered yet.</p>'
+        : '<p class="oerr" style="color:#e9b979">Showing the built-in calendar - the seasons table could not be read. Changes save once migration 090 is run in Supabase.</p>';
     h += strip(list, now) + weather();
     if (S.open && e) h += '<div class="shv" data-act="close"></div><div class="sht" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + '">' +
       '<div class="shbar"><button type="button" class="b" data-act="prev">\u2039 Previous</button><span class="mono">' + esc(e.name) + '</span><button type="button" class="b" data-act="next">Next \u203a</button>' +
