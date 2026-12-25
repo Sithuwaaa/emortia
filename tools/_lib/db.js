@@ -2066,9 +2066,23 @@
   const asTier = (t, unlocked) =>
     TIERS.indexOf(String(t)) > -1 ? String(t) : (unlocked ? 'tooway' : 'mine');
 
+  /* Migration 089: who can open a feature is a set of ticks - any of these three. The owner is
+     never in it because the owner is never shut out; an empty set is "only me". The tier is kept
+     as a shadow the database rewrites from the set, for anything still reading it. */
+  const AUDIENCES = ['public', 'tooway', 'admin'];
+  const audFromTier = t => t === 'public' ? ['public'] : t === 'tooway' ? ['tooway']
+    : t === 'admin' ? ['admin'] : [];
+  const tierFromAud = a => a.indexOf('public') > -1 ? 'public' : a.indexOf('tooway') > -1 ? 'tooway'
+    : a.indexOf('admin') > -1 ? 'admin' : 'mine';
+
   async function featureLocks(){
     const c = await client(); if (!c) return {};
-    let { data, error } = await c.from('feature_locks').select('feature,tier,unlocked,note,updated_at');
+    let { data, error } = await c.from('feature_locks').select('feature,tier,audiences,unlocked,note,updated_at');
+    /* Before 089 there is no audiences column, and the whole select fails rather than the one
+       column - so ask again without it and read each set off the tier. */
+    if (error && /audiences/i.test(error.message || '')) {
+      ({ data, error } = await c.from('feature_locks').select('feature,tier,unlocked,note,updated_at'));
+    }
     /* Migration 015 adds the column. Until it is run the select above fails on
        the whole query rather than the one column, so fall back to the boolean
        and translate - otherwise every switch reads as shut for as long as the
@@ -2079,7 +2093,10 @@
     if (error) return {};
     const out = {};
     (data || []).forEach(r => {
-      out[r.feature] = { tier: asTier(r.tier, r.unlocked), unlocked: !!r.unlocked,
+      const tier = asTier(r.tier, r.unlocked);
+      const aud = Array.isArray(r.audiences)
+        ? r.audiences.filter(a => AUDIENCES.indexOf(a) > -1) : audFromTier(tier);
+      out[r.feature] = { tier, aud, unlocked: !!r.unlocked,
                          note: r.note || '', at: r.updated_at };
     });
     return out;
@@ -2106,6 +2123,26 @@
         ? 'The database will not accept that tier yet – run migration 022 in Supabase.'
       : /tier/i.test(error.message || '')
         ? 'The tiers are not set up yet – run migration 015 in Supabase.'
+        : error.message);
+  }
+
+  /* The Owner page's ticks. The whole set is written at once, so a tick and the row it lands in
+     cannot disagree; the trigger in 089 writes the matching tier beside it. */
+  async function setFeatureAudiences(feature, audiences){
+    const c = await client(); if (!c) throw new Error('Not connected.');
+    const s = await session(); if (!s) throw new Error('Sign in first.');
+    const list = Array.isArray(audiences) ? audiences.map(String) : [];
+    const bad = list.filter(a => AUDIENCES.indexOf(a) < 0);
+    if (bad.length) throw new Error('"' + bad[0] + '" is not one of the audiences.');
+    const aud = AUDIENCES.filter(a => list.indexOf(a) > -1);
+    const { error } = await c.from('feature_locks').upsert(
+      { feature, audiences: aud, tier: tierFromAud(aud),
+        updated_at: new Date().toISOString(), updated_by: s.user.id },
+      { onConflict: 'feature' });
+    if (error) throw new Error(/row-level security|permission/i.test(error.message)
+      ? 'Only the owner can change these.'
+      : /audiences/i.test(error.message || '')
+        ? 'The ticks are not set up yet – run migration 089 in Supabase.'
         : error.message);
   }
 
@@ -3356,8 +3393,8 @@
                 attendSetLeaveRange, attendClearLeaveRange, attendManual, attendRetime,
                 attendBooking, attendClearBooking, attendBookingSpans,
                 attendClearPhoto, attendDropRecord, attendClearBefore,
-                featureLocks, setFeatureLock, onFeatureLocks,
-                seasons, seasonSave,
+                featureLocks, setFeatureLock, setFeatureAudiences, onFeatureLocks,
+                seasons, seasonSave, AUDIENCES,
                 teamLoad, teamActivity, teamAddGroup, teamRenameGroup, teamDeleteGroup,
                 teamSavePerson, teamDeletePerson, teamVerify, teamSaveVehicle, teamDeleteVehicle,
                 teamSubscribe, teamNextSort: nextSort, teamApplyImport,

@@ -1285,7 +1285,29 @@
   /* The last answer, so a page can decide before the server has replied.
      Only the tiers are kept; the note and the timestamp are the Owner page's
      business and it is online when it reads them. */
-  var LKEY = 'emortia_locks_v2';
+  /* Migration 089 made who can open a feature a set of ticks rather than one tier: any of
+     public, tooway and admin, each on its own. An empty set is "only me". The tier is still
+     answered (tierOf) as the widest audience ticked, for anything that only wants a word. */
+  var AUDIENCES = ['public', 'tooway', 'admin'];
+  function audFromTier(t) {
+    return t === 'public' ? ['public'] : t === 'tooway' ? ['tooway'] : t === 'admin' ? ['admin'] : [];
+  }
+  function tierFromAud(a) {
+    return a.indexOf('public') > -1 ? 'public' : a.indexOf('tooway') > -1 ? 'tooway'
+      : a.indexOf('admin') > -1 ? 'admin' : 'mine';
+  }
+  function okAud(a) {
+    return Array.isArray(a) ? AUDIENCES.filter(function (x) { return a.indexOf(x) > -1; }) : null;
+  }
+  function audOfRow(r) {
+    r = r || {};
+    return okAud(r.aud) || audFromTier(okTier(r.tier) || (r.unlocked ? 'tooway' : 'mine'));
+  }
+
+  /* The last answer, so a page can decide before the server has replied. Only the sets are
+     kept; the note and the timestamp are the Owner page's business and it is online when it
+     reads them. v3 because v2 held tiers, and a tier read as a set would be wrong. */
+  var LKEY = 'emortia_locks_v3';
   function cached() {
     try {
       var v = JSON.parse(localStorage.getItem(LKEY) || 'null');
@@ -1294,11 +1316,8 @@
   }
   function remember(l) {
     var flat = {};
-    Object.keys(l || {}).forEach(function (k) {
-      var r = l[k] || {};
-      /* a row from before 015 has only the boolean */
-      flat[k] = okTier(r.tier) || (r.unlocked ? 'tooway' : 'mine');
-    });
+    Object.keys(l || {}).forEach(function (k) { flat[k] = audOfRow(l[k]); });
+    LOCKS = l || LOCKS;
     try { localStorage.setItem(LKEY, JSON.stringify(flat)); } catch (e) {}
   }
 
@@ -1313,17 +1332,15 @@
     return locksAsked;
   }
   /* server first, then what it last said, then where the thing starts */
-  function tierOf(feature) {
-    if (LOCKS && LOCKS[feature]) {
-      var r = LOCKS[feature];
-      return okTier(r.tier) || (r.unlocked ? 'tooway' : 'mine');
-    }
+  function audOf(feature) {
+    if (LOCKS && LOCKS[feature]) return audOfRow(LOCKS[feature]);
     var c = cached();
-    if (c && okTier(c[feature])) return c[feature];
-    return defaultTier(feature);
+    if (c && okAud(c[feature])) return okAud(c[feature]);
+    return audFromTier(defaultTier(feature));
   }
+  function tierOf(feature) { return tierFromAud(audOf(feature)); }
   /* kept as the boolean it always was, for anything still asking */
-  function state(feature) { return tierOf(feature) !== 'mine'; }
+  function state(feature) { return audOf(feature).length > 0; }
 
   /* Whether the person holding this page may reach the thing. Public is the
      only answer that does not need a session at all - which is the whole
@@ -1334,20 +1351,17 @@
     if (tier === 'admin') return isOwner() || isAdmin();
     return isOwner();
   }
-  /* The tier is not the whole question once a role can be scoped to a couple
-     of tools. An office admin is staff for the tier and not for the tool: they
-     reach the two they keep and nothing else, which is what may_read() answers
-     in migration 021. Asked per feature here for the same reason. */
+  /* Per feature, off the set - the same question may_read() answers in 089. An office admin
+     reaches what has Admin ticked, and the two tools they keep (EDITABLE) wherever Tooway is
+     ticked on them; staff reach what has Tooway ticked. */
   function allowed(feature) {
     if (!feature) return false;
-    var tier = tierOf(feature);
-    if (tier === 'public') return true;
+    var a = audOf(feature);
+    if (a.indexOf('public') > -1) return true;
     if (isOwner()) return true;
-    /* An admin reaches the admin tier, and the two tooway tools that are
-       theirs to keep. Nothing else - not the rest of the tooway tier, which
-       is where the NIC numbers and the site permissions are. */
-    if (isAdmin()) return tier === 'admin' || EDITABLE.indexOf(feature) > -1;
-    if (tier === 'tooway') return isStaff();
+    if (isAdmin()) return a.indexOf('admin') > -1
+      || (a.indexOf('tooway') > -1 && EDITABLE.indexOf(feature) > -1);
+    if (a.indexOf('tooway') > -1) return isStaff();
     return false;
   }
   /* the async form, for a page deciding whether to open at all */
@@ -1484,6 +1498,7 @@
     allowed: allowed, allow: allow, locks: locks,
     /* the three tiers, and who the person holding the page is under them */
     TIERS: TIERS, tierOf: tierOf, defaultTier: defaultTier, mayReach: mayReach,
+    AUDIENCES: AUDIENCES, audOf: audOf, audFromTier: audFromTier, tierFromAud: tierFromAud,
     isStaff: isStaff, myRole: myRole, isAdmin: isAdmin, mayEdit: mayEdit,
     mayUse: mayUse, obeyRevoke: obeyRevoke,
     EDITABLE: EDITABLE,

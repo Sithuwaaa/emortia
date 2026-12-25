@@ -263,6 +263,16 @@
         "file": "086_display_names.sql",
         "table": "profiles",
         "col": "display_name"
+      },
+      {
+        "file": "089_free_audiences.sql",
+        "table": "feature_locks",
+        "col": "audiences"
+      },
+      {
+        "file": "090_seasons.sql",
+        "table": "seasons",
+        "col": null
       }
     ],
     "unverifiable": [
