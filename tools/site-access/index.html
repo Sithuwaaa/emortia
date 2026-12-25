@@ -541,11 +541,38 @@ html:not(#_):not(#__) main > :not(.top):not(.body){grid-column:1 / -1;grid-row:3
 html:not(#_):not(#__) main > .top{grid-column:1;grid-row:1;position:static;margin:0 !important;padding-top:22px !important;background:none !important}
 html:not(#_):not(#__) main > .top > .wrap{border-radius:24px 24px 0 0;box-shadow:none}
 html:not(#_):not(#__) main > .body{display:contents}
-html:not(#_):not(#__) #list{grid-column:1;grid-row:2;overflow-y:auto;background:var(--card);border:1px solid var(--line3);border-top:0;border-radius:0 0 24px 24px;padding:6px 0 10px;min-height:0}
+html:not(#_):not(#__) #list{grid-column:1;grid-row:2;overflow-y:auto;background:var(--card);border:1px solid var(--line3);border-top:0;border-radius:0 0 24px 24px;min-height:0}
 html:not(#_):not(#__) #list .ll{padding:10px 20px}
-html:not(#_):not(#__) #list .card{border:0 !important;border-radius:0 !important;box-shadow:none !important;margin:0 !important;border-top:1px solid var(--line) !important;background:transparent !important}
-html:not(#_):not(#__) #list .card:hover{transform:none;background:color-mix(in srgb,var(--text) 4%,transparent) !important}
-html:not(#_):not(#__) #list .card.on{box-shadow:inset 4px 0 0 var(--accent) !important;background:color-mix(in srgb,var(--accent) 9%,transparent) !important}
+/* THE CARDS ARE NOT STYLED HERE ANY MORE, and that is the decision this
+   block records. Two designs were chosen for one component at different
+   times: N1 - this split-card layout, where the list is a single tall
+   card of flush rows - and R7, the rounded glow cards written further
+   down with no media query on them at all. R7 is later and marked, so it
+   was already winning every card property it sets; what was left here
+   showed through as a hybrid, and a selected row carried the accent
+   twice - R7's 1.6px accent border AND an inset 4px bar from this block.
+
+   R7 wins, everywhere, and the rules that argued with it are gone rather
+   than re-ordered to win above 1000. Keeping both would have meant two
+   card designs to maintain, where any future card rule has to be written
+   twice or it silently lands on one of them - which is the shape that
+   produced this.
+
+   Deleted: border, border-radius, margin and background on .card; the
+   whole :hover rule; the whole .card.on rule including the inset bar; and
+   #list's own padding above, which R7 also sets. Two more went with them
+   that the scan could not report. box-shadow:none was live - it killed
+   the drop shadow the base card carries - and it goes because under this
+   decision a card looks the same at every width, shadow included; the
+   same for :hover{transform:none}, which held the 2px lift back. And
+   border-top was simply dead: R7's border shorthand covers all four
+   edges with the same colour, which this file cannot see, because border
+   is not one of the shorthands it expands.
+
+   The LAYOUT above is untouched and was never the problem: the two
+   columns, the full-height scrolling list and the panel beside it all
+   stay. If the desktop list ever reads too loose, tighten R7's margin
+   and side padding at this width - one rule, not a second design. */
 html:not(#_):not(#__) #detail{grid-column:2;grid-row:1 / span 2;margin-top:22px;position:static;max-height:none;min-height:0}
 }
 /* the bar is the page: no blur behind it, so it cannot read as a separate strip */
