@@ -127,6 +127,44 @@ html:not(#_):not(#__) main:has(.ow .sht){z-index:90 !important}
 .ow .shin{flex:1;min-height:0;display:grid;grid-template-columns:1.45fr 1fr;gap:22px;padding:22px}.ow .shin .pv{align-self:start}.ow .shin .sd{overflow:auto;padding-right:8px}
 .ow .strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;margin:0 0 16px;scrollbar-width:thin}
 .ow .strip .sc2{flex:0 0 230px;scroll-snap-align:start}
+/* THE PREVIEWS IN THE STRIP ARE STILLS, and that is the whole of the fix for a
+   tab that froze the page. Every card drew its real scene, live: clicking
+   Animations started 1,788 animations across 30 cards - about 59 each - and
+   stopped none of them, which took the page to 12 fps with a 333 ms frame on
+   this machine and to 1 fps with a 1,025 ms frame on Sithara's.
+
+   A card in a picker does not need running snow. Pausing holds each animation
+   at its own offset rather than at nought, because the scenes already stagger
+   their particles with negative delays (--l:-4.2s and the like) - so a paused
+   card is a photograph of falling snow, not a heap of it waiting at the top.
+   Nothing is removed and no markup changes: the design is untouched, and the
+   card that matters still moves.
+
+   WHICH ONES STILL RUN. The one open in the editor - that lives in .ow .sht,
+   outside .strip, so it is never matched here - and whichever card is under
+   the pointer or has keyboard focus, which keeps the hint that these are
+   animations without keeping thirty of them alive at once.
+
+   Marked, because the rules these override are inline on the elements the
+   scenes build, and nothing but !important reaches an inline rule. */
+html:not(#_):not(#__) .ow .strip .sc2,
+html:not(#_):not(#__) .ow .strip .sc2 *{animation-play-state:paused !important}
+html:not(#_):not(#__) .ow .strip .sc2:hover,
+html:not(#_):not(#__) .ow .strip .sc2:hover *,
+html:not(#_):not(#__) .ow .strip .sc2:focus-visible,
+html:not(#_):not(#__) .ow .strip .sc2:focus-visible *{animation-play-state:running !important}
+
+/* REDUCED MOTION IS ALREADY HONOURED HERE, and measuring it is what stopped a
+   rule being added for it. Forcing every prefers-reduced-motion block on, the
+   way the seasons engine was checked, takes the panel from 1,793 animations to
+   17: the existing `.ow .mini *{animation:...none!important}` removes 1,776 of
+   them, the open editor's big preview included, because that is a .mini too.
+   A block here would have declared animation-play-state over the top of an
+   animation-name that is already none - weaker, redundant, and it showed up in
+   media-override.test.js as a new media declaration undone by the rule above.
+   The scan was right: the honest fix was to not add the rule. What does NOT
+   stop is 12 glow animations in the strip and logoFloat on the front page, and
+   logoFloat was already on the list before this. */
 .ow .stw{position:relative}.ow .sar{position:absolute;top:calc(50% - 30px);z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid #51313c;background:rgba(29,11,17,.9);color:#fff;font:700 22px system-ui;cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 30px -10px #000}.ow .sar:hover{background:#b03a56;border-color:#b03a56}.ow .sar.l{left:-14px}.ow .sar.r{right:-14px}
 @media (hover:none){.ow .sar{display:none}}
 .ow .shx{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid #51313c;background:rgba(23,13,16,.6);color:#f7edf0;font:700 16px system-ui;cursor:pointer;display:grid;place-items:center}.ow .shx:hover{background:#b03a56;border-color:#b03a56}
