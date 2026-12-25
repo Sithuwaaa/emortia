@@ -272,7 +272,7 @@
       {
         "file": "090_seasons.sql",
         "table": "seasons",
-        "col": null
+        "col": "parts"
       }
     ],
     "unverifiable": [

@@ -9,7 +9,7 @@
   else root.DBVERSION = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
   return {
-    "version": 27,
-    "db": "91304390b1e6cb492c154f72433b5a0af8667c9a1d57513601b51b4613654039"
+    "version": 28,
+    "db": "4fae165d946376e6ece1f2796747c29a037d01e1c9fcb84a1019a4b467029b03"
   };
 }));

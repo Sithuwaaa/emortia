@@ -75,7 +75,7 @@ is('the scenes are where this file expects them', !!m, true);
 
 const SZ = m ? JSON.parse(m[1]) : {};
 is('every scene the engine can draw is checked here',
-  Object.keys(SZ).sort(), ['national', 'pongal', 'poya']);
+  Object.keys(SZ).sort(), ['avurudu', 'birthday', 'deepavali', 'easter', 'father', 'goodfri', 'islamic', 'mayday', 'mother', 'national', 'newyear', 'pongal', 'poya', 'sivarathri', 'val', 'vesak', 'womens']);
 
 /* split a scene's CSS into selector / body pairs. Good enough for this: the
    scene blobs are flat rule lists with no nesting and no at-rules. */

@@ -2151,7 +2151,7 @@
      The days the front page dresses for (migration 090). Readable signed out - the front page
      has to know before anyone signs in. null, not [], when the table is not there yet, so the
      page can tell "nothing stored" from "nothing to read" and keep its built-in list. */
-  const SEASON_COLS = 'key,name,starts,ends,theme,color,kind,year,shown,about,sort,updated_at';
+  const SEASON_COLS = 'key,name,starts,ends,theme,color,kind,year,shown,about,sort,parts,words,updated_at';
   async function seasons(){
     const c = await client(); if (!c) return null;
     const { data, error } = await c.from('seasons').select(SEASON_COLS).order('sort');
@@ -2167,7 +2167,9 @@
     const out = { key: row.key, name: row.name, starts: row.starts, ends: row.ends,
       theme: row.theme, color: row.color, kind: row.kind,
       year: row.year == null ? null : Number(row.year), shown: !!row.shown,
-      about: row.about || null, sort: Number(row.sort) || 0 };
+      about: row.about || null, sort: Number(row.sort) || 0,
+      parts: (row.parts && typeof row.parts === 'object' && !Array.isArray(row.parts)) ? row.parts : {},
+      words: Array.isArray(row.words) ? row.words.map(String).filter(w => w.trim()).slice(0, 12) : [] };
     const { error } = await c.from('seasons').upsert(out, { onConflict: 'key' });
     if (error) throw new Error(/row-level security|permission/i.test(error.message)
       ? 'Only the owner can change these.'
