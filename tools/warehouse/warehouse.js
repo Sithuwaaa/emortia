@@ -2154,9 +2154,35 @@ function closeSheet(){ const e=$('#esh'); if(e) e.remove();
   if(ESC_H){ document.removeEventListener('keydown',ESC_H); ESC_H=null; } }
 function editSheet(o){
   closeSheet();
+  /* A SELECT WHOSE STORED VALUE IS NOT ONE OF ITS OPTIONS RENDERS UNSELECTED.
+     It used to render the FIRST option selected - a browser selects the first
+     option when none is marked - and the change-diff below then read a change
+     nobody made. For "How it arrived" the first option is 'new', which is the
+     one value that moves the published figure: a row whose source was outside
+     the list would have been quietly written to 'new' on any unrelated save,
+     Left would have risen by its whole quantity, and the only trace would
+     have said "details changed". That is the shape of the 23 December loss,
+     reachable from the other end.
+
+     On 27 December no row is outside any of the four lists and none is empty,
+     so this was latent and not firing. It is fixed anyway, because what makes
+     it dangerous is that it writes without being asked, not how often.
+
+     TWO CASES, DELIBERATELY NOT THE SAME. Empty is legitimate - a category
+     left off means uncategorised - so an empty value renders as a blank
+     "not set" and saving is allowed. A value that is present and NOT in the
+     list is a row the form cannot represent, so it renders showing that value
+     and the save is refused until somebody picks one. The refusal is below,
+     at "the unrepresentable row". */
   const fld=f=>{
     const hint=f.hint?`<small>${esc(f.hint)}</small>`:'';
-    if(f.type==='select') return `<div class="f"><label>${esc(f.label)}</label><select class="in" data-k="${f.k}">${f.opts.map(v=>`<option${String(f.v||'')===String(v)?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint}</div>`;
+    if(f.type==='select'){
+      const cur=f.v==null?'':String(f.v), hit=f.opts.some(v=>String(v)===cur);
+      const ph=hit?'':`<option value="" selected>${cur===''?'\u2014 not set \u2014':esc(cur)+' \u2014 not one of these'}</option>`;
+      return `<div class="f"><label>${esc(f.label)}</label><select class="in" data-k="${f.k}"${
+        hit||cur===''?'':` data-off="${esc(cur)}"`}>${ph}${f.opts.map(v=>
+        `<option${hit&&String(v)===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint}</div>`;
+    }
     return `<div class="f"><label>${esc(f.label)}</label><input class="in${f.mono?' mono':''}" type="${f.type||'text'}" data-k="${f.k}" value="${esc(f.v==null?'':String(f.v))}"${f.ph?` placeholder="${esc(f.ph)}"`:''}>${hint}</div>`;
   };
   const d=document.createElement('div');
@@ -2168,13 +2194,32 @@ function editSheet(o){
     <div class="erow"><button class="btn sm" id="ecan">Cancel</button><div class="sp"></div><button class="btn pri sm" id="esav">Save changes</button></div></div>`;
   document.body.appendChild(d);
   const box=d.querySelector('.ebox');
-  const was=new Map(o.fields.map(f=>[f.k,f.v==null?'':String(f.v)]));
+  /* THE BASELINE IS WHAT IS ON THE SCREEN, NOT WHAT IS IN THE ROW. It was
+     read from o.fields, which is the row - so any control that rendered
+     something other than its stored value was "changed" before anybody
+     touched it, and the diff below sent that difference. Reading it off the
+     controls after they exist means the diff can only ever report what a
+     person did, which is what "only what changed is sent" was always meant
+     to say. */
+  const was=new Map();
+  box.querySelectorAll('[data-k]').forEach(e=>was.set(e.getAttribute('data-k'),e.value));
   const say=m=>{ const e=$('#eerr'); e.textContent=m||''; e.hidden=!m; };
   $('#ecan').onclick=closeSheet;
   d.onclick=ev=>{ if(ev.target===d) closeSheet(); };
   ESC_H=ev=>{ if(ev.key==='Escape') closeSheet(); };
   document.addEventListener('keydown',ESC_H);
   $('#esav').onclick=async()=>{
+    /* the unrepresentable row. A select still showing a value that is not one
+       of its options means this form cannot say what the row holds, so it is
+       not allowed to say what the row should hold either - not for that field
+       and not for any other, because the person is reading a form that is
+       wrong about this one. Picking an option clears it. */
+    const off=[...box.querySelectorAll('select[data-off]')].filter(e=>e.value==='');
+    if(off.length){
+      const f0=off[0], lab=f0.closest('.f').querySelector('label').textContent;
+      say(`"${lab}" holds ${f0.getAttribute('data-off')}, which is not one of the choices offered, so this form cannot show the row as it stands. Pick one before saving - that is a change, and it will be recorded as one.`);
+      f0.focus(); return;
+    }
     const changed={};
     box.querySelectorAll('[data-k]').forEach(e=>{ const k=e.getAttribute('data-k');
       if(e.value!==was.get(k)) changed[k]=e.value; });
