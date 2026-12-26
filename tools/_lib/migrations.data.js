@@ -273,6 +273,11 @@
         "file": "090_seasons.sql",
         "table": "seasons",
         "col": "parts"
+      },
+      {
+        "file": "091_wh_source_logged.sql",
+        "table": "wh_items",
+        "col": "updated_by"
       }
     ],
     "unverifiable": [

@@ -1784,6 +1784,11 @@ html[data-theme="light"]:not(#_):not(#__) .qx,html[data-theme="light"]:not(#_):n
     if (a.kind === 'item'){
       if (a.action === 'sn') return { ic:'tag', c:'stock', t: many ? 'Serial numbers set on ' + n + ' items' : 'Serial number set', s: many ? [] : [one, a.detail] };
       if (a.action === 'reconcile') return { ic:'tick', c:'stock', t: many ? n + ' items reconciled' : 'Stock reconciled', s: many ? [] : [one, a.detail] };
+      /* 091. "How it arrived" is the field that decides whether a quantity draws the stock row down, so it
+         gets its own line rather than falling through to "Stock details changed" - which is the line that was
+         there, and said nothing, when two rows lost source='direct' on 23 December and the Overview
+         overstated by 1,410 m for three days. The detail carries both values and whether Left moved. */
+      if (a.action === 'source') return { ic:'tag', c:'edit', t: many ? 'How ' + n + ' items arrived was changed' : 'How it arrived was changed', s: many ? [] : [one, a.detail] };
       if (a.action === 'rename') return { ic:'edit', c:'edit', t: many ? n + ' codes or names corrected' : 'Code or name corrected', s: many ? [] : [one, a.detail] };
       if (a.action === 'remove') return { ic:'bin', c:'del', t: many ? n + ' stock items removed' : 'Stock removed', s: many ? [] : [one, a.detail] };
       return { ic:'edit', c:'edit', t: many ? n + ' stock items changed' : 'Stock details changed', s: many ? [] : [one, a.detail] };
