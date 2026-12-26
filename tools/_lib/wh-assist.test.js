@@ -191,6 +191,10 @@ ok('the figures come from stock()', /function stockOf\(d, code\)/.test(src) && /
 ok('and the material card takes Left from it', /var left = num\(s\.left\)/.test(src));
 ok('nothing here sums wh_items.qty for a stock figure',
    !/qtyOf\(\s*(inn|out|pool|all)/.test(src));
+/* and the adder itself is gone, not merely unused. It survived the fix that
+   stopped it being called, which is how a second derivation gets rebuilt: the
+   next person needing a total finds a function that already does one. */
+ok('qtyOf is not in the file at all', !/\bqtyOf\b/.test(src));
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

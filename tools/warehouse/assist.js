@@ -146,7 +146,6 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function chip(text, find) { return '<button type="button" class="wa-chip" data-find="' + esc(find || text) + '">' + esc(text) + '</button>'; }
   function num(n) { return Math.round(n * 100) / 100; }
-  function qtyOf(list) { return list.reduce(function (a, it) { return a + (Number(it.qty) || 0); }, 0); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   /* the lead of every answer, in the Attendance tool's tile shape: a coloured
      square holding the one number (or word) the question was after, then what it is */
