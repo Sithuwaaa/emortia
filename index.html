@@ -8199,11 +8199,53 @@ class Component extends DCLogic {
       var e = document.querySelector('[data-szl]');
       if (e && !e.hasAttribute('data-on')) soon();
     }).observe(document.body, { childList:true, subtree:true }); } catch(e){}
+  /* ---- the snow does not fall through the hero panel ----
+     .hm-snow is a FIXED full-window layer at z-index 3; the panel is z-index 5
+     in the same stacking context, so the panel already paints over it. The
+     flakes show anyway, because the panel is glass: a 55% gradient over a 26px
+     backdrop blur. Everything behind it comes through, and that is the point
+     of the glass for the glow, the sleigh and the baubles - but not for snow
+     landing on the words.
+
+     So cut the panel's shape out of the snow layer rather than touching the
+     panel. Nothing else changes: the glass, the glow, the drift along the
+     bottom and the sleigh crossing above are all exactly as they were, and
+     the flakes still fall everywhere outside the panel.
+
+     The hole has to be measured, not written down. The panel is
+     min(980px, 68vw) wide, its height follows its content, and under 980px it
+     goes full-bleed - so the rectangle is read off the element and re-read on
+     resize. ON A PHONE THE PANEL IS THE SCREEN, and the honest consequence is
+     that almost no snow is left to see there. That is what "no snow in the
+     tile" means at that width, whichever way it is done.
+
+     Guarded on position:fixed. The Animations strip on the Owner page renders
+     its own .hm-snow inside a preview card, where .szm-st makes it absolute;
+     clipping that to the front page's panel would empty the preview. */
+  function snowHole(){
+    var snow = document.querySelector('.hm-snow'), mid = document.querySelector('.hm-mid');
+    if (!snow) return;
+    if (!mid || getComputedStyle(snow).position !== 'fixed') { snow.style.clipPath = ''; return; }
+    var r = mid.getBoundingClientRect();
+    if (!r.width || !r.height) { snow.style.clipPath = ''; return; }
+    var R = Math.min(parseFloat(getComputedStyle(mid).borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
+        l = r.left, t = r.top, x = r.right, b = r.bottom, a = 'A' + R + ' ' + R + ' 0 0 1 ';
+    snow.style.clipPath = 'path(evenodd,"M0 0H' + innerWidth + 'V' + innerHeight + 'H0Z'
+      + 'M' + (l + R) + ' ' + t + 'H' + (x - R) + a + x + ' ' + (t + R)
+      + 'V' + (b - R) + a + (x - R) + ' ' + b
+      + 'H' + (l + R) + a + l + ' ' + (b - R)
+      + 'V' + (t + R) + a + (l + R) + ' ' + t + 'Z")';
+  }
+  var holeQ = false;
+  function holeSoon(){ if (holeQ) return; holeQ = true; requestAnimationFrame(function(){ holeQ = false; snowHole(); }); }
+  addEventListener('resize', holeSoon);
+  try { new MutationObserver(holeSoon).observe(document.body, { childList:true, subtree:true }); } catch(e){}
+
   /* past midnight the day may change: look again once a minute */
   setInterval(function(){ var k = (active()||{}).key; if (k !== last) { last = k; emit(); } }, 60000);
   var last = (active()||{}).key;
-  document.addEventListener('DOMContentLoaded', function(){ applyHome(); load(); });
-  addEventListener('load', applyHome);
+  document.addEventListener('DOMContentLoaded', function(){ applyHome(); load(); holeSoon(); });
+  addEventListener('load', function(){ applyHome(); holeSoon(); });
 
   /* ---- the parts of each scene, each with its own switch on the Owner page ----
      A part switched off is a word in data-szoff - "poya:moon" - on the page root for
