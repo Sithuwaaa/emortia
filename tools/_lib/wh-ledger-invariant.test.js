@@ -234,7 +234,9 @@ const liveItems = flag => ([
    but this makes the two say the same thing. */
 {
   const P = path.join(__dirname, '..', '..', 'supabase', 'probes', 'ledger-invariant.sql');
-  const sql = fs.readFileSync(P, 'utf8');
+  /* CRLF-normalised: git rewrites these files on this machine, and an anchored
+     pattern then matches nothing. See wh-source-log.test.js. */
+  const sql = fs.readFileSync(P, 'utf8').split('\r\n').join('\n');
   const families = sql.match(/\^\([A-Z|-]+\)/g) || [];
   is('the probe carries all three prefix families', families.sort(),
      ['^(GRN|TW-IBN)', '^(OBN|TW-OBS|TW-OBT)', '^(SRN|RTN|TW-IBR)',

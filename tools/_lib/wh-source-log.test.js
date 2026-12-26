@@ -37,9 +37,16 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const whJs  = fs.readFileSync(path.join(ROOT, 'tools', 'warehouse', 'warehouse.js'), 'utf8');
-const whIdx = fs.readFileSync(path.join(ROOT, 'tools', 'warehouse', 'index.html'), 'utf8');
-const sql   = fs.readFileSync(path.join(ROOT, 'supabase', '091_wh_source_logged.sql'), 'utf8');
+/* READ WITH THE LINE ENDINGS NORMALISED. Git hands these files back with CRLF
+   on this machine, and a pattern anchored on \n then matches nothing - the first
+   run of this file went green, the files were committed, git rewrote them, and
+   the next run could not find the block it checks. Every multi-line pattern
+   below depends on this. */
+const lf = s => s.split('\r\n').join('\n');
+
+const whJs  = lf(fs.readFileSync(path.join(ROOT, 'tools', 'warehouse', 'warehouse.js'), 'utf8'));
+const whIdx = lf(fs.readFileSync(path.join(ROOT, 'tools', 'warehouse', 'index.html'), 'utf8'));
+const sql   = lf(fs.readFileSync(path.join(ROOT, 'supabase', '091_wh_source_logged.sql'), 'utf8'));
 
 let pass = 0, fail = 0;
 const is = (name, got, want) => {

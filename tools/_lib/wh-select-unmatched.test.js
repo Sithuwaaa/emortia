@@ -41,7 +41,11 @@ const fs = require('fs');
 const path = require('path');
 
 const W = path.join(__dirname, '..', 'warehouse', 'warehouse.js');
-const src = fs.readFileSync(W, 'utf8');
+/* Read with the line endings normalised - git hands these back with CRLF on
+   this machine, and a pattern anchored on \n then matches nothing. See the same
+   note in wh-source-log.test.js, which found this the hard way. */
+const lf = s => s.split('\r\n').join('\n');
+const src = lf(fs.readFileSync(W, 'utf8'));
 
 let pass = 0, fail = 0;
 const is = (name, got, want) => {
