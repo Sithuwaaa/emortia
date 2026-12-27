@@ -1,0 +1,19 @@
+{
+  "name": "emortia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor shell for the Android app. The website itself is the plain files in this repository and does not use npm - nothing here is loaded by a page.",
+  "scripts": {
+    "cap:prep": "node -e \"require('fs').mkdirSync('www-unused',{recursive:true})\"",
+    "android:add": "npm run cap:prep && cap add android",
+    "android:sync": "npm run cap:prep && cap sync android",
+    "android:open": "cap open android",
+    "android:apk": "cd android && gradlew.bat assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "sharp": "^0.35.6"
+  }
+}

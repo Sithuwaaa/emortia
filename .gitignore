@@ -47,3 +47,32 @@ wh24-sync-bookmarklet.txt
 # tools/whattodo/img/ are what ship. 2.4 MB of PNG has no business in a
 # repo that serves a website.
 media/backgroud/
+
+# --- the Android shell (Capacitor) -------------------------------------
+# EVERY FILE IN THIS REPOSITORY IS SERVED BY GITHUB PAGES, which is the
+# reason for most of the lines above, and it is the reason for these.
+
+# The whole Android project is GENERATED - 53 files of Gradle scaffolding
+# that would otherwise sit at emortia.com/android/. Build output does not
+# belong in a repository that is also a website. Rebuild it with:
+#
+#     npm install
+#     npm run android:add
+#     node tools/_lib/mkandroidicons.mjs
+#
+# What that command needs IS committed: package.json, capacitor.config.json
+# and tools/_lib/mkandroidicons.mjs. Those are the source; android/ is not.
+android/
+
+node_modules/
+# Capacitor demands a webDir even though server.url sends the app straight
+# to https://emortia.com and this folder is never loaded. `npm run cap:prep`
+# recreates it; it is not site content and must not be served.
+www-unused/
+
+# SIGNING KEYS NEVER GO IN A PUBLIC REPOSITORY. A release keystore is the
+# Play Store identity of the app: anyone holding it can publish an update
+# that every installed copy will accept.
+*.keystore
+*.jks
+keystore.properties

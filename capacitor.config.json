@@ -1,0 +1,13 @@
+{
+  "appId": "com.emortia.app",
+  "appName": "Emortia",
+  "webDir": "www-unused",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "url": "https://emortia.com",
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}
