@@ -219,6 +219,45 @@ html:not(#_):not(#__) .ow .strip .sc2{content-visibility:auto;contain-intrinsic-
 @media (max-width:860px){.ow .sht{inset:0;border-radius:0}.ow .shin{grid-template-columns:1fr;overflow:auto}.ow .shin .sd{overflow:visible}.ow .shbar .b:not(.a){padding:8px 12px}.ow .shbar .mono{display:none}}
 @media (max-width:860px){.ow .hi{flex-direction:column;align-items:flex-start;padding:24px}.ow .sum{grid-template-columns:repeat(2,1fr)}.ow .rw{flex-wrap:wrap}.ow .pr{justify-content:flex-start}.ow .cur{grid-template-columns:1fr!important}.ow .sgrid{grid-template-columns:repeat(2,1fr)!important}.ow .hi .tb{width:100%}.ow .tb a{flex:1;justify-content:center;padding:9px 6px;font-size:13px}.ow .tb a svg{display:none}}.ow .tb a{white-space:nowrap}
 </style>
+<style id="fit-devices">
+/* EVERY SCREEN (27 Dec 2026) - what a phone and a tablet were getting wrong, measured at 390, 820 and 1440.
+   1. The tall EMORTIA down the right edge sat on top of the words on a phone and a tablet - it is for wide screens.
+   2. The player on a phone gave the song's name about 50px ("Nothi..."): the right-hand group took as much room
+      as the left to keep the controls centred. On a phone the right group shrinks to its buttons, the art to 40px.
+   3. The new-year band crossed the wish pill on a phone; it sits smaller, higher in the corner, with room above the pill.
+   4. On a phone the empty cover on Music took most of the screen before the first song; it is smaller there. */
+@media (max-width:1024px){html:not(#_) .ground .g-name{display:none}}
+@media (max-width:480px){
+  .player-inner>div:last-child{flex:0 0 auto !important}
+  .player-inner>div:first-child{gap:10px !important}
+  .player-inner>div:first-child>div:first-child,.player-inner>div:first-child>img{width:40px !important;height:40px !important}
+  .player-inner>div:first-child>div:last-child>div:first-child{font-size:13px !important}
+  html:not(#_) .hm-mid:has(.hm-cdr){padding-top:128px !important}
+  html:not(#_) .hm-cdr{left:-178px;top:34px;transform:rotate(-40deg) scale(.62)}
+  html:not(#_) .mt-art{width:min(220px,62vw);max-width:none}
+}
+/* 5. Tools on a phone: the page was held to the screen's height, so the three rows of tool tiles squeezed
+      the panel above them and its Open button was cut off behind them, and the first row of tiles ran off the
+      right edge. On a phone the page scrolls instead: the panel takes the height its words need, and the tiles
+      follow under it five to a row. On a tablet the panel kept a
+      wide empty right half; the tool's big icon comes back there, smaller. */
+@media (max-width:640px){
+  html:not(#_) .tl-stage{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  html:not(#_) .tl-stage{--slT:54px;--slG:10px}
+  html:not(#_) .sl-spot{flex:1 1 0;min-width:0;max-width:100%;align-self:flex-start;height:auto}
+  html:not(#_) .sl-hero{flex:none;grid-template-columns:minmax(0,1fr)}
+  html:not(#_) .sl-l{margin:14px;min-width:0}
+  html:not(#_) .sl-desc{-webkit-line-clamp:4;height:auto}
+  html:not(#_) .sl-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;row-gap:30px;padding:10px 0 30px}
+  html:not(#_) .sl-dock>.sl-sep{display:none}
+}
+@media (min-width:641px) and (max-width:900px){
+  html:not(#_) .sl-hero{grid-template-columns:1.4fr 1fr}
+  html:not(#_) .sl-hero .sl-r{display:flex}
+  html:not(#_) .sl-big{width:min(70%,190px)}
+  html:not(#_) .sl-l{margin:18px 0 18px 18px}
+}
+</style>
 </head>
 <body>
 <!-- ============ SPLASH ============

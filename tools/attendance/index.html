@@ -613,6 +613,11 @@
 /* status chips line up on one left edge, whatever their length */
 html:not(#_) .lg-row .lg-st,html:not(#_) .lg-hrow>span:nth-child(5){margin-left:0 !important;justify-self:start !important}
 </style>
+<style id="fit-devices">
+/* EVERY SCREEN (27 Dec 2026): the dashboard's side rail kept its 300px column on a phone, leaving the month 40px.
+   Under 900px the rail and the sheet stack, as the Links page already does. */
+@media (max-width:900px){html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main{display:block !important}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .panel:not(.att-inbox){margin:14px 0 0 !important}}
+</style>
 </head>
 <body>
 <header class="hdr" id="hdr"></header>

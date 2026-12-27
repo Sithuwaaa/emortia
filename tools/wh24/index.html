@@ -1363,6 +1363,11 @@ html:not(#_) .sv-bars .sv-c-res{--k:var(--c-res)}
 html:not(#_) .sv-bars .sv-c-bad{--k:var(--c-bad)}
 html:not(#_) .sv-row:not(:has(.sv-files)) .sv-chev{visibility:hidden}
 </style>
+<style id="fit-devices">
+/* EVERY SCREEN (27 Dec 2026): the status pills (and the source pills under them) would not scroll - overflow:visible won - so a
+   phone was laid out 870px wide and the sign-in card ran off the edge. On a phone and a tablet the row scrolls. */
+@media (max-width:900px){html:not(#_):not(#__):not(#___) .sbar2{min-width:0;max-width:100%}html:not(#_):not(#__):not(#___) .sbar2>.seg{min-width:0;max-width:100%;overflow-x:auto !important;scrollbar-width:none}html:not(#_):not(#__):not(#___) .sbar2>.seg>*{flex:none}html:not(#_):not(#__):not(#___) .sbar>#seg{min-width:0;max-width:100%;overflow-x:auto !important;scrollbar-width:none}html:not(#_):not(#__):not(#___) .sbar>#seg::-webkit-scrollbar{display:none}html:not(#_):not(#__):not(#___) #seg>*{flex:none}}
+</style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
