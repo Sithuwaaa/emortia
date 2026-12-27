@@ -8220,21 +8220,58 @@ class Component extends DCLogic {
      tile" means at that width, whichever way it is done.
 
      Guarded on position:fixed. The Animations strip on the Owner page renders
-     its own .hm-snow inside a preview card, where .szm-st makes it absolute;
-     clipping that to the front page's panel would empty the preview. */
+     its own layers inside a preview card, where .szm-st makes them absolute;
+     clipping those to the front page's panel would empty the preview.
+
+     THE LAYERS ARE FOUND, NOT LISTED, and that is the whole point. The first
+     version of this asked for '.hm-snow' by name, so it fixed Christmas and
+     silently missed every other scene: Eid al-Fitr's glitter went on falling
+     straight through the panel, 21-35 of its 60 particles inside the tile at
+     any moment. A list of scene class names would have the same fault one
+     scene later - it is the same shape as the hard-coded page lists this
+     repository has already had to replace three times.
+
+     What actually distinguishes a layer that needs the hole is not its name
+     but WHERE IT PAINTS. The panel is glass, so a fixed layer BELOW it shows
+     through it - that is the entire reason the particles are visible inside
+     the tile. A fixed layer at or above the panel's z-index is meant to be
+     over it and must be left alone: Christmas's sleigh (.hm-sky, z 6 against
+     the panel's 5) crosses in front by design, and clipping it would be a
+     regression dressed up as a fix. So the test is a comparison, not a name,
+     and a scene added later is covered without anyone editing this. */
+  function fallLayers(mid){
+    var mz = parseFloat(getComputedStyle(mid).zIndex);
+    if (isNaN(mz)) return [];
+    var out = [];
+    for (var host = mid.parentNode; host && host.nodeType === 1; host = host.parentNode){
+      for (var i = 0; i < host.children.length; i++){
+        var el = host.children[i], c = getComputedStyle(el), z = parseFloat(c.zIndex);
+        if (c.position === 'fixed' && !isNaN(z) && z < mz && out.indexOf(el) < 0) out.push(el);
+      }
+    }
+    return out;
+  }
+  /* a layer clipped last time that is no longer one gets its whole box back:
+     at narrow widths these go static, and a stale clip would blank them */
+  var holed = [];
   function snowHole(){
-    var snow = document.querySelector('.hm-snow'), mid = document.querySelector('.hm-mid');
-    if (!snow) return;
-    if (!mid || getComputedStyle(snow).position !== 'fixed') { snow.style.clipPath = ''; return; }
+    var mid = document.querySelector('.hm-mid');
+    var layers = mid ? fallLayers(mid) : [];
+    for (var j = 0; j < holed.length; j++) if (layers.indexOf(holed[j]) < 0) holed[j].style.clipPath = '';
+    holed = layers;
+    if (!layers.length) return;
     var r = mid.getBoundingClientRect();
-    if (!r.width || !r.height) { snow.style.clipPath = ''; return; }
-    var R = Math.min(parseFloat(getComputedStyle(mid).borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
-        l = r.left, t = r.top, x = r.right, b = r.bottom, a = 'A' + R + ' ' + R + ' 0 0 1 ';
-    snow.style.clipPath = 'path(evenodd,"M0 0H' + innerWidth + 'V' + innerHeight + 'H0Z'
-      + 'M' + (l + R) + ' ' + t + 'H' + (x - R) + a + x + ' ' + (t + R)
-      + 'V' + (b - R) + a + (x - R) + ' ' + b
-      + 'H' + (l + R) + a + l + ' ' + (b - R)
-      + 'V' + (t + R) + a + (l + R) + ' ' + t + 'Z")';
+    var p = '';
+    if (r.width && r.height){
+      var R = Math.min(parseFloat(getComputedStyle(mid).borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
+          l = r.left, t = r.top, x = r.right, b = r.bottom, a = 'A' + R + ' ' + R + ' 0 0 1 ';
+      p = 'path(evenodd,"M0 0H' + innerWidth + 'V' + innerHeight + 'H0Z'
+        + 'M' + (l + R) + ' ' + t + 'H' + (x - R) + a + x + ' ' + (t + R)
+        + 'V' + (b - R) + a + (x - R) + ' ' + b
+        + 'H' + (l + R) + a + l + ' ' + (b - R)
+        + 'V' + (t + R) + a + (l + R) + ' ' + t + 'Z")';
+    }
+    for (var k = 0; k < layers.length; k++) layers[k].style.clipPath = p;
   }
   var holeQ = false;
   function holeSoon(){ if (holeQ) return; holeQ = true; requestAnimationFrame(function(){ holeQ = false; snowHole(); }); }
