@@ -80,22 +80,38 @@ const is = (name, got, want) => {
    person who ignored it. Same change as regex.test.js and
    media-override.test.js, same week, same reason.
 
-   WHAT THIS DOES NOT CLOSE, said plainly: tools/_lib/vendor/ is TRACKED.
-   git hands over 220KB of published supabase-js, so both scans still
-   read it. It does not animate today. If a vendored library ever ships
-   an .animate() call, waapi goes red about somebody else's code, and the
-   fix then is not here - see the note on the JavaScript scan below. */
+   GIT ALONE IS NOT THE WHOLE ANSWER, because being tracked and being
+   ours are not the same thing. tools/_lib/vendor/ is tracked: git hands
+   over 220KB of published supabase-js quite happily, and only we know we
+   do not write it. VENDOR is filtered below for that reason, and the
+   reasoning is set out at the JavaScript scan, where it bites. */
 function files() {
   return tracked(/\.(css|html)$/);
 }
 
-/* Tracked files matching a pattern, as absolute paths. `git ls-files`
-   reads the index rather than HEAD, so a file is in scope the moment it
-   is staged - which is before the pre-commit hook runs this suite. */
+/* Files of ours matching a pattern, as absolute paths.
+
+   TWO FILTERS, AND THEY ANSWER DIFFERENT QUESTIONS:
+
+     git ls-files   is it ours, or is it generated? .gitignore already
+                    says, in the one place the project agrees on.
+     VENDOR         is it ours, or is it somebody else's published build
+                    that we pin and never hand-edit? Nothing but the
+                    directory name says that, so the name is here.
+
+   `git ls-files` reads the index rather than HEAD, so a file is in scope
+   the moment it is staged - which is before the pre-commit hook runs this
+   suite. Nothing is committed unscanned.
+
+   VENDOR is a CATEGORY and holds no file names. That distinction is
+   load-bearing; see the JavaScript scan. */
+const VENDOR = 'vendor';
+
 function tracked(re) {
   return execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9 })
     .split('\n').map(s => s.trim()).filter(Boolean)
     .filter(r => re.test(r))
+    .filter(r => !r.split('/').some(seg => seg === VENDOR))
     .map(r => path.join(ROOT, r))
     /* tracked but deleted in this working tree: nothing to read, and a
        file that is not there cannot animate */
@@ -196,25 +212,44 @@ for (const f of ['tools/_lib/motion.css', 'tools/_lib/theme.css']) {
    was until the soft ripple was written with the Web Animations API on
    30 November. Moving motion into JavaScript must not be a way out of
    the one rule this file exists to keep. Anything calling .animate()
-   has to say how to stop; there is no exemption list, because today
-   nothing needs one and a list is where things go to be forgotten.
+   has to say how to stop, and THERE IS NO EXEMPTION LIST: no file of
+   ours is ever excused from that rule, because today none needs to be
+   and a list is where things go to be forgotten.
 
-   THAT CLAIM IS NOW LOAD-BEARING AND HAS ONE KNOWN HOLE. "No exemption
-   list" is a statement about OUR code, and the file list is what decides
-   whose code this is. Taking it from git removes the gitignored
-   libraries - .tools/xlsx.js, 945KB of SheetJS, was being read here -
-   but tools/_lib/vendor/supabase-js-2.119.0.js is tracked, and git hands
-   it over. 220KB of somebody else's published build, measured today at
-   zero .animate( calls.
+   THAT PROMISE IS ABOUT OUR FILES, AND THE FILE LIST DECIDES WHOSE THEY
+   ARE. Those are two different mechanisms and keeping them separate is
+   exactly what lets the promise stay absolute:
 
-   If a vendored library ever adds one, this assertion fails and the
-   failure says nothing true about our motion. The fix then is NOT to add
-   it to an exemption list here: it is that `vendor` names a category -
-   published builds we pin and never hand-edit - and the category belongs
-   in the file list, the way regex.test.js keeps SKIP for exactly this
-   reason. That is a decision about what this scan is for, not a patch,
-   and it is not being taken today because nothing needs it. Written down
-   so that the day it does, the question is already framed. */
+     the FILE LIST is scoped by CATEGORY - whether this scan is about
+     that sort of file at all. Tracked by git rather than generated;
+     written here rather than vendored. It holds no file names.
+
+     there is NO EXEMPTION LIST - inside that scope, no named file is
+     spared, however expensive the fix would be.
+
+   Scoping the list by category is not new and is not a loophole:
+   regex.test.js has always done it, and its SKIP has always held
+   `vendor` and has never held the name of a file. Same precedent, same
+   word, now in the same place. A reader who finds the VENDOR filter above
+   and concludes the promise is already broken has it backwards - the rule
+   is stricter than it was, because the scope is now stated rather than
+   assumed from whatever happened to be on disk.
+
+   WHY vendor IS A CATEGORY AND NOT A COMPLAINT. tools/_lib/vendor/ holds
+   published builds we pin and never hand-edit; supabase-js is 220KB of
+   it. If one ever ships an .animate() call, this assertion fails and says
+   nothing true about our motion - and we could not fix it without
+   forking somebody else's library, so the only moves left would be to
+   pin an exemption or switch the test off. Those are not choices to be
+   making at that moment.
+
+   TAKEN NOW, ON PURPOSE, WITH NOTHING FIRING. supabase-js has zero
+   .animate( calls - measured, 27 December, not assumed. Proven anyway:
+   a throwaway vendored file calling .animate() was staged, the scan
+   failed on it (waapi gained it, bareJs listed it), the VENDOR filter
+   cleared it, and the file was deleted. The day this would otherwise
+   fire, somebody is mid-upgrade looking at a red suite, and the version
+   of this decision written then is the bad one. */
 {
   const js = tracked(/\.js$/).filter(p => !/[.]test[.]js$/.test(path.basename(p)));
   const waapi = js.filter(f => /\.animate\(/.test(fs.readFileSync(f, 'utf8'))).map(rel);
