@@ -16,13 +16,13 @@
    a thing to replay from a cache, and the queue in the page is what handles
    being offline. */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'tooway-clock-' + VERSION;
 
 const SHELL = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png',
-  '../../tools/_lib/supabase-config.js',
+  '../../tools/_lib/supabase-config.js?v=1',
 ];
 
 self.addEventListener('install', e => {

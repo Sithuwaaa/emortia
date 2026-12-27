@@ -10,6 +10,14 @@
   else root.SCRIPTVERSIONS = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
   return {
+    "tools/_lib/access-config.js": {
+      "version": 1,
+      "hash": "b141329f7e6380efcf8c289729ee71392eddec630a53a826c6618983a8ccd46b"
+    },
+    "tools/_lib/access.js": {
+      "version": 1,
+      "hash": "2b5c9136c270e3ad817e8f1002ee50390fa9656a3ab1b889531e475a1d28c983"
+    },
     "tools/_lib/ask.js": {
       "version": 1,
       "hash": "86d1db8bc86a05c6c2874ed63bd862784aa0fb2c98a1892402f29da2a45dc296"
@@ -30,9 +38,21 @@
       "version": 1,
       "hash": "0c4f28e0c6b60b8049a9c07a6500fc8912bf7e89f67d5e72cc7e72bca315cddd"
     },
+    "tools/_lib/owner-config.js": {
+      "version": 1,
+      "hash": "dab2a678cb6bb5c436b61b72e7f2f4b3091380fb3c1ba526a2eb192588be4c11"
+    },
+    "tools/_lib/owner.js": {
+      "version": 1,
+      "hash": "0bc988aafe9bbb2ed258f77a1fd620f34da3299fc6dcb79d947d9474d3c71287"
+    },
     "tools/_lib/skins/aurora.js": {
       "version": 3,
       "hash": "6cf21389b8c2e9dff543857903c8cd44c8336abbef5311013d8d6137984b86fa"
+    },
+    "tools/_lib/supabase-config.js": {
+      "version": 1,
+      "hash": "4fead3a54133257429ba49f5744530b3c2c931ef9856f45324efc9eb8e918c19"
     },
     "tools/_lib/xlsx.js": {
       "version": 1,
