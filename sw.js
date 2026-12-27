@@ -31,7 +31,7 @@
 
    Anything not matched by those falls through to the network untouched. */
 
-const VERSION = 'v179';
+const VERSION = 'v180';
 
 const SHELL   = 'emortia-shell-' + VERSION;   // HTML and JS, the fallback copy
 const STATIC  = 'emortia-static-' + VERSION;  // images and fonts
@@ -39,8 +39,17 @@ const AUDIO   = 'emortia-audio';              // songs, saved by hand, kept acro
 const MINE    = [SHELL, STATIC, AUDIO];
 
 /* Enough to open the door when there is no network at all. Everything else
-   arrives in the cache by being used. */
-const DOOR = ['/', '/index.html', '/404.html'];
+   arrives in the cache by being used.
+
+   /app/ IS THE ANDROID APP'S ONLY DOOR, which is why it is here and the
+   rest of the site is not. The installed shell opens
+   https://emortia.com/app/ and nothing else; cached-on-use was enough for
+   a browser, where somebody has already been to the page before they need
+   it offline, and is not enough for an app, where the first launch after
+   an install and the first launch after every deploy - activate deletes
+   every cache that is not this VERSION - would be the launch with nothing
+   to serve. Crews open this on sites with bad reception. */
+const DOOR = ['/', '/index.html', '/404.html', '/app/'];
 
 /* The files the old worker froze. They get no special case here, and that
    is deliberate: network-first is the fix, and offline they still have to
