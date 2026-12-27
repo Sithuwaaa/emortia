@@ -16,6 +16,7 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "The app", "short_name": "App", "url": "/app/" },
     { "name": "Tools", "short_name": "Tools", "url": "/tools/" },
     { "name": "Poetry", "short_name": "Poetry", "url": "/poetry" },
     { "name": "Music", "short_name": "Music", "url": "/music" }
