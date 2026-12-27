@@ -48,9 +48,11 @@
      scoped   the later rule narrows to a state or a view that genuinely
               wants the other value - the shape is there, the harm is not
 
-   No browser and no network - this reads the files. */
+   No browser and no network - this reads the files, and asks git which
+   ones are ours. */
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -61,20 +63,45 @@ const is = (label, got, want) => {
   fail++; console.log('FAIL ' + label + '\n  got  ' + a + '\n  want ' + b);
 };
 
-/* ---- every page that ships ---------------------------------------- */
+/* ---- every page that ships ----------------------------------------
+   THE LIST COMES FROM GIT, NOT FROM WALKING THE DISK. "Every page that
+   ships" means every page in the repository, because GitHub Pages serves
+   the repository - so the question "which pages ship" and the question
+   "which files does git track" are the same question, and only one of
+   them has an answer written down.
+
+   This walked the tree and skipped three names: .git, node_modules,
+   .work. It therefore read four pages that do not ship and that nobody
+   here wrote - Capacitor's android/app/src/main/assets/public/index.html
+   and its build copy, Gradle's generated problems report, and
+   www-unused/index.html. All four are gitignored. They do not reach
+   emortia.com and nobody will ever edit one.
+
+   None of them produced a finding, which is luck and not a design:
+   DECLARED below is compared by exact equality, so one generated page
+   with a media rule an unconditional rule undoes turns this red. Proven
+   on 27 December: a page under android/build/ with
+   @media (max-width:700px){.x{display:none}} followed by .x{display:block}
+   added exactly one line to `got` and the assertion failed.
+
+   SO WHY NOT ADD android/ AND www-unused/ TO THE SKIP LIST. Because the
+   next directory will not be called either of those. Those three names
+   were each added after something walked into it, and .gitignore already
+   says which files are ours in one place the whole project agrees on.
+   Same move as regex.test.js, same reason, same week. */
 function pageList(root) {
-  const out = [];
-  const walk = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-      if (e.name === '.git' || e.name === 'node_modules' || e.name === '.work') continue;
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      /* __fixture.html files are test scaffolding, not pages */
-      else if (/\.html$/.test(e.name) && !/^__/.test(e.name)) out.push(p);
-    }
-  };
-  walk(root);
-  return out;
+  return execSync('git ls-files "*.html"', { cwd: root, encoding: 'utf8', maxBuffer: 1e9 })
+    .split('\n').map(s => s.trim()).filter(Boolean)
+    /* __fixture.html files are test scaffolding, not pages. They are
+       gitignored too, so this is belt and braces - but mkfixture.js
+       writes them into tools/, where real pages live, and the day one of
+       those gets committed by accident is the day this line earns its
+       keep. */
+    .filter(rel => !/^__/.test(path.basename(rel)))
+    .map(rel => path.join(root, rel))
+    /* tracked but deleted in this working tree: there is no page to read */
+    .filter(p => fs.existsSync(p))
+    .sort();
 }
 
 /* ---- the page's stylesheet, in the order the browser reads it ------

@@ -27,6 +27,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -51,17 +52,54 @@ const is = (name, got, want) => {
   fail++; console.log('FAIL ' + name + '\n  got  ' + a + '\n  want ' + b);
 };
 
+/* WHICH FILES ARE OURS: GIT SAYS, NOT A WALK OF THE DISK.
+
+   Both scans in this file - this one for .css and .html, and the
+   JavaScript one further down - used to walk the tree and skip three
+   names: node_modules, .git, .work. Everything else on disk was read as
+   though we had written it.
+
+   We had not. On 27 December the list included Capacitor's generated
+   assets under android/, Gradle's problems report, www-unused/index.html
+   and 945KB of minified SheetJS in .tools/ - every one of them
+   gitignored, none of it edited here, and the android/ ones present only
+   on a machine where somebody has built the APK.
+
+   That is not a theoretical reach. Both scans below assert exact
+   equality - KNOWN_BARE may only shrink, and waapi must be exactly the
+   one file of ours that uses the Web Animations API. Proven on 27
+   December with two throwaway files under android/build/: a .css with a
+   bare @keyframes took `bare` past KNOWN_BARE, and a .js calling
+   .animate() was added to waapi, four failures in all. A generated
+   bundle that animates would have failed a test about whether OUR
+   animations can be stopped - and the failure would have appeared only
+   for whoever had run the build.
+
+   .gitignore already states which files are ours. Asking it here means a
+   directory ignored tomorrow leaves this scan tomorrow, decided by the
+   person who ignored it. Same change as regex.test.js and
+   media-override.test.js, same week, same reason.
+
+   WHAT THIS DOES NOT CLOSE, said plainly: tools/_lib/vendor/ is TRACKED.
+   git hands over 220KB of published supabase-js, so both scans still
+   read it. It does not animate today. If a vendored library ever ships
+   an .animate() call, waapi goes red about somebody else's code, and the
+   fix then is not here - see the note on the JavaScript scan below. */
 function files() {
-  const out = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.work') continue;
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.(css|html)$/.test(e.name)) out.push(p);
-    }
-  })(ROOT);
-  return out;
+  return tracked(/\.(css|html)$/);
+}
+
+/* Tracked files matching a pattern, as absolute paths. `git ls-files`
+   reads the index rather than HEAD, so a file is in scope the moment it
+   is staged - which is before the pre-commit hook runs this suite. */
+function tracked(re) {
+  return execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9 })
+    .split('\n').map(s => s.trim()).filter(Boolean)
+    .filter(r => re.test(r))
+    .map(r => path.join(ROOT, r))
+    /* tracked but deleted in this working tree: nothing to read, and a
+       file that is not there cannot animate */
+    .filter(p => fs.existsSync(p));
 }
 
 const rel = f => path.relative(ROOT, f).replace(/\\/g, '/');
@@ -159,17 +197,26 @@ for (const f of ['tools/_lib/motion.css', 'tools/_lib/theme.css']) {
    30 November. Moving motion into JavaScript must not be a way out of
    the one rule this file exists to keep. Anything calling .animate()
    has to say how to stop; there is no exemption list, because today
-   nothing needs one and a list is where things go to be forgotten. */
+   nothing needs one and a list is where things go to be forgotten.
+
+   THAT CLAIM IS NOW LOAD-BEARING AND HAS ONE KNOWN HOLE. "No exemption
+   list" is a statement about OUR code, and the file list is what decides
+   whose code this is. Taking it from git removes the gitignored
+   libraries - .tools/xlsx.js, 945KB of SheetJS, was being read here -
+   but tools/_lib/vendor/supabase-js-2.119.0.js is tracked, and git hands
+   it over. 220KB of somebody else's published build, measured today at
+   zero .animate( calls.
+
+   If a vendored library ever adds one, this assertion fails and the
+   failure says nothing true about our motion. The fix then is NOT to add
+   it to an exemption list here: it is that `vendor` names a category -
+   published builds we pin and never hand-edit - and the category belongs
+   in the file list, the way regex.test.js keeps SKIP for exactly this
+   reason. That is a decision about what this scan is for, not a patch,
+   and it is not being taken today because nothing needs it. Written down
+   so that the day it does, the question is already framed. */
 {
-  const js = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.work') continue;
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.js$/.test(e.name) && !/[.]test[.]js$/.test(e.name)) js.push(p);
-    }
-  })(ROOT);
+  const js = tracked(/\.js$/).filter(p => !/[.]test[.]js$/.test(path.basename(p)));
   const waapi = js.filter(f => /\.animate\(/.test(fs.readFileSync(f, 'utf8'))).map(rel);
   const bareJs = waapi.filter(f => !honours(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   console.log('\n  --- and the same rule for JavaScript ---');
