@@ -265,7 +265,27 @@ function get(k, d){ try { var v = localStorage.getItem(k); return v === null ? d
    they are on the clock.
 
    A write that fails is not an edge case to be tidied away. It is the one
-   moment this whole file is built around. */
+   moment this whole file is built around.
+
+   TESTING THIS - READ BEFORE WRITING ANY STORAGE TEST
+
+   A quota test served from localhost cannot fail. The browser gives
+   localhost a share of the free disk rather than the ordinary cap: it
+   reported a quota of 47,561 MB here, and 49.5 MB of padding went in
+   without a murmur. Served from the machine's own address instead, the
+   same browser and the same page threw QuotaExceededError at 49.95 MB.
+   A real cap of roughly 50 MB, hidden behind an apparent 47 GB.
+
+   So the first attempt to prove the line below passed, having tested
+   nothing at all. Serve the page from a plain origin, not localhost,
+   and fill it until setItem genuinely throws.
+
+   This is the third time this project has been caught by an instrument
+   that cannot report failure - clip-path not moving
+   getBoundingClientRect was the same shape, and so was asserting on the
+   shape of a return value rather than its contents. A check that cannot
+   come back red is not a check. Before trusting a green one, make it go
+   red on purpose. */
 function put(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
 function drop(k){ try { localStorage.removeItem(k); } catch(e){} }
 
