@@ -37,6 +37,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 let pass = 0, fail = 0;
 function is(label, got, want) {
@@ -224,18 +225,57 @@ const hidden = name => name.charAt(0) === '.';
    would be the one false positive the whole design is trying to avoid. */
 const SELF = path.resolve(__filename);
 
-function walk(dir, out) {
-  for (const name of fs.readdirSync(dir)) {
-    if (SKIP.has(name) || hidden(name)) continue;
-    const p = path.join(dir, name);
-    const st = fs.statSync(p);
-    if (st.isDirectory()) walk(p, out);
-    else if (/\.(js|mjs|html)$/.test(name) && p !== SELF) out.push(p);
-  }
-  return out;
-}
+/* WHERE THE FILE LIST COMES FROM, AND WHY IT IS NOT A WALK OF THE DISK.
 
-const files = walk(ROOT, []);
+   This used to read the directory tree with readdirSync and skip the five
+   names above. On 27 December it failed, correctly, on
+
+     android/build/reports/problems/problems-report.html:658
+       new RegExp("[\\^$*+?.()|[\]{}]", ...)
+
+   which is Gradle's own generated problems report. The finding was right
+   about the file and wrong about the file being any of our business.
+   android/ is gitignored: it is Capacitor scaffolding that
+   `npm run android:add` rebuilds from nothing, it is not served, and
+   nobody here will ever edit a byte of it.
+
+   What makes that case worth writing down rather than just fixing: the
+   report exists ONLY on a machine where someone has built the APK. CI
+   clones fresh, so CI was green. Anyone who had not built was green. The
+   suite went red on exactly one working tree - the one belonging to the
+   person who had done the thing the repository asks him to do. A guard
+   that fires only at the person doing the work is a guard that gets
+   switched off, and then it guards nothing.
+
+   SO WHY NOT JUST ADD 'build' TO SKIP ABOVE. Because the next one will not
+   be called build. Every one of the five names in SKIP was added after
+   something walked into it; android/ would have been the sixth, and a
+   Gradle cache, a www-unused, or whatever the next tool writes would be
+   the seventh - each discovered the same way, by a red suite on somebody's
+   machine, hours after it was anybody's problem. .gitignore already says,
+   in the one place the whole project agrees on, which files are ours.
+   Asking git means a directory ignored tomorrow is excluded here tomorrow,
+   by the person who ignored it, without them ever learning this file
+   exists. The same move has already replaced three hard-coded page lists
+   in this repository; this is the fourth.
+
+   THIS DOES NOT NARROW WHAT GETS CHECKED BEFORE A COMMIT. `git ls-files`
+   reads the index, not HEAD, so a brand-new file is scanned the moment it
+   is staged - which is before the pre-commit hook runs the suite. There is
+   no window in which a new file is committed unscanned.
+
+   SKIP AND hidden() STAY, and still apply, because `vendor` is TRACKED.
+   git will hand over 220KB of published supabase-js quite happily; only we
+   know we do not write it. Ignoring and vendoring are different questions
+   and both still get asked. */
+const files = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9 })
+  .split('\n').map(s => s.trim()).filter(Boolean)
+  .filter(rel => /\.(js|mjs|html)$/.test(rel))
+  .filter(rel => !rel.split('/').some(seg => SKIP.has(seg) || hidden(seg)))
+  .map(rel => path.join(ROOT, rel))
+  /* tracked but deleted in this working tree: there is nothing to read,
+     and a file that does not exist has no regexes in it */
+  .filter(p => p !== SELF && fs.existsSync(p));
 const fromString = [];
 const stripped = [];
 
