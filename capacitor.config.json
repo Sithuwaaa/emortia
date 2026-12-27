@@ -6,7 +6,7 @@
     "allowMixedContent": false
   },
   "server": {
-    "url": "https://emortia.com",
+    "url": "https://emortia.com/app/",
     "androidScheme": "https",
     "cleartext": false
   }
