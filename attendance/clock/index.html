@@ -253,7 +253,20 @@ var $ = function (id) { return document.getElementById(id); };
 /* ---- what the device remembers ---- */
 var K = { token:'tw.clock.token', person:'tw.clock.person', queue:'tw.clock.queue', noInstall:'tw.clock.noinstall' };
 function get(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
-function put(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+/* put() SAYS WHETHER IT STORED, and any caller holding something it cannot
+   get back again has to look at the answer.
+
+   This used to swallow the error. The queue further down exists because
+   this site once lost a field record to a save that failed quietly - its
+   own comment says so - and a bare catch here put that exact failure back
+   inside it: localStorage full, setItem throws, nothing is written, and
+   the screen still says "Clocked in." The photograph only ever existed in
+   a local variable, so it is gone, and the person walks away believing
+   they are on the clock.
+
+   A write that fails is not an edge case to be tidied away. It is the one
+   moment this whole file is built around. */
+function put(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
 function drop(k){ try { localStorage.removeItem(k); } catch(e){} }
 
 /* The token arrives in the address once and is kept, so the installed icon -
@@ -487,14 +500,16 @@ function newId(){
 }
 
 function queue(){ try { return JSON.parse(get(K.queue, '[]')) || []; } catch(e){ return []; } }
-function setQueue(q){ put(K.queue, JSON.stringify(q)); showQueue(); }
+function setQueue(q){ var stored = put(K.queue, JSON.stringify(q)); showQueue(); return stored; }
 function showQueue(){
   var n = queue().length;
   $('qn').textContent = n;
   $('queue').classList.toggle('on', n > 0);
 }
 
-function enqueue(item){ var q = queue(); q.push(item); setQueue(q); }
+/* false means the punch is NOT on this device. Nothing may act as though
+   it is. */
+function enqueue(item){ var q = queue(); q.push(item); return setQueue(q); }
 
 var sending = false;
 function flush(){
@@ -509,7 +524,13 @@ function flush(){
       p_geo: item.geo || '', p_photo: item.photo, p_id: item.id })
     .then(function (r) {
       if (r && r.ok){
-        /* confirmed, and only now */
+        /* confirmed, and only now.
+           setQueue's answer is not checked here, and that is deliberate:
+           this write is strictly shorter than what is already stored, so
+           it cannot be the one that runs out of room - and if it somehow
+           failed, the item stays and is sent again, which the id below
+           turns into one extra request and never a second row. The write
+           that must be checked is the one that ADDS a punch. */
         var cur = queue().filter(function (x) { return x.id !== item.id; });
         setQueue(cur);
         sending = false;
@@ -548,7 +569,15 @@ $('go').addEventListener('click', function () {
       var item = { id:newId(), token:TOKEN, person:PERSON.id, kind:kind, geo:geo, photo:photo, at:Date.now() };
       /* Queued first, then sent. If the browser is killed between the two,
          the record is already on the device rather than nowhere. */
-      enqueue(item);
+      if (!enqueue(item)){
+        /* The device would not take it. The photograph lives only in the
+           variable above, so it is already lost - and the one thing that
+           must not happen is this screen saying the punch was taken.
+           Nothing below runs: the state does not move, and the words are
+           what actually happened. */
+        note('Not saved – this phone has no room left. Let the waiting photographs send, then take it again.', true);
+        return;
+      }
       /* Shown as done straight away: the photograph is taken and it is on
          the device, so from here it is the queue's job, not theirs. */
       STATE.state = kind === 'in' ? 'in' : 'out';
