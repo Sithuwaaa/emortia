@@ -160,6 +160,57 @@
     location.href = url.href;
   }, true);
 
+  /* ---- 3c. the Android back button ----
+
+     In the installed Android shell something has to answer the back press,
+     and until this was written nothing did: Capacitor's core has no back
+     handling of any kind - no onBackPressed, no OnBackPressedCallback, no
+     onBackInvokedCallback - so the press reached the bare Activity, which
+     finished it. One press quit the app from anywhere, including three
+     pages deep inside a tool, and relaunching went back to the start.
+
+     WHY THE ANSWER IS HERE AND NOT IN MainActivity. android/ is
+     gitignored and `cap sync` rewrites it, so a native override would be
+     wiped by the next build with nothing to say it had gone. This file is
+     loaded by /app/ and by every tool page, so one listener covers all of
+     them.
+
+     WHY THE LISTENER IS NOT OPTIONAL. @capacitor/app's Android side
+     enables its OnBackPressedCallback whether or not JavaScript is
+     listening, so it swallows the press either way. With no listener it
+     goes back when the WebView can and does NOTHING when it cannot -
+     which at /app/ would be a back button that is simply dead. The
+     "otherwise exit" half exists only because this says so.
+
+     NO BUNDLER, AND NONE NEEDED. Nothing on this site is bundled. The
+     native shell injects Capacitor.addListener and
+     Capacitor.nativeCallback before any page script runs and they reach
+     the native plugin directly; the npm package is installed so that
+     `cap sync` registers the Android half, and its JavaScript is never
+     served to a browser.
+
+     canGoBack is computed by the native WebView, which is the only thing
+     that actually knows. history.length is consulted only if a shell ever
+     sends no canGoBack: it counts forward entries too, so it is a
+     fallback and not a preference. */
+  var backWired = false;
+  function wireBack() {
+    var cap = window.Capacitor;
+    if (backWired || !cap || !cap.addListener || !cap.nativeCallback) return;
+    if (!cap.isNativePlatform || !cap.isNativePlatform()) return;
+    backWired = true;
+    cap.addListener('App', 'backButton', function (ev) {
+      var can = ev && typeof ev.canGoBack === 'boolean' ? ev.canGoBack : history.length > 1;
+      if (can) { history.back(); return; }
+      cap.nativeCallback('App', 'exitApp', {});
+    });
+  }
+  wireBack();
+  /* The bridge is injected ahead of page scripts, so the call above is
+     normally the one that lands. The retry costs one event and covers the
+     case where it is not. */
+  if (!backWired) window.addEventListener('load', wireBack);
+
   /* ---- 4. installing ----
      The event only fires where the browser is willing, and never once the
      app is already installed, so its arrival is the whole test. */
