@@ -616,7 +616,9 @@ html:not(#_) .lg-row .lg-st,html:not(#_) .lg-hrow>span:nth-child(5){margin-left:
 <style id="fit-devices">
 /* EVERY SCREEN (27 Dec 2026): the dashboard's side rail kept its 300px column on a phone, leaving the month 40px.
    Under 900px the rail and the sheet stack, as the Links page already does. */
-@media (max-width:900px){html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main{display:block !important}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .panel:not(.att-inbox){margin:14px 0 0 !important}}
+@media (max-width:900px){html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main{display:flex !important;flex-direction:column}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .panel:not(.att-inbox){margin:14px 0 0 !important;order:2}
+  /* the rail opens up on a phone, so the numbers, the month and the export stack in that order as before */
+  html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .dsh-rail{display:contents}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .dsh-rail > .dsh-stats{order:1}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .dsh-rail > .sec{order:3;margin-top:18px !important}html[data-att-tab="dash"]:not(#_):not(#__):not(#___) main > .dsh-rail > .xp{order:4}}
 </style>
 </head>
 <body>
@@ -1055,13 +1057,16 @@ function viewDash(){
       '<button class="dsh-sh' + (DSHAPE === 'tiles' ? ' on' : '') + '" data-shape="tiles">Tiles</button>' +
     '</div></div>';
 
-  h += '<div class="dsh-stats">' +
+  /* THE RAIL (30 Dec): the five numbers and the export in one column of their own, so on a wide
+     screen it scrolls by itself beside the month; att-dashscroll and the dsh-rail rules do the rest.
+     On a phone the rail is display:contents and the old order - numbers, month, export - comes back. */
+  h += '<div class="dsh-rail"><div class="dsh-stats">' +
     stat('Days worked', tot.p, expected ? ' / ' + expected : '', 'across ' + PEOPLE.length + ' people', 'var(--ok)') +
     stat('On time', onTime, tot.p ? ' / ' + tot.p : '', tot.p ? Math.round(onTime / tot.p * 100) + '% of days worked' : 'nothing yet', 'var(--ok)') +
     stat('Late', tot.late, '', tot.late === 1 ? 'one arrival after ' + A.hm(A.lateAfter(SHIFT, GRACE)) : 'arrivals after ' + A.hm(A.lateAfter(SHIFT, GRACE)), 'var(--warn)') +
     stat('Absent', tot.a, '', 'no photo, no leave', 'var(--bad)') +
     stat('On leave', tot.lv, '', 'days marked by the office', 'var(--accent)') +
-    '</div>';
+    '</div>' + viewExport() + '</div>';
 
   const legend = '<div class="dsh-key">' +
     '<span><i style="background:var(--ok)"></i>Present</span>' +
@@ -1136,9 +1141,8 @@ function viewDash(){
         '<b>' + (r.rate == null ? '—' : r.rate + '%') + '</b></div></div>';
     });
   });
-  /* The export panel lives under the month, because that is where the office
-     is standing when it decides it wants one. */
-  return h + '</div></div></div>' + viewExport();
+  /* the export is in the rail, opened above (on a phone it still comes after the month) */
+  return h + '</div></div></div>';
 }
 
 
@@ -1984,7 +1988,7 @@ function wireOffice(sheet, late){
 
   const sel = $('day'); if (sel) sel.onchange = () => { DAY = sel.value; refresh(); };
   document.querySelectorAll('[data-xwhom]').forEach(b => b.onclick = () => {
-    XWHOM = b.dataset.xwhom;
+    XWHOM = b.dataset.xwhom; XMOPEN = false; XMQ = '';
     if (XWHOM === 'person' && !XWHO && PEOPLE.length) XWHO = PEOPLE[0].id;
     paint();
   });
@@ -2004,22 +2008,37 @@ function wireOffice(sheet, late){
   if (xt) xt.onchange = () => { XTO = xt.value || XTO; paint(); };
   const wh = $('xwho'); if (wh) wh.onchange = () => { XWHO = wh.value; };
 
-  /* the selection. Each of these repaints, because the caption, the crew
-     buttons and the two export buttons all read the same list. */
-  document.querySelectorAll('[data-xpick]').forEach(b => b.onclick = () => {
-    const id = b.dataset.xpick, i = XPICK.indexOf(id);
-    if (i > -1) XPICK.splice(i, 1); else XPICK.push(id);
-    paint(); });
-  document.querySelectorAll('[data-xcrew]').forEach(b => b.onclick = () => {
-    const crew = b.dataset.xcrew;
-    const ids = PEOPLE.filter(p => A.crewOfPerson(p) === crew).map(p => p.id);
-    /* a crew already wholly in comes out; anything else goes wholly in */
-    const all = ids.length && ids.every(id => XPICK.indexOf(id) > -1);
-    if (all) XPICK = XPICK.filter(id => ids.indexOf(id) < 0);
-    else ids.forEach(id => { if (XPICK.indexOf(id) < 0) XPICK.push(id); });
-    paint(); });
-  const pa = $('xpall'); if (pa) pa.onclick = () => { XPICK = PEOPLE.map(p => p.id); paint(); };
-  const pn = $('xpnone'); if (pn) pn.onclick = () => { XPICK = []; paint(); };
+  /* the Custom field: open and close, search, tick a person or a crew */
+  const xm = $('xm');
+  if (xm){
+    const list = xm.querySelector('.xm-list'), q = $('xmq');
+    const setOpen = on => { XMOPEN = on; list.hidden = !on; xm.classList.toggle('open', on);
+      $('xmb').setAttribute('aria-expanded', on); if (on && q) setTimeout(() => q.focus(), 0); };
+    xm._close = () => setOpen(false);
+    $('xmb').onclick = () => setOpen(!XMOPEN);
+    $('xmdone').onclick = () => { setOpen(false); $('xmb').focus(); };
+    if (q){ q.oninput = () => { XMQ = q.value; const o = $('xmo'); if (o) o.innerHTML = xmRows(); };
+      q.onkeydown = e => { if (e.key === 'Escape'){ setOpen(false); $('xmb').focus(); } }; }
+    if (XMOPEN && q) setTimeout(() => { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 0);
+    $('xmo').onclick = e => {
+      const one = e.target.closest('[data-xm]'), cr = e.target.closest('[data-xmcrew]');
+      if (one){ const id = one.dataset.xm, i = XPICK.indexOf(id);
+        if (i > -1) XPICK.splice(i, 1); else XPICK.push(id); }
+      else if (cr){
+        const qq = XMQ.trim().toLowerCase();
+        /* the crew as the list shows it - a search narrows what Tick all takes */
+        const ids = PEOPLE.filter(p => A.crewOfPerson(p) === cr.dataset.xmcrew &&
+          (!qq || (p.name + ' ' + (p.role || '')).toLowerCase().indexOf(qq) > -1)).map(p => p.id);
+        /* a crew already wholly in comes out; anything else goes wholly in */
+        const all = ids.length && ids.every(id => XPICK.indexOf(id) > -1);
+        if (all) XPICK = XPICK.filter(id => ids.indexOf(id) < 0);
+        else ids.forEach(id => { if (XPICK.indexOf(id) < 0) XPICK.push(id); });
+      } else return;
+      xmSync();
+    };
+  }
+  const pa = $('xpall'); if (pa) pa.onclick = () => { XPICK = PEOPLE.map(p => p.id); xmSync(); };
+  const pn = $('xpnone'); if (pn) pn.onclick = () => { XPICK = []; xmSync(); };
   const x = $('xls'); if (x) x.onclick = () => exportXlsx();
   const xp = $('xpng'); if (xp) xp.onclick = () => exportXlsx(true);
   /* One picture, fetched when it is asked for and kept for the rest of the
@@ -2457,37 +2476,28 @@ function viewExport(){
   let h = '<div class="sec">Export</div><div class="xp">';
 
   h += '<div class="xp-row"><span class="xp-lab">About</span><div class="xp-seg">' +
-    [['team','The whole team'],['some','Some of them'],['person','One person']].map(o =>
+    [['team','The Whole Team'],['person','One Person'],['some','Custom']].map(o =>
       '<button class="xp-b' + (XWHOM === o[0] ? ' on' : '') + '" data-xwhom="' + o[0] + '">' +
       o[1] + '</button>').join('') + '</div></div>';
 
   if (XWHOM === 'some'){
-    /* A CHIP A PERSON, GROUPED THE WAY EVERYTHING ELSE IS. The office asks
-       for a crew's month far more often than for a list of names it typed
-       out, so each crew heading is itself the button that takes the whole
-       crew - and the chips underneath let one person be dropped from it.
-
-       The count is in the caption rather than only in the chips, because
-       nine of twenty-one selected looks much like eleven at a glance. */
-    const picked = pickedPeople();
-    const inPick = id => XPICK.indexOf(id) > -1;
-    h += '<div class="xp-row xp-pickrow"><span class="xp-lab">Who</span>' +
-      '<div class="xp-pickacts">' +
-        '<button type="button" class="xp-mini" id="xpall">Everybody</button>' +
-        '<button type="button" class="xp-mini" id="xpnone"' +
-          (picked.length ? '' : ' disabled') + '>Clear</button></div></div>';
-    A.groupByCrew(PEOPLE).forEach(gr => {
-      const all = gr.people.every(p => inPick(p.id));
-      h += '<div class="xp-pick">' +
-        '<button type="button" class="xp-crew' + (all ? ' on' : '') + '" data-xcrew="' +
-          esc(gr.crew) + '" title="' + (all ? 'Drop' : 'Take') + ' the whole crew">' +
-          esc(gr.crew) + ' \u00b7 ' + gr.people.length + '</button>' +
-        '<div class="xp-chips">' + gr.people.map(p =>
-          '<button type="button" class="tm-chip' + (inPick(p.id) ? ' on' : '') +
-          '" data-xpick="' + esc(p.id) + '" aria-pressed="' + (inPick(p.id) ? 'true' : 'false') +
-          '">' + esc(p.name) + '</button>').join('') + '</div></div>';
-    });
+    /* CUSTOM: THE ONE PERSON DROP-DOWN, WITH A TICK FOR EACH NAME. The
+       chips filled the card with twenty-one buttons; this is one field that
+       says who is in, and opens downwards into the same searchable list the
+       One Person field uses, grouped by crew. A crew heading ticks or
+       unticks the whole crew. Ticking does not repaint the panel - the list,
+       its scroll and the search stay where they are - xmSync() updates the
+       field, the counts and the two buttons in place. */
+    h += '<div class="xp-row"><span class="xp-lab">Who</span>' + xmField() + '</div>';
   }
+
+  /* THE SAME SLOT FOR ALL THREE. One Person and Custom each put a field
+     here; The Whole Team had none, so the card jumped shorter on that one
+     choice. It gets a field too - not one to open, just the one saying who
+     goes out - and the card keeps one height whichever is chosen. */
+  if (XWHOM === 'team')
+    h += '<div class="xp-row"><span class="xp-lab">Who</span><div class="xsel xm-all"><div class="xsel-btn">' +
+      '<span>Everyone on the roster <i>\u00b7 ' + esc(plural(PEOPLE.length, 'person', 'people')) + '</i></span></div></div></div>';
 
   if (XWHOM === 'person'){
     h += '<div class="xp-row"><span class="xp-lab">Who</span>' +
@@ -2500,15 +2510,15 @@ function viewExport(){
 
   h += '<div class="xp-row"><span class="xp-lab">Covering</span><div class="xp-seg">' +
     /* a week was the one shape nobody asked for twice; any stretch at all replaces it */
-    [['day','A day'],['month','A month'],['custom','Custom']].map(o =>
+    [['day','A day'],['month','A month'],['custom','From \u2013 to']].map(o =>
       '<button class="xp-b' + (XPERIOD === o[0] ? ' on' : '') + '" data-xper="' + o[0] + '">' +
       o[1] + '</button>').join('') + '</div></div>';
 
   if (XPERIOD === 'custom'){
     const top = esc(A.dstr(new Date()));
-    h += '<div class="xp-row xp-two"><label class="xp-half"><span class="xp-lab">From</span>' +
+    h += '<div class="xp-row xp-two"><label class="xp-half"><span class="xp-fl">From</span>' +
       '<input type="date" id="xdate" class="xp-in" value="' + esc(XDATE) + '" max="' + top + '"></label>' +
-      '<label class="xp-half"><span class="xp-lab">To</span>' +
+      '<label class="xp-half"><span class="xp-fl">To</span>' +
       '<input type="date" id="xto" class="xp-in" value="' + esc(XTO) + '" min="' + esc(XDATE) + '" max="' + top + '"></label></div>';
   } else
   h += '<div class="xp-row"><span class="xp-lab">' +
@@ -2524,7 +2534,7 @@ function viewExport(){
      six people and an export of sixteen read identically before you open
      the file. Nobody picked is said plainly, and both buttons are off. */
   const none = XWHOM === 'some' && !pickedPeople().length;
-  h += '<div class="xp-out"><span>' + esc(whoWords()) + ' \u00b7 ' + esc(span.words) + '</span>' +
+  h += '<div class="xp-out"><span id="xpsum"><b>' + esc(whoWords()) + '</b> \u00b7 ' + esc(span.words) + '</span>' +
     '<button class="lk-btn go" id="xls"' + (none ? ' disabled' : '') + '>' +
     (BUSY ? 'Working\u2026' : 'Export to Excel') +
     '</button><button class="lk-btn" id="xpng"' + (none ? ' disabled' : '') +
@@ -2537,6 +2547,54 @@ function viewExport(){
    Always derived from PEOPLE rather than trusted from XPICK, so an id left
    behind by somebody taken off the roster cannot reach the export. */
 function pickedPeople(){ return PEOPLE.filter(p => XPICK.indexOf(p.id) > -1); }
+
+/* The Custom field and its list. XMOPEN and XMQ keep the list open, and its
+   search, across a repaint of the panel caused by anything else. */
+let XMOPEN = false, XMQ = '';
+function xmLabel(){
+  const k = pickedPeople();
+  if (!k.length) return '<span class="xm-ph">Tick the people to include</span>';
+  return '<span class="xm-av">' + k.slice(0, 3).map(p => '<i>' + esc((p.name || '?').charAt(0)) + '</i>').join('') +
+    (k.length > 3 ? '<i class="xm-more">+' + (k.length - 3) + '</i>' : '') + '</span><span>' + esc(whoWords()) + '</span>';
+}
+function xmRows(){
+  const q = XMQ.trim().toLowerCase();
+  const tick = (on, half) => '<span class="xm-tk' + (on ? ' on' : half ? ' half' : '') + '"></span>';
+  let h = '', n = 0;
+  A.groupByCrew(PEOPLE).forEach(gr => {
+    const ps = gr.people.filter(p => !q || (p.name + ' ' + (p.role || '')).toLowerCase().indexOf(q) > -1);
+    if (!ps.length) return; n += ps.length;
+    const k = ps.filter(p => XPICK.indexOf(p.id) > -1).length;
+    h += '<button type="button" class="xm-crew" data-xmcrew="' + esc(gr.crew) + '">' + tick(k === ps.length, k > 0) +
+      '<span>' + esc(gr.crew) + ' \u00b7 ' + ps.length + '</span><em>' + (k === ps.length ? 'Untick all' : 'Tick all') + '</em></button>' +
+      ps.map(p => { const on = XPICK.indexOf(p.id) > -1;
+        return '<button type="button" class="xsel-opt xm-opt' + (on ? ' on' : '') + '" data-xm="' + esc(p.id) +
+          '" role="option" aria-selected="' + on + '">' + tick(on) + esc(p.name) + (p.role ? '<i>' + esc(p.role) + '</i>' : '') +
+          '</button>'; }).join('');
+  });
+  return n ? h : '<div class="xsel-none">Nobody by that name</div>';
+}
+function xmField(){
+  const k = pickedPeople().length;
+  return '<div class="xsel xm' + (XMOPEN ? ' open' : '') + '" id="xm"><button type="button" class="xsel-btn" id="xmb" ' +
+    'aria-haspopup="listbox" aria-expanded="' + XMOPEN + '">' + xmLabel() + '</button>' +
+    '<div class="xsel-list xm-list" role="listbox" aria-multiselectable="true"' + (XMOPEN ? '' : ' hidden') + '>' +
+    '<div class="xsel-qw"><input class="xsel-q" id="xmq" type="text" placeholder="Search a name or a role" autocomplete="off" spellcheck="false" value="' + esc(XMQ) + '"></div>' +
+    '<div class="xsel-opts" id="xmo">' + xmRows() + '</div>' +
+    '<div class="xm-foot"><span id="xmn"><b>' + k + '</b> of ' + PEOPLE.length + ' ticked</span>' +
+    '<button type="button" class="xp-mini" id="xpall">Everybody</button>' +
+    '<button type="button" class="xp-mini" id="xpnone"' + (k ? '' : ' disabled') + '>Clear</button>' +
+    '<button type="button" class="xp-mini xm-done" id="xmdone">Done</button></div></div></div>';
+}
+/* after a tick: the rows, the field, the count and the export line, without a repaint */
+function xmSync(){
+  const o = $('xmo'); if (o){ const st = o.scrollTop; o.innerHTML = xmRows(); o.scrollTop = st; }
+  const b = $('xmb'); if (b) b.innerHTML = xmLabel();
+  const k = pickedPeople().length, n = $('xmn'); if (n) n.innerHTML = '<b>' + k + '</b> of ' + PEOPLE.length + ' ticked';
+  const pn = $('xpnone'); if (pn) pn.disabled = !k;
+  const sm = $('xpsum'); if (sm) sm.innerHTML = '<b>' + esc(whoWords()) + '</b> \u00b7 ' + esc(exportSpan().words);
+  ['xls', 'xpng'].forEach(id => { const e = $(id); if (e) e.disabled = !k; });
+}
 
 /* Who the sheet is about, in words - the other half of what exportSpan says. */
 function whoWords(){
@@ -3012,7 +3070,11 @@ window.DB.attendSubscribe(p => {
     });
   }
   let q=0; const run=()=>{ cancelAnimationFrame(q); q=requestAnimationFrame(()=>GROUPS.forEach(g=>place(...g))); };
-  new MutationObserver(ms=>{ if(ms.some(m=>!(m.target.classList&&m.target.classList.contains('att-bub-el')))) run(); })
+  /* a repaint of a panel is placed at once, inside the observer - which runs before the browser
+     draws - rather than on the next frame: on the next frame the chosen button was drawn for one
+     frame with no capsule under it, its dark label on the dark bar, and that was the flicker on
+     every click in the export (30 Dec) */
+  new MutationObserver(ms=>{ if(ms.some(m=>!(m.target.classList&&m.target.classList.contains('att-bub-el')))){ cancelAnimationFrame(q); GROUPS.forEach(g=>place(...g)); } })
     .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   addEventListener('resize',run); document.fonts&&document.fonts.ready.then(run); run();
   /* the header frosts only once the page has moved */
@@ -3196,14 +3258,13 @@ html:not(#_):not(#__) .xp .xp-row{margin-bottom:8px}
 html:not(#_):not(#__) .xp .xp-seg{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
 html:not(#_):not(#__) .xp .xp-seg > button{text-align:center;min-width:0;white-space:normal;padding-left:8px;padding-right:8px;line-height:1.15}
 html:not(#_):not(#__) .xp .xp-in{width:100%;box-sizing:border-box}
-html:not(#_):not(#__) .xp .xp-out{margin:12px -14px 0 !important;padding:0 !important;border:0 !important;display:grid !important;grid-template-columns:1fr}
-html:not(#_):not(#__) .xp .xp-out span{padding:0 16px 10px;font-size:13px}
-html:not(#_):not(#__) .xp #xls{height:54px;border-radius:0 0 23px 23px !important;width:100%;font-size:15.5px !important}
 /* the two dates of a custom stretch, one under the other; their small labels stay, so From and To can be told apart */
-html:not(#_):not(#__) .xp .xp-two{display:grid !important;grid-template-columns:1fr;gap:8px}
-html:not(#_):not(#__) .xp .xp-half{display:flex;flex-direction:column;gap:5px;min-width:0}
-html:not(#_):not(#__) .xp .xp-half .xp-lab{display:block !important;font-size:10px;padding-left:6px}
-html:not(#_):not(#__) .xp .xp-half .xp-in{padding:9px 10px;font-size:13.5px}
+/* From and To side by side, each label sitting on its field's top edge - one row, the same
+   height as the single date or month field, so choosing From - to does not grow the card (30 Dec) */
+html:not(#_):not(#__) .xp .xp-two{display:grid !important;grid-template-columns:1fr 1fr;gap:8px}
+html:not(#_):not(#__) .xp .xp-half{position:relative;display:block;min-width:0}
+html:not(#_):not(#__) .xp .xp-fl{position:absolute;top:-6px;left:10px;z-index:1;padding:0 5px;font:400 9px/12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--card);border-radius:4px;pointer-events:none}
+html:not(#_):not(#__) .xp .xp-half .xp-in{padding-left:10px;padding-right:6px;min-width:0}
 /* the person picker: the page's own select, drawn as a field whose list opens downwards under it */
 html:not(#_):not(#__) .xsel{position:relative;width:100%}
 html:not(#_):not(#__) .xsel > select{position:absolute !important;inset:0;opacity:0;pointer-events:none}
@@ -3225,6 +3286,45 @@ html:not(#_):not(#__) .xsel-opt i{font-style:normal;font-weight:500;font-size:12
 html:not(#_):not(#__) .xsel-opt:hover,html:not(#_):not(#__) .xsel-opt.kb{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 html:not(#_):not(#__) .xsel-opt[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
 html:not(#_):not(#__) .xsel-opt[aria-selected="true"] i{color:inherit;opacity:.75}
+/* the Custom field (chosen S1, 30 Dec): the One Person field with a tick per name */
+html:not(#_):not(#__) .xm .xsel-btn{justify-content:flex-start}
+html:not(#_):not(#__) .xm .xsel-btn::after{margin-left:auto}
+html:not(#_):not(#__) .xm-ph{color:var(--muted);font-weight:500}
+html:not(#_):not(#__) .xm-av{display:flex;flex:none}
+html:not(#_):not(#__) .xm-av i{width:24px;height:24px;border-radius:50%;margin-left:-7px;display:grid;place-items:center;font:800 10.5px 'Hanken Grotesk',sans-serif;font-style:normal;color:var(--accent-ink);background:var(--accent);border:2px solid var(--card-2)}
+html:not(#_):not(#__) .xm-av i:first-child{margin-left:0}
+html:not(#_):not(#__) .xm-av i:nth-child(2){filter:hue-rotate(110deg)}
+html:not(#_):not(#__) .xm-av i:nth-child(3){filter:hue-rotate(210deg)}
+html:not(#_):not(#__) .xm-av i.xm-more{background:var(--card);color:var(--text);filter:none}
+html:not(#_):not(#__) .xm-list{max-height:none;overflow:visible;padding:0}
+html:not(#_):not(#__) .xm-list .xsel-qw{padding:8px 8px 4px}
+html:not(#_):not(#__) .xm-list .xsel-opts{max-height:272px;overflow-y:auto;padding:0 6px 6px;scrollbar-width:thin}
+html:not(#_):not(#__) .xm-crew{display:flex;align-items:center;gap:10px;width:100%;padding:12px 12px 6px;border:0;background:none;cursor:pointer;color:var(--muted);font:400 10.5px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;text-align:left}
+html:not(#_):not(#__) .xm-crew > span:not(.xm-tk){flex:1}
+html:not(#_):not(#__) .xm-crew em{font:700 11px 'Hanken Grotesk',sans-serif;letter-spacing:0;text-transform:none;font-style:normal;color:var(--accent)}
+html:not(#_):not(#__) .xm-opt{align-items:center}
+html:not(#_):not(#__) .xm-opt{gap:10px}
+html:not(#_):not(#__) .xm-opt .xm-tk{margin-right:2px}
+html:not(#_):not(#__) .xm-opt.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text)}
+html:not(#_):not(#__) .xm-opt.on i{color:var(--muted);opacity:1}
+html:not(#_):not(#__) .xm-tk{width:20px;height:20px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--text) 32%,transparent);display:grid;place-items:center;flex:none}
+html:not(#_):not(#__) .xm-tk.on{background:var(--accent);border-color:var(--accent)}
+html:not(#_):not(#__) .xm-tk.on::after{content:'';width:9px;height:5px;border:2px solid var(--accent-ink);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+html:not(#_):not(#__) .xm-tk.half{border-color:var(--accent)}
+html:not(#_):not(#__) .xm-tk.half::after{content:'';width:9px;height:2px;background:var(--accent)}
+html:not(#_):not(#__) .xm-foot{display:flex;align-items:center;gap:5px;padding:10px;border-top:1px solid var(--line)}
+html:not(#_):not(#__) .xm-foot span{margin-right:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+html:not(#_):not(#__) .xm-foot .xp-mini{padding:5px 9px;font-size:12px}
+html:not(#_):not(#__) .xm-foot b{color:var(--text)}
+html:not(#_):not(#__) .xm-done{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+html:not(#_):not(#__) .xm-all .xsel-btn{cursor:default}
+html:not(#_):not(#__) .xm-all .xsel-btn::after{display:none}
+html:not(#_):not(#__) .xm-all .xsel-btn i{font-style:normal;color:var(--muted);font-weight:500}
+/* the two export buttons side by side under the line saying what goes out (30 Dec) */
+html:not(#_):not(#__) .xp .xp-out{margin:14px 0 0 !important;padding:12px 0 14px !important;border-top:1px solid var(--line) !important;display:grid !important;grid-template-columns:1.4fr 1fr;gap:8px}
+html:not(#_):not(#__) .xp .xp-out span{grid-column:1 / -1;padding:0 2px 4px;font-size:13px}
+html:not(#_):not(#__) .xp .xp-out span b{color:var(--text);font-weight:700}
+html:not(#_):not(#__) .xp #xls,html:not(#_):not(#__) .xp #xpng{height:48px;border-radius:14px !important;width:100%;font-size:15px !important;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:0}
 /* the totals on the month sheet stay put at the right edge; only the days scroll under them */
 html:not(#_):not(#__) .dsh-tot{position:sticky;right:0;z-index:3;background:var(--card);align-self:stretch;box-shadow:-14px 0 14px -12px rgba(0,0,0,.6)}
 html[data-theme="light"]:not(#_):not(#__) .dsh-tot{background:#fff;box-shadow:-14px 0 14px -12px rgba(60,20,100,.25)}
@@ -3238,12 +3338,7 @@ html:not(#_):not(#__) .dsh-row .dsh-who[data-card]::after{content:'';margin-left
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E") center/contain no-repeat}
 html:not(#_):not(#__) .dsh-row .dsh-who[data-card]:hover::after{opacity:.7}
-/* the export's two ways out, side by side along the bottom: the spreadsheet, and the same thing as a picture */
-html:not(#_):not(#__) .xp .xp-out{grid-template-columns:1fr auto !important}
-html:not(#_):not(#__) .xp .xp-out span{grid-column:1/-1}
-html:not(#_):not(#__) .xp #xls{border-radius:0 0 0 23px !important}
-html:not(#_):not(#__) .xp #xpng{height:54px;border-radius:0 0 23px 0 !important;padding:0 22px !important;border:0 !important;border-left:1px solid color-mix(in srgb,var(--accent-ink) 25%,transparent) !important;
-  background:color-mix(in srgb,var(--accent) 72%,var(--card)) !important;color:var(--accent-ink) !important;font:700 15px 'Hanken Grotesk',sans-serif !important;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+/* the Image button's picture icon */
 html:not(#_):not(#__) .xp #xpng::before{content:'';width:17px;height:17px;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -4089,6 +4184,65 @@ html:not(#_):not(#__) .ai-feed.refilter > :nth-child(6){animation-delay:.15s}htm
   new MutationObserver(scan).observe(main, { childList: true, subtree: true }); scan();
 })();
 </script>
+<script id="att-dashscroll">
+/* The wide dashboard's two scrolls (30 Dec). The page repaints the dashboard on most clicks, which made both
+   cards jump back to the top and the sideways bar to the start; this keeps where each was, draws the month's
+   sideways bar along its top and the rail's bar down its edge (both draggable), and measures where the cards
+   begin so they end at the foot of the window. It runs inside the observer, before the browser draws, so a
+   repaint is never seen half-done. */
+(function(){
+  var main = document.getElementById('main'); if (!main) return;
+  var de = document.documentElement, wide = matchMedia('(min-width:901px)'), keep = { rt: 0, wt: 0, wl: 0 };
+  function drag(bar, horiz, box){
+    bar.addEventListener('pointerdown', function(e){
+      var B = box(); if (!B) return; e.preventDefault();
+      var th = bar.firstChild, r = bar.getBoundingClientRect();
+      var span = function(){ return horiz ? { s: B.scrollWidth - B.clientWidth, t: bar.clientWidth - th.offsetWidth }
+                                         : { s: B.scrollHeight - B.clientHeight, t: bar.clientHeight - th.offsetHeight }; };
+      if (e.target !== th){ var g = span(), p = horiz ? (e.clientX - r.left - th.offsetWidth / 2) : (e.clientY - r.top - th.offsetHeight / 2);
+        B[horiz ? 'scrollLeft' : 'scrollTop'] = g.s * Math.min(1, Math.max(0, p / g.t)); }
+      var a0 = horiz ? e.clientX : e.clientY, s0 = B[horiz ? 'scrollLeft' : 'scrollTop'];
+      bar.classList.add('drag'); de.classList.add('att-dragging'); bar.setPointerCapture(e.pointerId);
+      var mv = function(ev){ var g = span(); if (g.t > 0) B[horiz ? 'scrollLeft' : 'scrollTop'] = s0 + ((horiz ? ev.clientX : ev.clientY) - a0) * g.s / g.t; };
+      var up = function(){ bar.classList.remove('drag'); de.classList.remove('att-dragging');
+        bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); };
+      bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    });
+  }
+  function fit(){
+    if (de.dataset.attTab !== 'dash' || !wide.matches) return;
+    de.style.setProperty('--att-mtop', (main.getBoundingClientRect().top + scrollY) + 'px');
+    var rail = main.querySelector(':scope > .dsh-rail');
+    if (rail){
+      var rb = main.querySelector(':scope > .att-rbar');
+      if (!rb){ rb = document.createElement('div'); rb.className = 'att-rbar'; rb.innerHTML = '<i></i>'; main.appendChild(rb);
+        drag(rb, false, function(){ return main.querySelector(':scope > .dsh-rail'); }); }
+      var upR = function(){ var h = rail.clientHeight, sh = rail.scrollHeight; if (sh <= h + 2){ rb.classList.remove('on'); return; }
+        rb.classList.add('on'); var bh = rb.clientHeight, t = Math.max(28, bh * h / sh);
+        rb.firstChild.style.height = t + 'px'; rb.firstChild.style.top = ((bh - t) * rail.scrollTop / (sh - h)) + 'px'; };
+      if (!rail._att){ rail._att = 1; rail.scrollTop = keep.rt;
+        rail.addEventListener('scroll', function(){ keep.rt = rail.scrollTop; upR(); }, { passive: true }); }
+      upR();
+    }
+    var w = main.querySelector('.panel .dsh-wrap');
+    if (w){
+      var hb = w.previousElementSibling;
+      if (!hb || !hb.classList.contains('att-hbar')){ hb = document.createElement('div'); hb.className = 'att-hbar'; hb.innerHTML = '<i></i>';
+        w.parentNode.insertBefore(hb, w); drag(hb, true, function(){ return hb.nextElementSibling; }); }
+      var upH = function(){ var cw = w.clientWidth, sw = w.scrollWidth, tw = hb.clientWidth;
+        if (sw <= cw + 2){ hb.style.visibility = 'hidden'; return; } hb.style.visibility = '';
+        var t = Math.max(40, tw * cw / sw); hb.firstChild.style.width = t + 'px';
+        hb.firstChild.style.transform = 'translateX(' + ((tw - t) * w.scrollLeft / (sw - cw)) + 'px)'; };
+      if (!w._att){ w._att = 1; w.scrollTop = keep.wt; w.scrollLeft = keep.wl;
+        w.addEventListener('scroll', function(){ keep.wt = w.scrollTop; keep.wl = w.scrollLeft; upH(); }, { passive: true }); }
+      upH();
+    }
+  }
+  new MutationObserver(fit).observe(main, { childList: true, subtree: true });
+  new MutationObserver(fit).observe(de, { attributes: true, attributeFilter: ['data-att-tab'] });
+  addEventListener('resize', fit); if (wide.addEventListener) wide.addEventListener('change', fit); fit();
+})();
+</script>
 <script id="att-pick">
 /* One date, month and time picker for the whole tool, in its own colours. The browser's own pop-ups are
    grey, square and different on every machine; this opens under the field instead, and writes the value
@@ -4352,9 +4506,64 @@ html:not(#_):not(#__) .ai-it.c-work .ai-ic{--ic:#2fb3a6}
 @media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .lg-menu{animation:none}}
 /* near the foot of the sheet the menu opens upwards, so the sheet's own scroll box does not cut it off */
 html:not(#_):not(#__) .lg-row:nth-last-child(-n+3) .lg-menu{top:auto;bottom:calc(100% + 6px)}
-/* the export's Image button: as solid as the Excel one beside it - it read as switched off */
-html:not(#_):not(#__) .xp #xpng{background:var(--accent) !important;color:var(--accent-ink) !important;border-left:2px solid color-mix(in srgb,var(--accent-ink) 30%,transparent) !important}
-html:not(#_):not(#__) .xp #xpng:hover,html:not(#_):not(#__) .xp #xls:hover{filter:brightness(1.08)}
+/* THE EXPORT'S SIZES AND COLOURS (chosen Z2 + B1, 30 Dec). Each About choice gets the room its word needs, in fixed
+   shares so nothing moves when another is chosen; one steady height for the bars, the fields and the buttons;
+   Export to Excel in Excel's green and Image in the tool's lavender, side by side. */
+html:not(#_):not(#__) .xp .xp-out{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr) !important;gap:10px !important}
+html:not(#_):not(#__) .xp #xls,html:not(#_):not(#__) .xp #xpng{min-width:0 !important;padding:0 6px !important;white-space:nowrap;border:0 !important;gap:7px !important;font:800 14px 'Hanken Grotesk',sans-serif !important;transition:transform .15s}
+html:not(#_):not(#__) .xp #xls::before,html:not(#_):not(#__) .xp #xpng::before{flex:none}
+html:not(#_):not(#__) .xp #xls{background:linear-gradient(135deg,#34c27a,#1d9358) !important;color:#fff !important;box-shadow:0 10px 22px -10px rgba(52,194,122,.75) !important}
+html:not(#_):not(#__) .xp #xpng{background:linear-gradient(135deg,#d2b5ff,#a57cf0) !important;color:#1b1024 !important;box-shadow:0 10px 22px -10px rgba(195,155,255,.75) !important}
+html:not(#_):not(#__) .xp #xls:disabled,html:not(#_):not(#__) .xp #xpng:disabled{opacity:1 !important;filter:saturate(.15) brightness(.7) !important;box-shadow:none !important}
+html:not(#_):not(#__) .xp #xls:active:not(:disabled),html:not(#_):not(#__) .xp #xpng:active:not(:disabled){transform:scale(.97)}
+html:not(#_):not(#__) .xp .xp-seg{padding:4px !important;min-height:0 !important}
+html:not(#_):not(#__) .xp .xp-seg > button{white-space:nowrap !important;line-height:1 !important;padding:0 2px !important;font-weight:600 !important}
+html:not(#_):not(#__) .xp .xp-seg > .on{font-weight:800 !important}
+html:not(#_):not(#__) .xp .xp-in,html:not(#_):not(#__) .xp .xsel-btn{font-size:14px !important}
+html:not(#_):not(#__) .xp .xp-half .xp-in{padding-left:12px !important}
+html:not(#_):not(#__) .xp .xp-seg:has(> [data-xwhom]){grid-template-columns:minmax(0,1.34fr) minmax(0,1.08fr) minmax(0,.84fr) !important}
+html:not(#_):not(#__) .xp .xp-seg > button{height:34px !important;font-size:13px !important}
+html:not(#_):not(#__) .xp .xp-in,html:not(#_):not(#__) .xp .xsel-btn{height:44px !important;border-radius:14px !important}
+html:not(#_):not(#__) .xp #xls,html:not(#_):not(#__) .xp #xpng{height:46px !important;border-radius:999px !important}
+html:not(#_):not(#__) .xp #xls:hover:not(:disabled),html:not(#_):not(#__) .xp #xpng:hover:not(:disabled){filter:brightness(1.08)}
+/* THE DASHBOARD FITS THE WINDOW (chosen L1 + E2, 30 Dec). On a wide screen the page stops scrolling: the rail
+   (numbers and export) and the month are two cards ending on one line, each scrolling by itself; the month's
+   dates stay pinned at its top, and its sideways bar is drawn along the top (att-dashscroll). The browser's
+   own scrollbars there are hidden - they brought arrows and a track - and two slim drawn ones replace them. */
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail{grid-column:1;grid-row:3;min-width:0;display:flex;flex-direction:column;gap:12px}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .dsh-stats{display:flex !important;flex-direction:column;gap:12px !important;margin:0 !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .dsh-stats .dsh-stat{padding:18px 20px !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .dsh-stats .dsh-stat .v{font-size:36px !important;margin:2px 0 4px}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .sec{margin:6px 0 0 !important}
+html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .xp .xp-row{flex-wrap:wrap}
+@media (min-width:901px){
+  html[data-att-tab="dash"],html[data-att-tab="dash"] body{overflow:hidden !important}
+  html[data-att-tab="dash"]:not(#_):not(#__) main{height:calc(100vh - var(--att-mtop,150px) - 16px);grid-template-rows:auto auto minmax(0,1fr) !important;padding-bottom:0 !important}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail{position:relative;height:100%;min-height:0;align-self:stretch;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+    background:var(--card);border:1px solid var(--line3);border-radius:24px;padding:12px;box-sizing:border-box}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail::-webkit-scrollbar{display:none;width:0;height:0}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .sec{border-top:1px solid var(--line);padding-top:14px}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .xp{background:transparent !important;border:0 !important;padding:0 !important;box-shadow:none !important}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .panel:not(.att-inbox){grid-row:3 !important;min-height:0;height:100%;display:flex !important;flex-direction:column;overflow:auto !important;align-self:stretch !important;box-sizing:border-box}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .panel .dsh-wrap{flex:1 1 auto;min-height:0;overflow:auto !important;scrollbar-width:none;padding-bottom:22px}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .panel .dsh-wrap::-webkit-scrollbar{display:none}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .panel .dsh-hrow{position:sticky;top:0;z-index:6}
+  html[data-att-tab="dash"]:not(#_):not(#__) main > .panel .dsh-hrow::before{content:'';position:absolute;left:-12px;right:-12px;top:-12px;bottom:-8px;z-index:-1;background:var(--card)}
+  html[data-theme="light"][data-att-tab="dash"]:not(#_):not(#__) main > .panel .dsh-hrow::before{background:#fff}
+  html[data-att-tab="dash"]:not(#_):not(#__) .dsh-tot{z-index:4}
+  html[data-att-tab="dash"]:not(#_):not(#__) .dsh-hrow .dsh-tot{z-index:7}
+}
+/* the two drawn bars: the month's along its top, the rail's down its right edge, both draggable */
+.att-hbar{flex:none;position:relative;height:10px;margin:0 0 8px;border-radius:6px;background:color-mix(in srgb,var(--text) 8%,transparent);cursor:pointer;touch-action:none}
+.att-hbar i{position:absolute;top:2px;bottom:2px;left:0;border-radius:6px;background:color-mix(in srgb,var(--accent) 70%,transparent);cursor:grab;transition:top .15s,bottom .15s,background .15s}
+.att-hbar:hover i,.att-hbar.drag i{top:0;bottom:0;background:var(--accent)}
+.att-rbar{grid-column:1;grid-row:3;justify-self:end;align-self:stretch;width:12px;margin:18px -1px 18px 0;z-index:2;border-radius:6px;position:relative;cursor:pointer;opacity:0;transition:opacity .3s;touch-action:none}
+.att-rbar.on{opacity:1}
+.att-rbar i{position:absolute;left:4px;right:4px;border-radius:4px;background:color-mix(in srgb,var(--accent) 55%,transparent);cursor:grab;transition:left .15s,right .15s,background .15s}
+.att-rbar:hover i,.att-rbar.drag i{left:2px;right:2px;background:var(--accent)}
+.att-hbar.drag i,.att-rbar.drag i{cursor:grabbing}
+html.att-dragging,html.att-dragging *{user-select:none !important;cursor:grabbing !important}
+@media (max-width:900px){.att-hbar,.att-rbar{display:none !important}}
 /* the search box at the top of a long drop-down */
 html:not(#_):not(#__) .xsel-qw{position:sticky;top:-6px;z-index:2;margin:-6px -6px 6px;padding:8px 8px 6px;background:inherit;background:var(--card)}
 html[data-theme="light"]:not(#_):not(#__) .xsel-qw{background:#fff}

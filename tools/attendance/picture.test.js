@@ -147,14 +147,21 @@ console.log('\nthe export can pick some of the team');
 
 console.log('\nthe picker is wired to the panel');
 {
+  /* renamed 30 Dec at Sithara's ask: The Whole Team, One Person, Custom -
+     the keys behind them are unchanged, so the export reads the same */
   is('there is a third choice',
-     /\[\['team','The whole team'\],\['some','Some of them'\],\['person','One person'\]\]/.test(PAGE), true);
+     /\[\['team','The Whole Team'\],\['person','One Person'\],\['some','Custom'\]\]/.test(PAGE), true);
+  is('custom is a drop-down with a tick per name',
+     /aria-multiselectable="true"/.test(PAGE) && /data-xm="' \+ esc\(p\.id\)/.test(PAGE), true);
+  /* a crew heading takes the whole crew - as far as the search shows it */
   is('a crew heading takes the whole crew',
-     /const ids = PEOPLE\.filter\(p => A\.crewOfPerson\(p\) === crew\)\.map\(p => p\.id\);/.test(PAGE), true);
+     /const ids = PEOPLE\.filter\(p => A\.crewOfPerson\(p\) === cr\.dataset\.xmcrew &&/.test(PAGE), true);
   is('a crew already in comes out again',
      /if \(all\) XPICK = XPICK\.filter\(id => ids\.indexOf\(id\) < 0\);/.test(PAGE), true);
   is('the caption says who as well as when',
-     /esc\(whoWords\(\)\) \+ ' \\u00b7 ' \+ esc\(span\.words\)/.test(PAGE), true);
+     /esc\(whoWords\(\)\) \+ '<\/b> \\u00b7 ' \+ esc\(span\.words\)/.test(PAGE), true);
+  is('and keeps saying it as people are ticked',
+     /esc\(whoWords\(\)\) \+ '<\/b> \\u00b7 ' \+ esc\(exportSpan\(\)\.words\)/.test(PAGE), true);
   is('both buttons are off with nobody picked',
      /const none = XWHOM === 'some' && !pickedPeople\(\)\.length;/.test(PAGE), true);
   is('the export reuses the team sheet',
