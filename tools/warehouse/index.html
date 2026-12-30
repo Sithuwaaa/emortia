@@ -75,6 +75,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .where b{display:block;font-size:12.5px}
 .where.wh b{color:var(--ok)} .where.st b{color:var(--site)} .where.tp b{color:var(--tp)}
 mark{background:rgba(164,238,174,.3);color:#fff;border-radius:3px;padding:0 1px}
+/* what you might have meant, when nothing is called what you typed */
+.fnear{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 10px}
+.fnearb{padding:6px 12px;border-radius:999px;border:1px solid rgba(164,238,174,.3);background:transparent;color:var(--acc);font-family:'Space Mono';font-size:12px;cursor:pointer}
+.fnearb:hover,.fnearb:focus-visible{background:rgba(126,226,139,.16);outline:0}
 
 /* tabs */
 /* THE SEARCH RESULTS LIVE INSIDE THIS BAR, so the bar has to out-rank
@@ -1488,7 +1492,12 @@ html:not([data-theme="light"]):not(#_):not(#__):not(.wh-) .box .in,html:not([dat
      one - no "Pick a project..." and the old prompt() path, which is why
      projects could not be added. Bump this whenever warehouse.js changes;
      deploy-check cannot see it, because it fetches the URL fresh. -->
-<script src="warehouse.js?v=105"></script>
+<!-- wh-match.js must come FIRST: warehouse.js calls WhMatch at the top
+     level of find() and hlt(), and these are classic scripts, so the
+     order here is the dependency. assist.js does not use it yet - the
+     ambiguity chips that will are not in this commit. -->
+<script src="../_lib/wh-match.js?v=1"></script>
+<script src="warehouse.js?v=106"></script>
 <script src="assist.js?v=10"></script>
 <style id="wh-wh24-green">
 /* Tooway Warehouse in the WH24 colours, 14 Dec 2026: every blue and navy literal above was moved to the WH24 green,

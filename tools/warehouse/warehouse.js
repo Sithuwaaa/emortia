@@ -683,20 +683,84 @@ function showOwed(){
 const PIN='<svg viewBox="0 0 24 24" fill="none"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" fill="FILL" stroke="#9DB8F5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const pinBtn = c => `<button class="pin ${pins.has(c)?'on':''}" title="${pins.has(c)?'Unpin from dashboard':'Pin to dashboard'}" onclick="event.stopPropagation();togglePin('${c}')">${PIN.replace('FILL',pins.has(c)?'#759beb':'none')}</button>`;
 async function togglePin(c){ const on=!pins.has(c); try{ await DB.whPin(c,on); on?pins.add(c):pins.delete(c); toast(on?'Pinned. It shows on the Overview now.':'Unpinned from the Overview.'); renderAll(); }catch(e){ toast(e.message); } }
-function hlt(text,q){ text=esc(text); if(!q) return text; const i=text.toLowerCase().indexOf(q.toLowerCase()); return i<0?text:text.slice(0,i)+'<mark>'+text.slice(i,i+q.length)+'</mark>'+text.slice(i+q.length); }
+/* MARK THE WORDS THAT MATCHED, not the string that was typed. This used to
+   look for the whole typed text in one piece, which found nothing the moment
+   anybody typed a question round the name - the same assumption that made the
+   list below say "Nothing matches" about material on the shelf.
+   Terms are letters and digits only, so they are marked on the escaped text
+   around the entities rather than inside one: "amp" must not light up the
+   middle of an escaped ampersand. */
+function hlt(text,q){
+  text=esc(text); if(!q) return text;
+  const ts=WhMatch.terms(q).map(t=>t.t).filter(Boolean).sort((a,b)=>b.length-a.length);
+  if(!ts.length) return text;
+  return text.split(/(&[a-z]+;|&#\d+;)/i).map((part,i)=>{
+    if(i%2) return part;                                   // an entity, left alone
+    for(const t of ts){
+      const j=part.toLowerCase().indexOf(t);
+      if(j>-1) return part.slice(0,j)+'<mark>'+part.slice(j,j+t.length)+'</mark>'+part.slice(j+t.length);
+    }
+    return part;
+  }).join('');
+}
 
 /* ================= GLOBAL FIND ================= */
+/* THE LIST SAID "Nothing matches" ABOUT MATERIAL ON THE SHELF.
+
+   It used to test one thing: does the whole typed string appear, letter for
+   letter, inside this row? Type a name and it worked. Type a question round
+   the name - "Do we have RRU5909" - and it matched nothing, while the same
+   words pressed through Enter answered 24 and 3 in stock under two codes.
+   The box was stating something false about the warehouse, in the place a
+   person looks before ordering more, and the cost of believing it is
+   material bought that was already here.
+
+   So the rule moved to wh-match.js and both halves of the box call it: the
+   words are matched one at a time, in any order, plurals and separators
+   folded. They cannot drift apart again, because there is only one of them.
+
+   A row is kept by hit() and only ORDERED by score(), so ranking can never
+   be the reason something on the shelf fails to appear. */
+const findText=L=>[L.sn,L.code,L.name,L.drum&&L.drum.name,L.site,L.siteName,L.fromSite,L.party,L.res,L.cat].filter(Boolean).join(' ');
+const tkText=t=>[t.id,t.site,t.siteName,t.project,t.ref,t.res,t.party,t.partyRef].filter(Boolean).join(' ');
+function rank(list,T,text,n){
+  return list.filter(x=>WhMatch.hit(T,text(x)))
+             .map(x=>({x,s:WhMatch.score(T,text(x))}))
+             .sort((a,b)=>b.s-a.s).slice(0,n).map(e=>e.x);
+}
+/* WHAT YOU MIGHT HAVE MEANT. Ask for RRU5908 when the shelf holds 5909 and
+   5903 and "Nothing matches" is true about the words and false about the
+   question. These are offered as a question, never substituted for the
+   answer: the box does not decide that you meant something else. */
+function findNear(T){
+  const vocab=new Set();
+  for(const L of lines){ for(const w of WhMatch.words(L.name)) vocab.add(w); if(L.code) vocab.add(String(L.code).toLowerCase()); }
+  const out=[], seen=new Set();
+  for(const term of T){
+    if(term.pair) continue;
+    for(const c of WhMatch.near(term.t,[...vocab],4)) if(!seen.has(c.word)){ seen.add(c.word); out.push(c.word); }
+  }
+  return out.slice(0,6);
+}
+function whTry(w){ const g=$('#gq'); if(!g) return; g.value=w; g.focus(); find(w); }
 function find(q){
   q=q.trim(); const box=$('#gr'); if(q.length<2){box.hidden=true;return}
-  const lq=q.toLowerCase();
-  const tk=tickets.filter(t=>[t.id,t.site,t.siteName,t.project,t.ref,t.res,t.party,t.partyRef].join(' ').toLowerCase().includes(lq)).slice(0,5);
-  const it=lines.filter(L=>[L.sn,L.code,L.name,L.drum&&L.drum.name,L.site,L.fromSite,L.party,L.res].join(' ').toLowerCase().includes(lq)).slice(0,10);
+  const T=WhMatch.terms(q);
+  const tk=rank(tickets,T,tkText,5);
+  const it=rank(lines,T,findText,10);
   // tickets that contain a matching SN
-  const viaSn=tickets.filter(t=>!tk.includes(t)&&t.items.some(x=>{const L=lById(x.lineId??x);return L&&L.sn&&L.sn.toLowerCase().includes(lq)})).slice(0,4);
+  const viaSn=rank(tickets.filter(t=>!tk.includes(t)&&t.items.some(x=>{const L=lById(x.lineId??x);return L&&L.sn&&WhMatch.hit(T,L.sn)})),T,tkText,4);
   let h='';
   if(it.length) h+='<h5>Items · current location</h5>'+it.map(L=>{const w=whereOf(L);return `<div class="fi" onclick="showItem(${L.id})"><div class="t"><b>${L.drum?'<span class="drumtag">'+hlt(L.drum.name,q)+'</span> · ':''}${hlt(L.name,q)}</b><span>${hlt(L.code,q)}${L.sn?' · SN '+hlt(L.sn,q)+(isDummy(L.sn)?' <span class="dmy" style="font-size:9.5px">fix</span>':''):''}${L.res?' · RSV '+hlt(L.res,q):''}</span></div><div class="where ${w.cls}"><b>${esc(w.top)}</b>${esc(w.sub)}</div></div>`}).join('');
   if(tk.length||viaSn.length) h+='<h5>Tickets</h5>'+[...tk,...viaSn].map(t=>`<div class="fi" onclick="openTicket('${t.id}')"><span class="tk ${tkCls(t.id)}">${hlt(t.id,q)}</span><div class="t"><b>${ticketTitle(t)}</b><span>${dshort(t.date)} · ${esc(t.project)} · ${t.items.length} item${t.items.length===1?'':'s'}${viaSn.includes(t)?' · contains this SN':''}</span></div></div>`).join('');
-  box.innerHTML=h||'<div class="empty">Nothing matches.</div>'; box.hidden=false;
+  if(!h){
+    const n=findNear(T);
+    h=n.length
+      ? '<div class="empty">Nothing here is called that. Did you mean:</div><div class="fnear">'
+        +n.map(w=>`<button type="button" class="fnearb" onclick="whTry(${JSON.stringify(w).replace(/"/g,'&quot;')})">${esc(w)}</button>`).join('')+'</div>'
+      : '<div class="empty">Nothing matches.</div>';
+  }
+  box.innerHTML=h; box.hidden=false;
 }
 /* THE SEPARATOR BELONGS TO THE THING AFTER IT. Purpose is optional and both of his 3rd-party notes
    leave it empty, so every one of them read "ESLL · 3rd party ·" and stopped on the dot. */

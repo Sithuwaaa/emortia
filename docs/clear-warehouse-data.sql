@@ -1,5 +1,26 @@
 -- docs/clear-warehouse-data.sql  ·  empty the warehouse, keep the tool
 --
+-- ===================================================================
+-- IF YOU ARE ABOUT TO RE-ENTER THE WAREHOUSE, READ THIS FIRST.
+--
+-- The Find box ("Ask the warehouse") was rewritten on 30 Dec 2026 and
+-- shipped against an EMPTY warehouse, so whether it matches real
+-- material names has never been checked. The moment there is data in
+-- here again, type these four into it, before anything else:
+--
+--     1. Do we have RRU7709      must FIND it
+--     2. rru 7709                must FIND it
+--     3. red tape                must reach "Colour Tape - Red"
+--     4. anything not stocked    must offer near misses, not a dead end
+--
+-- Write down what the box actually shows, word for word. If one fails,
+-- the box is saying something false about the shelf - it once said
+-- "Nothing matches" about 27 RRU5909s that were sitting on it.
+--
+-- The reasoning is in tools/_lib/wh-match.js, under "WHAT IS TESTED
+-- HERE, AND WHAT IS NOT".
+-- ===================================================================
+--
 -- NOT A MIGRATION, AND NOT IN supabase/. Everything in that folder is
 -- counted as a migration - the accounting test says so and is right to -
 -- so a script you run deliberately, once, when you want the warehouse

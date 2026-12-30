@@ -54,6 +54,10 @@
       "version": 1,
       "hash": "4fead3a54133257429ba49f5744530b3c2c931ef9856f45324efc9eb8e918c19"
     },
+    "tools/_lib/wh-match.js": {
+      "version": 1,
+      "hash": "8a3e7966c945cf34bd24f95d888458a22d36f54bfb8d9dfd39e78549ac1fd703"
+    },
     "tools/_lib/xlsx.js": {
       "version": 1,
       "hash": "edb02bab773dc19a8c1c31dd3c945d9b103d022031532255feb4114864b9f0ea"
@@ -75,8 +79,8 @@
       "hash": "1537715fcada8bb4c89a51f93d470fedb6c73f941506c03e77aef7f65b110bc0"
     },
     "tools/warehouse/warehouse.js": {
-      "version": 105,
-      "hash": "d1849815db542484adc2e1cf2ae4564ee766da2971625186d871b1933214d570"
+      "version": 106,
+      "hash": "09d4b0f1183227dbacd723276edaadcf9422809d49f7fbf0e3d70222c7d17d13"
     },
     "tools/wh24/wh24.js": {
       "version": 3,
