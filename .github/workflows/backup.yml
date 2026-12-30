@@ -6,8 +6,42 @@
 # the schema on its own restores an empty database, which is the worst kind
 # of backup - the kind that looks like it worked.
 #
-# Restoring one:
-#   gunzip -c emortia-2026-09-27.sql.gz | psql "$SUPABASE_DB_URL"
+# RESTORING ONE - READ THIS BEFORE YOU TYPE ANYTHING.
+#
+# This file used to document the restore as:
+#
+#     gunzip -c emortia-2026-09-27.sql.gz | psql "$SUPABASE_DB_URL"
+#
+# DO NOT DO THAT. It restores the WHOLE database, and the whole database is
+# almost never what was lost. Every other table has moved on since the dump
+# was taken - attendance, site access, WH24, designs, the seasons rows - so
+# piping the lot into psql rolls all of them back to Sunday to recover one.
+# That turns a recovery into a second incident, and this is the first file
+# anyone opens when something has gone wrong.
+#
+# RESTORE ONLY THE TABLES THAT WERE LOST. For the warehouse that is
+# wh_notes, then wh_items, then wh_lines, then wh_counters - that order,
+# because wh_lines.item_id and wh_items.in_note/out_note are NO ACTION, so
+# anything else fails on a foreign key.
+#
+# Three things that are not obvious and will bite:
+#   - Put `set local session_replication_role = replica;` in the
+#     transaction. Without it wh_items_actor stamps updated_by = auth.uid()
+#     on every restored row - null in the SQL Editor - and silently wipes
+#     the audit column the dump is carrying correctly. It also keeps the
+#     wh_lines and wh_notes triggers from writing thousands of false "add"
+#     rows into wh_activity. It turns foreign-key checking off too, so
+#     check for orphans afterwards.
+#   - wh_counters is usually NOT empty when you restore it; kind is the
+#     primary key, so delete its rows first or the INSERT collides.
+#   - Set the sequences above the restored maximum afterwards, or the next
+#     new row collides with a restored id.
+#
+# The full procedure, with the extraction script, the row counts to expect
+# and the checks to run afterwards, is RESTORE-warehouse.md. It is kept with
+# the incident export OUTSIDE this repository, because the extracted SQL it
+# produces is real Dialog data and this repository is public. Written
+# 30 Dec 2026 against the warehouse clear of that day.
 
 name: Backup database to R2
 
