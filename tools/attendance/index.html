@@ -4557,7 +4557,27 @@ html[data-att-tab="dash"]:not(#_):not(#__) main > .dsh-rail > .xp .xp-row{flex-w
 .att-hbar{flex:none;position:relative;height:10px;margin:0 0 8px;border-radius:6px;background:color-mix(in srgb,var(--text) 8%,transparent);cursor:pointer;touch-action:none}
 .att-hbar i{position:absolute;top:2px;bottom:2px;left:0;border-radius:6px;background:color-mix(in srgb,var(--accent) 70%,transparent);cursor:grab;transition:top .15s,bottom .15s,background .15s}
 .att-hbar:hover i,.att-hbar.drag i{top:0;bottom:0;background:var(--accent)}
-.att-rbar{grid-column:1;grid-row:3;justify-self:end;align-self:stretch;width:12px;margin:18px -1px 18px 0;z-index:2;border-radius:6px;position:relative;cursor:pointer;opacity:0;transition:opacity .3s;touch-action:none}
+.att-rbar{width:12px;margin:18px -1px 18px 0;z-index:2;border-radius:6px;position:relative;cursor:pointer;opacity:0;transition:opacity .3s;touch-action:none}
+/* THE RAIL'S BAR HAS TO BE PLACED AT THE SAME SPECIFICITY AS EVERY OTHER CHILD
+   OF main, or it does not land where it is told.
+
+   This was `.att-rbar{grid-column:1;grid-row:3;justify-self:end}` - a plain
+   class - and the bar drew itself down the right edge of the MONTH instead of
+   the rail. The reason is three rules above:
+
+     html[data-att-tab="dash"]:not(#_):not(#__) main > * { grid-column:1 / -1 }
+
+   Those two :not(#id) give it ID-level specificity, so it beats a class on
+   every longhand it sets - including grid-column-END. The class won the start
+   and lost the end: computed style read start 1, end -1. The bar therefore
+   spanned both columns, and justify-self:end sent it to the far side of the
+   grid. Measured at x=1551 in a 1600px window while the rail ended at x=338.
+
+   .panel never had this problem because its rule carries the same armour. The
+   armour is the local dialect here; a bare class is the exception, and this is
+   what the exception costs. Written as 1 / 2 rather than 1 so the end is
+   stated outright and cannot be inherited from anything. */
+html[data-att-tab="dash"]:not(#_):not(#__) main > .att-rbar{grid-column:1 / 2;grid-row:3;justify-self:end;align-self:stretch}
 .att-rbar.on{opacity:1}
 .att-rbar i{position:absolute;left:4px;right:4px;border-radius:4px;background:color-mix(in srgb,var(--accent) 55%,transparent);cursor:grab;transition:left .15s,right .15s,background .15s}
 .att-rbar:hover i,.att-rbar.drag i{left:2px;right:2px;background:var(--accent)}
