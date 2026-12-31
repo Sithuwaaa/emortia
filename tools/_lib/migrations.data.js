@@ -278,6 +278,11 @@
         "file": "091_wh_source_logged.sql",
         "table": "wh_items",
         "col": "updated_by"
+      },
+      {
+        "file": "092_attend_night.sql",
+        "table": "attend_night",
+        "col": null
       }
     ],
     "unverifiable": [

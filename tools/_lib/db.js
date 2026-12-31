@@ -2807,7 +2807,7 @@
     return when.toISOString();
   }
 
-  async function attendManual(day, kind, personId, hhmm, by){
+  async function attendManual(day, kind, personId, hhmm, by, night){
     const c = await client(); if (!c) throw new Error('Not connected just now.');
     const t = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
     if (!t) throw new Error('A time like 09:05.');
@@ -2815,13 +2815,17 @@
     if (h > 23 || m > 59) throw new Error('A time like 09:05.');
     const when = new Date(day + 'T00:00:00');
     when.setHours(h, m, 0, 0);
-    const id = 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    /* A NIGHT SHIFT ENDS THE NEXT MORNING. Its clock-out is filed on the
+       shift's own day (so the two stay a pair) but at the real time, which
+       is tomorrow when it reads earlier than noon. */
+    if (night && kind === 'out' && h < 12) when.setDate(when.getDate() + 1);
+    const id = (night ? 'N' : 'M') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const { error } = await c.from('attend_records').insert({
       id, day, kind, taken_at: when.toISOString(), geo: '',
       photo: '', photo_data: '', members: [personId],
       /* M: is read back by the page the way D: is - it is what makes a typed
          row say "entered by the office" rather than name a phone */
-      ref: 'M:' + (by || 'office')
+      ref: (night ? 'N:' : 'M:') + (by || 'office')
     });
     if (error) throw new Error(tidyAttend(error.message));
     return id;
@@ -3132,6 +3136,28 @@
   /* Work notes (migration 083): what each person did, one note per person per day. Read for a span of
      days - the day being shown, or an export's range - and written one at a time; an empty note takes
      it off. Every change is also kept in the Inbox's history by a trigger. */
+  /* NIGHT SHIFTS (092). A person marked for the night on a day; the night's
+     own clock in and out are typed stamps with an N: reference. Before 092
+     is run this reads as no nights at all rather than failing the page. */
+  async function attendNights(from, to){
+    const c = await client(); if (!c) return { nights: [], error: 'offline' };
+    const { data, error } = await c.from('attend_night').select('day,person')
+      .gte('day', from).lte('day', to || from);
+    if (error) return { nights: [], error: /does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'Night shifts are not switched on yet \u2013 run migration 092.' : tidyAttend(error.message) };
+    return { nights: (data || []).map(r => ({ day: r.day, person: r.person, night: true })), error: null };
+  }
+  async function attendSetNight(day, person, on){
+    const c = await client(); if (!c) throw new Error('Not connected just now.');
+    if (!on){
+      const { error } = await c.from('attend_night').delete().eq('day', day).eq('person', person);
+      if (error) throw new Error(tidyAttend(error.message));
+      return;
+    }
+    const { error } = await c.from('attend_night').upsert({ day, person }, { onConflict: 'day,person' });
+    if (error) throw new Error(/does not exist|schema cache|could not find the table/i.test(error.message)
+      ? 'Night shifts are not switched on yet \u2013 run migration 092.' : tidyAttend(error.message));
+  }
   async function attendWork(from, to){
     const c = await client(); if (!c) return { notes: [], error: 'offline' };
     const { data, error } = await c.from('attend_work').select('day,person,note,updated_at')
@@ -3387,7 +3413,7 @@
                 attendSites, attendSiteSave, attendSiteRemove,
                 attendHolidays, attendHolidaySave, attendHolidayRemove,
                 attendEditPerson,
-                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork,
+                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork, attendNights, attendSetNight,
                 whActivity, whActivitySubscribe,
                 attendSubmit, attendDeviceToday, attendDevices, attendMakeDevice, attendDropDevice,
                 attendRotateDevice,

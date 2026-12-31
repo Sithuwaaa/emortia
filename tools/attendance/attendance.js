@@ -74,6 +74,7 @@
     return 'A' + s(date).replace(/-/g, '') + '-' + String(ts).slice(-4);
   }
 
+  function isNight(u) { return !!u && /^N:/.test(u.ref || ''); }
   function ofDay(records, date) {
     return (records || []).filter(function (r) { return s(r.date) === s(date); });
   }
@@ -117,9 +118,20 @@
     /* noData is decided by the caller, which can see the whole month; a single
        day cannot tell "nobody came" from "nothing was filed". */
     var blank = !!o.noData;
-    var marks = {};
-    (leave || []).forEach(function (l) { if (l && l.day === date) marks[l.person] = l; });
-    var ups = ofDay(records, date);
+    var marks = {}, nightMark = {};
+    /* A NIGHT SHIFT RIDES IN WITH THE LEAVE MARKS, flagged night: true, so
+       every caller that already hands the sheet its leave hands it the
+       night marks too without a second argument threaded through them all.
+       It is not leave: it never changes the day's status. (31 Dec) */
+    (leave || []).forEach(function (l) {
+      if (!l || l.day !== date) return;
+      if (l.night) nightMark[l.person] = true; else marks[l.person] = l;
+    });
+    /* Night stamps are typed by the office with an N: reference. They are
+       a second pair - the day's clock in and out are read without them. */
+    var dayAll = ofDay(records, date);
+    var ups = dayAll.filter(function (u) { return !isNight(u); });
+    var nups = dayAll.filter(isNight);
     var la = lateMins == null ? lateAfter() : lateMins;
     return (people || []).map(function (p) {
       var mine = function (kind) {
@@ -130,6 +142,17 @@
       var ins = mine('in').sort(function (a, b) { return a.ts - b.ts; });
       var outs = mine('out').sort(function (a, b) { return b.ts - a.ts; });
       var i = ins[0] || null, o = outs[0] || null;
+      var nmine = function (kind) {
+        return nups.filter(function (u) { return u.kind === kind && (u.members || []).indexOf(p.id) > -1; });
+      };
+      var ni = nmine('in').sort(function (a, b) { return a.ts - b.ts; })[0] || null;
+      var no = nmine('out').sort(function (a, b) { return b.ts - a.ts; })[0] || null;
+      var night = (nightMark[p.id] || ni || no) ? {
+        marked: !!nightMark[p.id], in: fmt(ni && ni.ts), out: fmt(no && no.ts),
+        inId: ni ? ni.id : '', outId: no ? no.id : '',
+        mins: ni && no && no.ts > ni.ts ? Math.round((no.ts - ni.ts) / 60000) : null,
+        hours: ni && no && no.ts > ni.ts ? dur(Math.round((no.ts - ni.ts) / 60000)) : '—',
+        worked: !!ni, closed: !!(ni && no) } : null;
 
       var late = !!i && minsOf(i.ts) > la;
       var mark = marks[p.id] || null;
@@ -145,6 +168,8 @@
       if (blank && !i) { status = 'No record'; tag = 'tag-none'; }
       if (hol && !i)   { status = hol.name || 'Holiday'; tag = 'tag-holiday'; }
       if (mark && !i)  { status = mark.label || 'Leave'; tag = 'tag-leave'; }
+      /* came only for the night: worked, not absent */
+      if (!i && night && night.worked && !(mark && !hol)) { status = 'Night shift'; tag = 'tag-night'; }
       if (i) { status = late ? 'Late' : 'On time'; tag = late ? 'tag-late' : 'tag-ok'; }
       /* still on site: clocked in, no photo out yet */
       if (i && !o) { status = status + ' · in'; }
@@ -196,11 +221,14 @@
            down - but the day is unpaid and not worked by arrangement, so it is
            counted on its own and never as leave or as an absence. */
         dayoff: !!(mark && !i && /^day\s*off$/i.test(String(mark.label || '').trim())),
+        /* the night pair, when there is one (marked, or a night time typed) */
+        night: night,
+        nightOnly: !i && !!(night && night.worked) && !mark,
         /* Nothing was filed that day by anybody, so this row is a gap in the
            record rather than a statement about this person. Everything that
            counts days has to skip it or the figures are fiction. A leave mark
            or a holiday is not a gap - somebody wrote those down. */
-        noData: blank && !i && !mark && !hol,
+        noData: blank && !i && !mark && !hol && !night,
         /* A day off for the country. Not present, and not absent either. */
         holiday: (!i && !!hol) ? (hol.name || 'Holiday') : ''
       };
@@ -442,6 +470,7 @@
   function dayCode(row) {
     if (!row) return '';
     if (row.present) return (row.late ? 'L' : 'P') + (row.closed ? '' : '·');
+    if (row.nightOnly) return 'N';
     return row.leave ? 'LV' : 'A';
   }
 
@@ -503,6 +532,8 @@
      - are counted in their own buckets and never as an absence. */
   function tallyInto(t, row, day) {
     if (!row || day.fut) return '';
+    /* a night worked is counted whatever the day was */
+    if (row.night && row.night.worked) { t.nights++; if (row.night.mins) t.nightMins += row.night.mins; }
     if (row.present) { t.present++; if (row.late) t.late++;
       /* counted is the DENOMINATOR OF THE HOURS, and nothing else. A day
          clocked in and never out is present and contributes no hours, so
@@ -512,6 +543,7 @@
          would round every day to a fraction and then total the rounding. */
       if (row.hours !== '—') { t.mins += (row.mins || 0); t.counted++; }
       return dayCode(row); }
+    if (row.nightOnly) { t.present++; return 'N'; }
     if (row.noData) { t.nodata++; return ''; }
     if (row.dayoff) { t.dayoff++; return 'OFF'; }
     if (row.leave)  { t.leave++;  return dayCode(row); }
@@ -536,7 +568,7 @@
     return c + ' of ' + span + ' days';
   }
   function blankTally() {
-    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0, dayoff: 0,
+    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0, dayoff: 0, nights: 0, nightMins: 0,
              mins: 0, counted: 0 };
   }
 
@@ -578,6 +610,13 @@
      the same days with every person's row kept whole. A day not yet reached
      or with nothing filed by anybody is marked so the picture can leave it
      out of the list below the grid. */
+  /* the night pair, in words, in front of whatever the note already says */
+  function nightNote(r, rest) {
+    var n = r && r.night;
+    if (!n || (!n.in && !n.marked)) return rest || '';
+    var w = 'Night ' + (n.in || '—') + '\u2013' + (n.out || '—') + (n.mins ? ' (' + n.hours + ')' : '');
+    return rest ? w + ' \u00b7 ' + rest : w;
+  }
   function rangeTeamDays(people, records, leave, from, to, lateMins, today, holidays) {
     var la = lateMins == null ? lateAfter() : lateMins;
     var days = rangeSheets(people, records, leave, from, to, la, today, holidays);
@@ -591,7 +630,7 @@
         return { id: p.id, name: p.name, code: code,
                  in: r ? r.in : '—', out: r ? r.out : '—', hours: r ? r.hours : '—',
                  status: d.fut ? 'Not yet' : (r ? r.status : ''),
-                 late: !!(r && r.late), dayoff: !!(r && r.dayoff),
+                 late: !!(r && r.late), dayoff: !!(r && r.dayoff), night: r ? r.night : null,
                  note: d.holiday || (r ? r.note : '') };
       });
       return { date: d.date, wd: weekdayOf(d.date, 'team days ' + from + '..' + to),
@@ -610,14 +649,14 @@
       return [d.date, weekdayOf(d.date, nameOf(person)), r ? r.in : '—', r ? r.inGeo : '—',
               r ? r.out : '—', r ? r.outGeo : '—', r ? r.hours : '—',
               d.fut ? 'Not yet' : (r ? r.status : ''),
-              d.holiday || (r ? r.note : '')];
+              nightNote(r, d.holiday || (r ? r.note : ''))];
     });
     rows.push(['', '', '', '', '', '', '', '', '']);
     rows.push(['Total', dayLabel(t.counted, days.length), '', '', '', '',
                dur(t.mins),
                t.present + ' present · ' + t.late + ' late · ' + t.leave +
                ' on leave · ' + t.absent + ' absent',
-               (t.dayoff ? t.dayoff + ' day off · ' : '') + t.holiday + ' holiday · ' + t.nodata + ' with nothing filed']);
+               (t.nights ? t.nights + ' night' + (t.nights === 1 ? '' : 's') + (t.nightMins ? ' (' + dur(t.nightMins) + ')' : '') + ' · ' : '') + (t.dayoff ? t.dayoff + ' day off · ' : '') + t.holiday + ' holiday · ' + t.nodata + ' with nothing filed']);
     return {
       title: title || ('Daily attendance – ' + s(person && person.name) + ' – ' + rangeLabel(from, to)),
       note: (person && person.role ? person.role + ' · ' : '') +
@@ -642,7 +681,7 @@
         var r = null;
         d.sheet.forEach(function (x) { if (x.id === p.id) r = x; });
         if (!r) return '';
-        if (r.present) { t.present++; if (r.late) t.late++; }
+        if (r.present || r.nightOnly) { t.present++; if (r.late) t.late++; }
         else if (r.leave) t.leave++;
         else t.absent++;
         if (r.hours !== '—') t.mins += (r.mins || 0);
@@ -668,7 +707,7 @@
     var rows = days.map(function (d) {
       var r = d.sheet[0] || null;
       if (r) {
-        if (r.present) { t.present++; if (r.late) t.late++; }
+        if (r.present || r.nightOnly) { t.present++; if (r.late) t.late++; }
         else if (r.leave) t.leave++;
         else t.absent++;
         if (r.hours !== '—') t.mins += (r.mins || 0);
@@ -864,7 +903,7 @@
     parseGeo: parseGeo, metresBetween: metresBetween, placeOf: placeOf,
     daysWithRecords: daysWithRecords, holidayOn: holidayOn,
     weekOf: weekOf, rangeLabel: rangeLabel, rangeSheets: rangeSheets,
-    rangeTeamRows: rangeTeamRows, rangePersonRows: rangePersonRows, rangeTeamDays: rangeTeamDays,
+    rangeTeamRows: rangeTeamRows, rangePersonRows: rangePersonRows, rangeTeamDays: rangeTeamDays, isNight: isNight, nightNote: nightNote,
     monthTeamRows: monthTeamRows, monthPersonRows: monthPersonRows,
     cleanPerson: cleanPerson, sortPeople: sortPeople,
     crewOfPerson: crewOfPerson, crewRank: crewRank,

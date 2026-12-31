@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js?v=1"></script>
 <script src="../_lib/owner.js?v=1"></script>
 <script src="../_lib/supabase-config.js?v=1"></script>
-<script src="../_lib/db.js?v=28"></script>
+<script src="../_lib/db.js?v=30"></script>
 <script src="../_lib/access-config.js?v=1"></script>
 <script src="../_lib/access.js?v=1"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -666,6 +666,7 @@ let DYM = A.dstr(new Date()).slice(0, 7), DDAYS = null, DSHAPE = 'grid', DBUSY =
 /* Work notes (migration 083): what each person did, by day. WORK holds the day being read, by person;
    WEDIT is the note being written, kept here so a repaint mid-sentence does not lose it. */
 let WORK = {}, WORKDAY = '', WEDIT = null, RMENU = '';
+let NIGHTS = [];                                   // night-shift marks for the day on screen (092)
 let Q = '';                                     // the name search, shared by the log and the team
 let ROLEF = '';                                 // which role chip is on
 let SITES = [];                                 // the places, for naming a photograph's coordinates
@@ -834,7 +835,7 @@ function renderHead(){
    scrolling past the roster and a credential to reach the sheet. */
 function renderOffice(){
   const late = A.lateAfter(SHIFT, GRACE);
-  const sheet = A.buildSheet(PEOPLE, RECS, DAY, late, LEAVE);
+  const sheet = A.buildSheet(PEOPLE, RECS, DAY, late, LEAVE.concat(NIGHTS));
   const day = A.ofDay(RECS, DAY);
   const st = A.stats(sheet, day);
 
@@ -892,9 +893,9 @@ async function loadDash(force){
   if (!from || !to) return;
   DBUSY = true; DERR = ''; paint();
   try {
-    const [r, l, hd] = await Promise.all([
+    const [r, l, hd, nt] = await Promise.all([
       window.DB.attendRange(from, to), window.DB.attendLeaveRange(from, to),
-      window.DB.attendHolidays(from, to)]);
+      window.DB.attendHolidays(from, to), (window.DB.attendNights ? window.DB.attendNights(from, to).catch(() => ({ nights: [] })) : Promise.resolve({ nights: [] }))]);
     if (r.error) throw new Error(r.error);
     const leave = (l && l.leave) || [];
     /* The holidays for the month on screen. Without them a Poya day reads as
@@ -910,7 +911,7 @@ async function loadDash(force){
     const sp = bks.length ? (await window.DB.attendBookingSpans(bks)).spans || {} : {};
     Object.keys(sp).forEach(k => { LVSPAN[k] = sp[k]; });
     DDAYS = { ym: DYM, leave: leave, holidays: hols,
-      days: A.monthSheets(PEOPLE, r.records, leave, DYM,
+      days: A.monthSheets(PEOPLE, r.records, leave.concat((nt && nt.nights) || []), DYM,
                           A.lateAfter(SHIFT, GRACE), A.dstr(new Date()), hols) };
   } catch (e){ DERR = e.message || 'Could not read that month.'; DDAYS = null; }
   DBUSY = false; paint();
@@ -955,7 +956,15 @@ function dashDays(){
 }
 
 /* One square. The states are the sheet's own, not a second opinion. */
+/* THE NIGHT, ON TOP OF WHATEVER THE DAY WAS: a moon in the corner of the
+   square, and the times in its tooltip. (31 Dec) */
 function dashCell(day, row, name){
+  const c = dashCellDay(day, row, name), n = row && row.night;
+  if (n && !day.fut){ c.t += '<i class="dsh-moon" aria-hidden="true"></i>'; c.st += ';position:relative';
+    c.tip += ' \u00b7 night ' + (n.in || '\u2014') + '\u2013' + (n.out || '\u2014') + (n.mins ? ' (' + n.hours + ')' : ''); }
+  return c;
+}
+function dashCellDay(day, row, name){
   const tip = name + ' \u00b7 ' + day.wd + ' ' + day.n + ' \u00b7 ';
   const base = 'width:24px;height:24px;box-sizing:border-box;border-radius:6px;font:700 9.5px/1 ' +
     "'Space Mono',monospace;display:flex;align-items:center;justify-content:center;";
@@ -986,6 +995,10 @@ function dashCell(day, row, name){
       tip: tip + (row.late ? 'Late' : 'Present') + (row.closed ? '' : ' \u00b7 no clock-out') +
            (day.holiday ? ' \u00b7 worked on ' + day.holiday : '') };
   }
+  /* a day off: slate, the word on it - never the red of an absence */
+  if (row && row.dayoff) return { st: base + 'background:#5f7fa8;color:#fff;font-size:7.5px', t:'OFF', tip:tip + 'Day off' };
+  /* came for the night only: worked, in the night's indigo */
+  if (row && row.nightOnly) return { st: base + 'background:#3b2a7a;color:#fff', t:'N', tip:tip + 'Night shift only' };
   if (row && row.leave) return {
     st: base + 'background:repeating-linear-gradient(135deg,rgba(226,96,122,.45) 0 2px,transparent 2px 5px);' +
         'border:1.5px solid var(--bad);color:#ffd2dc', t:'L', tip:tip + 'On leave' };
@@ -1005,7 +1018,8 @@ function dashRow(p, days){
   days.forEach(day => {
     const row = day.sheet ? day.sheet.find(x => x.id === p.id) : null;
     if (!day.fut && row){
-      if (row.present){ t.p++; if (row.late) t.late++; }
+      if (row.present || row.nightOnly){ t.p++; if (row.late) t.late++; }
+      else if (row.dayoff) { /* a day off is not leave and not an absence */ }
       else if (row.leave) t.lv++;
       /* a holiday, a Sunday and a day with nothing filed are all days this
          person was not expected, so none of them is an absence */
@@ -1079,6 +1093,8 @@ function viewDash(){
     '<span><i style="background:transparent;border:2px solid var(--holPub);color:var(--holPub);' +
       'display:flex;align-items:center;justify-content:center;font:700 7px/1 ' +
       "'Space Mono',monospace" + '">H</i>Holiday</span>' +
+    '<span><i style="background:#5f7fa8"></i>Day off</span>' +
+    '<span><i style="background:var(--ok);position:relative"><b class="dsh-moon"></b></i>Night shift</span>' +
     '<span><i style="background:rgba(255,255,255,.06)"></i>Sunday</span></div>';
 
   if (DSHAPE === 'tiles'){
@@ -1227,6 +1243,11 @@ function rowMenu(r){
     '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>' +
     (open ? '<div class="lg-menu" role="menu">' +
       it('data-wnote', r.id, note ? 'Edit the work note' : 'Add a work note', 'note') +
+      /* DAY OFF AND NIGHT SHIFT (N1, chosen 31 Dec). A day off is a leave
+         mark of its own kind; a night shift opens a second clock in and
+         out under the row. Neither is offered where it cannot apply. */
+      (!r.present && !(r.leave && !r.dayoff) ? it('data-doff', r.id, r.dayoff ? 'Take the day off away' : 'Mark day off', r.dayoff ? 'del' : 'note') : '') +
+      (r.night ? it('data-nightoff', r.id, 'Remove the night shift', 'del') : it('data-nighton', r.id, 'Add a night shift', 'note')) +
       (note ? it('data-wdel', r.id, 'Remove the work note', 'del') : '') +
       /* BOTH ENDS IN ONE GO. Clearing a person's day was two trips through
          two sets of two questions, and the second was easy to forget - a
@@ -1234,6 +1255,26 @@ function rowMenu(r){
       (r.present && r.closed ? it('data-delday', r.id, 'Delete both, for this person', 'del') : '') +
       part('in', r.present ? r.inId : '') + part('out', r.closed ? r.outId : '') +
       (!r.present ? '<div class="rm-h">Nothing filed to delete</div>' : '') + '</div>' : '') + '</span>';
+}
+/* THE NIGHT SHIFT, a second clock in and out under the row (N1, 31 Dec).
+   The times are typed by the office - the night has its own pair, so the
+   day's stays exactly as it was. A clock-out before noon is the morning
+   after, and the hours are counted that way. */
+function nightLine(r){
+  const n = r.night; if (!n) return '';
+  const recOf = id => RECS.find(x => x.id === id) || null;
+  const cell = (kind) => { const t = kind === 'in' ? n.in : n.out, id = kind === 'in' ? n.inId : n.outId;
+    return '<div class="lg-when"><span class="t n">' + (esc(t) || '&#8212;') + '</span>' +
+      '<span class="lg-geo"><span class="pl">' + (kind === 'in' ? 'Night clock-in' : (t ? 'the morning after' : 'not yet')) + '</span>' +
+      '<span class="gg">typed by the office</span></span>' +
+      (!window.CAN_EDIT ? '' : id ? '<span class="lg-cts"><button class="lg-ct off" data-untime="' + esc(id) + '" title="Take this night time off">&#215;</button></span>'
+        : (kind === 'out' && !n.in) ? '' : '<button class="lg-ct add" data-nadd="' + esc(r.id) + '" data-kind="' + kind + '" title="Enter the night ' + kind + ' time">+</button>') + '</div>'; };
+  return '<div class="lg-row lg-night st-nt"><div class="lg-who"><span class="nm"><b>&#127769; Night shift</b><i>' + esc(String(r.name).split(' ')[0]) + '</i></span></div>' +
+    cell('in') + cell('out') +
+    '<span class="lg-h">' + (n.hours === '—' ? '&#8212;' : esc(n.hours)) + '</span>' +
+    '<span class="lg-st nt">' + (n.in && !n.out ? 'On site' : 'Night') + '</span>' +
+    '<span class="lg-ref">' + (n.inId && recOf(n.inId) ? esc(refOf(n.inId)) : '&#8212;') + '</span>' +
+    (window.CAN_EDIT ? '<span class="lg-rm"><button type="button" class="lg-rmb" data-nightoff="' + esc(r.id) + '" title="Remove the night shift">&#215;</button></span>' : '<span></span>') + '</div>';
 }
 /* What the person did that day, under the row; or the box to write it in. */
 function workLine(r){
@@ -1409,9 +1450,10 @@ function viewDayNew(sheet, day, st, late){
   }
   const dd = new Date(DAY + 'T12:00:00'), isSun = dd.getDay() === 0;
   const nLate = sheet.filter(r => r.present && r.late).length;
-  const nLeave = sheet.filter(r => !r.present && r.leave).length;
+  const nLeave = sheet.filter(r => !r.present && r.leave && !r.dayoff).length;
+  const nOff = sheet.filter(r => r.dayoff).length, nNight = sheet.filter(r => r.night).length;
   const nSite = sheet.filter(r => r.present && !r.closed).length;
-  const nOut = sheet.length - inCount - nLeave;
+  const nOut = sheet.length - inCount - nLeave - nOff - sheet.filter(r => r.nightOnly).length;
   const dsum = '<div class="lg-daysum' + (hol ? ' hol' + (hol.kind === 'poya' ? ' poya' : '') : '') + (isSun ? ' sun' : '') + (DAY === todayS ? ' today' : '') + '" style="--p:' + (sheet.length ? Math.round(inCount / sheet.length * 100) : 0) + '">' +
     '<div class="ds-date"><b>' + dd.toLocaleDateString('en-GB', { weekday: 'long' }) + (DAY === todayS ? ' <i>Today</i>' : '') + '</b>' +
       '<span>' + dd.getDate() + ' ' + A.monthLabel(DAY.slice(0, 7)) + '</span></div>' +
@@ -1424,6 +1466,8 @@ function viewDayNew(sheet, day, st, late){
       '<span class="ds-c late" style="--n:' + nLate + '"><b>' + nLate + '</b>late</span>' +
       '<span class="ds-c lv" style="--n:' + nLeave + '"><b>' + nLeave + '</b>on leave</span>' +
       '<span class="ds-c site" style="--n:' + nSite + '"><b>' + nSite + '</b>still on site</span>' +
+      (nOff ? '<span class="ds-c doff" style="--n:' + nOff + '"><b>' + nOff + '</b>day off</span>' : '') +
+      (nNight ? '<span class="ds-c ngt" style="--n:' + nNight + '"><b>' + nNight + '</b>night</span>' : '') +
     '</div></div>';
   /* the day's summary reads first, above the picker that chose it */
   h = h.replace('<div class="lg-week', dsum + '<div class="lg-week');
@@ -1436,9 +1480,9 @@ function viewDayNew(sheet, day, st, late){
     h += '<div class="empty">' + (q ? 'Nobody by that name.' : 'Nobody on the roster yet.') + '</div>';
   } else rows.forEach(r => {
     const on = r.present && !r.closed;
-    const status = !r.present ? (r.leave ? 'On leave' : 'Absent')
+    const status = !r.present ? (r.dayoff ? 'Day off' : r.leave ? 'On leave' : r.nightOnly ? 'Night shift' : 'Absent')
                  : on ? 'On site' : (r.late ? 'Late' : 'On time');
-    const sk = !r.present ? (r.leave ? 'lv' : 'ab') : on ? 'os' : (r.late ? 'lt' : 'ok');
+    const sk = !r.present ? (r.dayoff ? 'do' : r.leave ? 'lv' : r.nightOnly ? 'nt' : 'ab') : on ? 'os' : (r.late ? 'lt' : 'ok');
     h += '<div class="lg-row st-' + sk + '">' +
       '<div class="lg-who">' + avatarHtml(personOf(r.id) || r) +
         '<span class="nm"><b>' + esc(r.name) + '</b><i>' + (esc([r.role, crewOf(r.id)].filter(Boolean).join(' \u00b7 ')) || '&#8212;') + '</i></span></div>' +
@@ -1458,7 +1502,7 @@ function viewDayNew(sheet, day, st, late){
       '<span class="lg-st ' + sk + '">' + status + '</span>' +
       '<span class="lg-ref">' + (esc(refOf(r.inId)) || '&#8212;') + '</span>' +
       rowMenu(r) + workLine(r) +
-      '</div>';
+      '</div>' + nightLine(r);
   });
   return h + '</div></div></div>';
 }
@@ -1827,6 +1871,34 @@ function tile(k, v, colour){
 function wireOffice(sheet, late){
   /* the row menu and the work notes */
   document.querySelectorAll('[data-rmenu]').forEach(b => b.onclick = e => { e.stopPropagation(); RMENU = RMENU === b.dataset.rmenu ? '' : b.dataset.rmenu; paint(); });
+  document.querySelectorAll('[data-doff]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.doff, p = personOf(id) || {}; RMENU = '';
+    const isOff = LEAVE.some(l => l.day === DAY && l.person === id && /^day\s*off$/i.test(String(l.label || '').trim()));
+    try { if (isOff) await window.DB.attendSetLeave(DAY, id, false);
+          else await window.DB.attendSetLeaveRange([DAY], id, '', 'Day off');
+          await leaveChanged(); toast((p.name || '') + (isOff ? ' \u2013 day off taken away' : ' \u2013 day off')); }
+    catch (e){ toast(e.message, 5000); } });
+  document.querySelectorAll('[data-nighton]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.nighton, p = personOf(id) || {}; RMENU = '';
+    try { await window.DB.attendSetNight(DAY, id, true); DDAYS = null; await refresh(); toast((p.name || '') + ' \u2013 night shift added'); }
+    catch (e){ toast(e.message, 5000); } });
+  document.querySelectorAll('[data-nightoff]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.nightoff, p = personOf(id) || {}; RMENU = '';
+    const row = sheet.find(x => x.id === id), n = row && row.night;
+    const ids = n ? [n.inId, n.outId].filter(Boolean) : [];
+    if (ids.length && !(await ask([{ title: 'Remove the night shift?', body: 'Its typed night times go with it. The day\u2019s own clock in and out stay as they are.', no: 'Cancel', yes: 'Remove it' }]))) return;
+    try { for (const rid of ids) await window.DB.attendDropRecord(rid);
+          await window.DB.attendSetNight(DAY, id, false); DDAYS = null; await refresh(); toast((p.name || '') + ' \u2013 night shift removed'); }
+    catch (e){ toast(e.message, 5000); } });
+  document.querySelectorAll('[data-nadd]').forEach(b => b.onclick = async () => {
+    const p = PEOPLE.find(x => x.id === b.dataset.nadd) || {}, kind = b.dataset.kind;
+    const at = await askTime('Night ' + kind + ' \u2013 ' + (p.name || ''),
+      kind === 'out' ? 'A time before noon is the morning after, and the night\u2019s hours are counted to it.'
+                     : 'The night\u2019s own clock-in. The day\u2019s times are not touched.', kind === 'in' ? '22:00' : '06:00');
+    if (!at) return;
+    const by = (window.Access && (Access.currentName || Access.currentUser) && (Access.currentName ? Access.currentName() : Access.currentUser())) || 'office';
+    try { await window.DB.attendManual(DAY, kind, b.dataset.nadd, at, by, true); DDAYS = null; await refresh(); toast((p.name || '') + ' \u2013 night ' + kind + ' at ' + at); }
+    catch (e){ toast(e.message, 5000); } });
   document.querySelectorAll('[data-wnote]').forEach(b => b.onclick = () => {
     const n = WORK[b.dataset.wnote]; RMENU = ''; WEDIT = { person: b.dataset.wnote, day: DAY, text: n ? n.note : '' }; paint();
     const t = $('wkText'); if (t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
@@ -1962,7 +2034,7 @@ function wireOffice(sheet, late){
      but taking it off still changes somebody's day on the sheet. */
   document.querySelectorAll('[data-untime]').forEach(b => b.onclick = async () => {
     const rec = RECS.find(r => r.id === b.dataset.untime);
-    const typed = rec && /^M:/.test(rec.ref || '');
+    const typed = rec && /^[MN]:/.test(rec.ref || '');
     const ok = typed
       ? await ask([
           { title: 'Take this entry off the sheet?',
@@ -2125,7 +2197,7 @@ function wireOffice(sheet, late){
      who else is in the photo is exactly the kind of thing that has to be on
      screen before it happens rather than explained afterwards. */
   document.querySelectorAll('[data-delday]').forEach(b => b.onclick = async () => {
-    const row = A.buildSheet(PEOPLE, RECS, DAY, A.lateAfter(SHIFT, GRACE), LEAVE)
+    const row = A.buildSheet(PEOPLE, RECS, DAY, A.lateAfter(SHIFT, GRACE), LEAVE.concat(NIGHTS))
       .find(x => x.id === b.dataset.delday);
     if (!row) return;
     /* the decision is A.clearPlan's, in attendance.js, because choosing
@@ -2657,18 +2729,19 @@ async function exportXlsx(asImage){
      30-day month is not a range with a late row in it - Postgres throws the
      whole query out as a date out of range, and the export simply fails. */
   BUSY = true; paint();
-  let r, l, hd;
+  let r, l, hd, nt;
   try {
-    [r, l, hd] = await Promise.all([
+    [r, l, hd, nt] = await Promise.all([
       window.DB.attendRange(span.from, span.to),
       window.DB.attendLeaveRange(span.from, span.to),
-      window.DB.attendHolidays(span.from, span.to)]);
+      window.DB.attendHolidays(span.from, span.to), (window.DB.attendNights ? window.DB.attendNights(span.from, span.to).catch(() => ({ nights: [] })) : Promise.resolve({ nights: [] }))]);
   } catch (e){ BUSY = false; paint(); toast(e.message, 5000); return; }
   BUSY = false; paint();
   if (r.error){ toast(r.error, 5000); return; }
 
   const late = A.lateAfter(SHIFT, GRACE), today = A.dstr(new Date());
-  const leave = l.leave || [], hols = (hd && hd.days) || [];
+  /* night marks ride with the leave marks, flagged night: true (see buildSheet) */
+  const leave = (l.leave || []).concat((nt && nt.nights) || []), hols = (hd && hd.days) || [];
   const tidy = t => String(t).replace(/[\\\/:*?"<>|]/g, '-');
 
   if (XWHOM === 'person'){
@@ -2726,7 +2799,7 @@ async function exportXlsx(asImage){
    shows - nothing is photographed off the screen - and shown first, so what is
    downloaded is what was looked at. Always on white: it is read on phones. */
 const PIC = { ink:'#1f1630', dim:'#6c6578', line:'#e6e1ee', band:'#2a0d4a', band2:'#4b1f7a',
-  P:'#3fae6f', L:'#e8a33d', LV:'#c25b7a', A:'#e2607a', H:'#8a7bd1', D:'#5f7fa8', off:'#eeeaf4', gap:'#f7f5fa' };
+  P:'#3fae6f', L:'#e8a33d', LV:'#c25b7a', A:'#e2607a', H:'#8a7bd1', D:'#5f7fa8', N:'#3b2a7a', off:'#eeeaf4', gap:'#f7f5fa' };
 const PICF = "'Hanken Grotesk',system-ui,sans-serif";
 function picCanvas(w, h){
   const k = 2, c = document.createElement('canvas');
@@ -2749,7 +2822,7 @@ function picBand(g, w, h, title, sub){
 /* the state a sheet cell is in, from the code the export writes (P, L, LV, A, H, with a dot for no clock-out) */
 function picState(v){
   const t = String(v == null ? '' : v).replace(/[^A-Z]/g, '');
-  return t === 'LV' ? 'LV' : t === 'L' ? 'L' : t === 'P' ? 'P' : t === 'A' ? 'A' : t === 'H' ? 'H' : t === 'OFF' ? 'D' : '';
+  return t === 'LV' ? 'LV' : t === 'L' ? 'L' : t === 'P' ? 'P' : t === 'A' ? 'A' : t === 'H' ? 'H' : t === 'OFF' ? 'D' : t === 'N' ? 'N' : '';
 }
 
 /* one person's month, from the sheet the dashboard drew */
@@ -2864,6 +2937,9 @@ function tablePicture(x){
       if (k){ g.fillStyle = PIC[k]; g.fill(); g.fillStyle = '#fff'; g.font = '800 10px ' + PICF;
         g.fillText(k === 'D' ? 'OFF' : k, dx + sw / 2, dy + 50); }
       else { g.fillStyle = sun ? PIC.off : PIC.gap; g.fill(); }
+      /* a night worked: a moon in the corner of the day's chip */
+      if (/^Night [\d\u2014]/.test(String(r[r.length - 1] || ''))){ g.beginPath(); g.arc(dx + sw - 6, dy + 36, 6, 0, 2 * Math.PI);
+        g.fillStyle = PIC.N; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
     });
     g.textAlign = 'left';
   }
@@ -2953,14 +3029,14 @@ function teamDaysPicture(T, title){
   const NOTE_LH = 16;
   g0.font = '600 13px ' + PICF;
   const blocks = list.map(d => d.rows.map(r => wrapLines(g0, r.note || '', workW, 3)));
-  const rowHs = blocks.map(b => b.map(ls => ls.length > 1 ? 14 + ls.length * NOTE_LH : 32));
+  const rowHs = blocks.map((b, di) => b.map((ls, ri) => (ls.length > 1 ? 14 + ls.length * NOTE_LH : 32) + (list[di].rows[ri].night ? 30 : 0)));
   const listTop = gridTop + headH + people.length * rowH + 24;
   const listH = rowHs.reduce((a, hs) => a + 34 + 34 + hs.reduce((x, y) => x + y, 0) + 12, 0);
   const H = listTop + listH + 50;
   const { c, g } = picCanvas(W, H);
   picBand(g, W, 90, title, '');
   g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 12.5px ' + PICF;
-  wrapText(g, 'P present \u00b7 L late \u00b7 LV on leave \u00b7 A absent \u00b7 OFF day off \u00b7 H holiday \u00b7 late is any clock-in after ' + T.late + ' \u00b7 hours are h:mm.', 28, 66, W - 56, 16, 1);
+  wrapText(g, 'P present \u00b7 L late \u00b7 LV on leave \u00b7 A absent \u00b7 OFF day off \u00b7 N night only \u00b7 moon: a night shift \u00b7 H holiday \u00b7 late is any clock-in after ' + T.late + ' \u00b7 hours are h:mm.', 28, 66, W - 56, 16, 1);
   /* the grid */
   g.fillStyle = '#f3eff8'; rr(g, 20, gridTop, W - 40, headH, 12); g.fill();
   g.fillStyle = PIC.dim; g.font = '700 12px ' + PICF; g.textAlign = 'left'; g.fillText('Staff', 34, gridTop + 28);
@@ -2973,7 +3049,8 @@ function teamDaysPicture(T, title){
     days.forEach((d, i) => { const r = d.rows[pi], k = picState(r.code), x = 28 + nameW + i * colW + (colW - chipW) / 2;
       rr(g, x, y + 7, chipW, 24, 7); g.fillStyle = k ? PIC[k] : '#efeaf5'; g.fill();
       if (k){ g.fillStyle = '#fff'; g.font = '800 10px ' + PICF; g.textAlign = 'center';
-        g.fillText(k === 'D' ? 'OFF' : k, x + chipW / 2, y + 23); } }); });
+        g.fillText(k === 'D' ? 'OFF' : k, x + chipW / 2, y + 23); }
+      if (r.night){ g.beginPath(); g.arc(x + chipW - 2, y + 8, 6, 0, 2 * Math.PI); g.fillStyle = PIC.N; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); } }); });
   /* the days */
   let y = listTop;
   list.forEach((d, di) => {
@@ -2996,6 +3073,14 @@ function teamDaysPicture(T, title){
       g.fillStyle = k ? '#fff' : PIC.dim; g.fillText(txt, cx + 9, y + 20); cx += cols[4][1];
       g.fillStyle = '#3b3346'; g.font = '600 13px ' + PICF;
       blocks[di][ri].forEach((ln, k2) => g.fillText(ln, cx, y + 21 + k2 * NOTE_LH));
+      /* the night pair on its own indigo line under the person's day */
+      if (r.night){ const ny = y + hRow - 30, x0 = 34; let nx = x0 + cols[0][1];
+        g.fillStyle = 'rgba(91,72,180,.09)'; g.fillRect(20, ny, W - 40, 28); g.fillStyle = PIC.N; g.fillRect(20, ny, 3, 28);
+        g.font = '800 12.5px ' + PICF; g.fillText('Night shift', x0, ny + 19);
+        g.font = '700 13px ' + PICF; g.fillText(r.night.in || '\u2014', nx, ny + 19); nx += cols[1][1];
+        g.fillText(r.night.out || '\u2014', nx, ny + 19); nx += cols[2][1];
+        g.fillText(r.night.mins ? r.night.hours : '\u2014', nx, ny + 19); nx += cols[3][1];
+        rr(g, nx - 2, ny + 4, 56, 20, 10); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px ' + PICF; g.fillText('Night', nx + 9, ny + 18); }
       y += hRow; });
     y += 12; });
   g.textAlign = 'left'; g.fillStyle = '#a49db0'; g.font = '500 11px ' + PICF;
@@ -3004,7 +3089,7 @@ function teamDaysPicture(T, title){
 }
 /* a status as the sheet words it, to one of the picture's colours */
 function personState(v){ const t = String(v || '');
-  return /^day\s*off/i.test(t) ? 'D' : /absent/i.test(t) ? 'A' : /leave/i.test(t) ? 'LV' : /late/i.test(t) ? 'L' : /holiday|poya/i.test(t) ? 'H'
+  return /^day\s*off/i.test(t) ? 'D' : /^night/i.test(t) ? 'N' : /absent/i.test(t) ? 'A' : /leave/i.test(t) ? 'LV' : /late/i.test(t) ? 'L' : /holiday|poya/i.test(t) ? 'H'
        : /on time|present|on site/i.test(t) ? 'P' : ''; }
 function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k))));
   return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
@@ -3117,6 +3202,7 @@ async function refresh(){
   AHEAD = a.leave || [];
   SITES = si.sites || [];
   WORK = {}; WORKDAY = DAY;
+  NIGHTS = ((await (window.DB.attendNights ? window.DB.attendNights(DAY, DAY).catch(() => ({ nights: [] })) : Promise.resolve({ nights: [] }))).nights) || [];
   if (window.DB.attendWork){ try { const w = await window.DB.attendWork(DAY, DAY);
     (w.notes || []).forEach(n => { WORK[n.person] = n; }); } catch (e){} }
 
@@ -3844,6 +3930,20 @@ html:not(#_):not(#__) .k-medical,html:not(#_):not(#__) .t-medical{--lc:#4f8ff0}
 html:not(#_):not(#__) .k-halfday,html:not(#_):not(#__) .t-halfday{--lc:#e8a33d}
 html:not(#_):not(#__) .k-nopay,html:not(#_):not(#__) .t-nopay{--lc:#e2607a}
 html:not(#_):not(#__) .k-dayoff,html:not(#_):not(#__) .t-dayoff{--lc:#5f7fa8}
+/* day off and night shift on the Clock in/out sheet (N1, chosen 31 Dec) */
+html:not(#_):not(#__) .lg-st.do{background:#5f7fa8 !important;color:#fff !important}
+html:not(#_):not(#__) .lg-st.nt{background:#3b2a7a !important;color:#fff !important}
+html:not(#_):not(#__) .lg-row.st-do{border-left-color:#5f7fa8 !important}
+html:not(#_):not(#__) .lg-row.st-nt{border-left-color:#3b2a7a !important}
+html:not(#_):not(#__) .lg-row.lg-night{margin-top:-6px !important;background:linear-gradient(90deg,rgba(91,72,180,.16),rgba(91,72,180,.06)) !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important}
+html:not(#_):not(#__) .lg-night .nm b{color:#8f7ef0}
+html[data-theme="light"]:not(#_):not(#__) .lg-night .nm b{color:#5b48b4}
+html:not(#_):not(#__) .lg-night .t.n{background:rgba(91,72,180,.22) !important;color:#b9adff !important}
+html[data-theme="light"]:not(#_):not(#__) .lg-night .t.n{color:#5b48b4 !important}
+html:not(#_):not(#__) .ds-c.doff{--k:#5f7fa8}
+html:not(#_):not(#__) .ds-c.ngt{--k:#3b2a7a}
+.dsh-moon{position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#3b2a7a;box-shadow:0 0 0 2px var(--card,#fff);display:block}
+.dsh-moon::after{content:"";position:absolute;inset:2px 1px 2px 4px;border-radius:50%;box-shadow:-2px 0 0 0 #ffe9a8}
 
 /* leave list: B2 by kind (chosen 17 Dec) */
 html:not(#_):not(#__) .lv-row .lv-date{background-image:linear-gradient(160deg,var(--lc,#e2607a),color-mix(in srgb,var(--lc,#e2607a) 62%,black)) !important}

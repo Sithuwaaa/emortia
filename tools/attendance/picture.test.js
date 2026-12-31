@@ -190,5 +190,16 @@ console.log('\nthe pictures chosen 31 Dec');
   is('and draws as OFF', /t === 'OFF' \? 'D'/.test(PAGE), true);
 }
 
+console.log('\nday off and night shift on the sheet (N1)');
+{
+  is('the row menu marks a day off', /it\('data-doff', r\.id,/.test(PAGE), true);
+  is('and adds a night shift', /it\('data-nighton', r\.id, 'Add a night shift'/.test(PAGE), true);
+  is('a night line opens under the row', /rowMenu\(r\) \+ workLine\(r\) \+\n      '<\/div>' \+ nightLine\(r\);/.test(PAGE), true);
+  is('night times are typed as night stamps', /attendManual\(DAY, kind, b\.dataset\.nadd, at, by, true\)/.test(PAGE), true);
+  is('night marks ride with the leave marks', /LEAVE\.concat\(NIGHTS\)/.test(PAGE), true);
+  is('the dashboard puts a moon on a night', /c\.t \+= '<i class="dsh-moon"/.test(PAGE), true);
+  is('a day off is slate on the dashboard', /t:'OFF', tip:tip \+ 'Day off'/.test(PAGE), true);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

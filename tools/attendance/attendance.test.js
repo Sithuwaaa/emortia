@@ -903,5 +903,46 @@ console.log('\na day off is its own thing');
        '2026-12-15', '2026-12-16', 555, '2026-12-20').totals.leave, 1);
 }
 
+/* ----------------------------------------------------------- a night shift
+
+   The night is a second clock in and out, typed by the office with an N:
+   reference and marked by a night: true entry riding with the leave marks.
+   The day's own pair must read exactly as it did. (31 Dec) */
+console.log('\na night shift is a second pair');
+{
+  const PPL = [{ id:'p1', name:'Nilruk' }, { id:'p2', name:'Ama' }];
+  const at = (d, h, m) => new Date(2026, 11, d, h, m, 0).getTime();
+  const RECS = [
+    { id:'d1', date:'2026-12-15', kind:'in',  ts:at(15, 8, 50), members:['p1','p2'], geo:'', ref:'C:d1' },
+    { id:'d2', date:'2026-12-15', kind:'out', ts:at(15,17, 0),  members:['p1','p2'], geo:'', ref:'C:d1' },
+    { id:'n1', date:'2026-12-15', kind:'in',  ts:at(15,22, 5),  members:['p1'], geo:'', ref:'N:office' },
+    { id:'n2', date:'2026-12-15', kind:'out', ts:at(16, 6,10),  members:['p1'], geo:'', ref:'N:office' },
+    { id:'n3', date:'2026-12-16', kind:'in',  ts:at(16,21,40),  members:['p2'], geo:'', ref:'N:office' }
+  ];
+  const NIGHT = [{ day:'2026-12-15', person:'p1', night:true }, { day:'2026-12-17', person:'p2', night:true }];
+  const s15 = A.buildSheet(PPL, RECS, '2026-12-15', 555, NIGHT);
+  is('the day pair is untouched',        s15[0].in + '-' + s15[0].out, '08:50-17:00');
+  is('the day hours are only the day',   s15[0].hours, '8:10');
+  is('the night pair is its own',        s15[0].night.in + '-' + s15[0].night.out, '22:05-06:10');
+  is('the night runs into the morning',  s15[0].night.hours, '8:05');
+  is('it was marked',                    s15[0].night.marked, true);
+  is('no night for somebody else',       s15[1].night, null);
+  const s16 = A.buildSheet(PPL, RECS, '2026-12-16', 555, NIGHT);
+  is('a night only is not an absence',   s16[1].status, 'Night shift');
+  is('and is flagged night only',        s16[1].nightOnly, true);
+  is('a night mark is not leave',
+     A.buildSheet(PPL, RECS, '2026-12-17', 555, NIGHT)[1].leave, false);
+  is('a marked night with no times yet shows',
+     !!A.buildSheet(PPL, RECS, '2026-12-17', 555, NIGHT)[1].night, true);
+  const w = A.rangePersonRows(PPL[0], RECS, NIGHT, '2026-12-15', '2026-12-16', 555, '2026-12-20');
+  is('the night is in the note',         /^Night 22:05\u201306:10 \(8:05\)/.test(w.rows[0][8]), true);
+  is('the night is counted on its own',  w.totals.nights + '/' + w.totals.nightMins, '1/485');
+  is('the day hours are not doubled',    w.rows[w.rows.length - 1][6], '8:10');
+  const T = A.rangeTeamDays(PPL, RECS, NIGHT, '2026-12-15', '2026-12-16', 555, '2026-12-20');
+  is('the team grid says N for a night only', T.days[1].rows[1].code, 'N');
+  is('and carries the night pair',       T.days[0].rows[0].night.in, '22:05');
+  is('a night only counts as present',   T.tallies.p2.present, 2);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
