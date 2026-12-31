@@ -8254,8 +8254,30 @@ class Component extends DCLogic {
   /* a layer clipped last time that is no longer one gets its whole box back:
      at narrow widths these go static, and a stale clip would blank them */
   var holed = [];
-  function snowHole(){
+  /* A PANEL THAT IS NOT ON SCREEN STILL HAS A BOX, and that is what drew a
+     black rectangle down the front page.
+
+     The hero panel is scene 0 of a stage that stays pinned while five more
+     scenes play over it, so .hm-mid keeps its whole 1225x828 box all the way
+     down the run - laid out, only hidden. The hole went on being cut from it,
+     and the layers underneath went on being clipped. On scene 0 that is
+     invisible, because the panel covers the gap with its own glass. From
+     scene 1 on, the cover is gone and the gap is not: .music-bg, .ground and
+     .dust-layer were cut away over 1225x828 of the window and the bare page
+     colour showed through, rounded corners and all. It was never only the
+     snow that was being holed - it is every fixed layer below the panel,
+     which is what fallLayers() is for and is right.
+
+     visibility is an inherited property, so the scene's hidden state reaches
+     the panel on its own and one read settles it. A panel that is not showing
+     is treated here as no panel at all, which is a case the loop below
+     already handles: every layer clipped last time gets its whole box back. */
+  function livePanel(){
     var mid = document.querySelector('.hm-mid');
+    return (mid && getComputedStyle(mid).visibility !== 'hidden') ? mid : null;
+  }
+  function snowHole(){
+    var mid = livePanel();
     var layers = mid ? fallLayers(mid) : [];
     for (var j = 0; j < holed.length; j++) if (layers.indexOf(holed[j]) < 0) holed[j].style.clipPath = '';
     holed = layers;
@@ -8277,6 +8299,20 @@ class Component extends DCLogic {
   function holeSoon(){ if (holeQ) return; holeQ = true; requestAnimationFrame(function(){ holeQ = false; snowHole(); }); }
   addEventListener('resize', holeSoon);
   try { new MutationObserver(holeSoon).observe(document.body, { childList:true, subtree:true }); } catch(e){}
+  /* Which scene is showing is decided by scroll position, and scrolling
+     changes no DOM, so the observer above is never told. It has in fact been
+     firing all along - Christmas adds and removes flakes every frame, and
+     each one is a childList record - but that is an accident of this season
+     having particles. A season whose layers only animate in CSS would leave
+     the box on screen, which is the same fault as naming the layers instead
+     of finding them. So the scroll is listened to outright.
+
+     It costs a frame's worth of nothing. The front page's own scene engine is
+     registered earlier in the document, so its rAF runs before this one and
+     the visibility read below is the current scene's, not last frame's. When
+     the panel is hidden - which is five scenes out of six - snowHole() skips
+     fallLayers() entirely and does one querySelector and one style read. */
+  addEventListener('scroll', holeSoon, { passive: true });
 
   /* past midnight the day may change: look again once a minute */
   setInterval(function(){ var k = (active()||{}).key; if (k !== last) { last = k; emit(); } }, 60000);
