@@ -3139,13 +3139,31 @@
   /* NIGHT SHIFTS (092). A person marked for the night on a day; the night's
      own clock in and out are typed stamps with an N: reference. Before 092
      is run this reads as no nights at all rather than failing the page. */
+  /* note is 093 and 092 is not. Asking for a column that is not there fails
+     the whole read, so an install with 092 alone would lose its nights the
+     moment this started asking for notes - a later migration must not take
+     an earlier one's feature down. The note is dropped from the select and
+     the read is done again instead; the nights come back without notes. */
   async function attendNights(from, to){
     const c = await client(); if (!c) return { nights: [], error: 'offline' };
-    const { data, error } = await c.from('attend_night').select('day,person')
-      .gte('day', from).lte('day', to || from);
+    const read = cols => c.from('attend_night').select(cols).gte('day', from).lte('day', to || from);
+    let { data, error } = await read('day,person,note');
+    if (error && /note/i.test(error.message)) ({ data, error } = await read('day,person'));
     if (error) return { nights: [], error: /does not exist|schema cache|could not find the table/i.test(error.message)
       ? 'Night shifts are not switched on yet \u2013 run migration 092.' : tidyAttend(error.message) };
-    return { nights: (data || []).map(r => ({ day: r.day, person: r.person, night: true })), error: null };
+    return { nights: (data || []).map(r => ({ day: r.day, person: r.person, night: true, note: r.note || '' })), error: null };
+  }
+  async function attendSetNightNote(day, person, note){
+    const c = await client(); if (!c) throw new Error('Not connected just now.');
+    const t = String(note == null ? '' : note).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) throw new Error('That is not a day.');
+    if (!person) throw new Error('Whose note is it?');
+    if (t.length > 1000) throw new Error('A night note is at most 1000 characters.');
+    /* update, never upsert: the note belongs to a night that is already
+       marked, and an upsert here would quietly create the night itself */
+    const { error } = await c.from('attend_night').update({ note: t || null }).eq('day', day).eq('person', person);
+    if (error) throw new Error(/note/i.test(error.message) && /does not exist|schema cache|could not find/i.test(error.message)
+      ? 'Night notes are not switched on yet \u2013 run migration 093.' : tidyAttend(error.message));
   }
   async function attendSetNight(day, person, on){
     const c = await client(); if (!c) throw new Error('Not connected just now.');
@@ -3413,7 +3431,7 @@
                 attendSites, attendSiteSave, attendSiteRemove,
                 attendHolidays, attendHolidaySave, attendHolidayRemove,
                 attendEditPerson,
-                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork, attendNights, attendSetNight,
+                attendFile, attendName, attendSubscribe, attendActivity, attendActivitySubscribe, attendWork, attendSetWork, attendNights, attendSetNight, attendSetNightNote,
                 whActivity, whActivitySubscribe,
                 attendSubmit, attendDeviceToday, attendDevices, attendMakeDevice, attendDropDevice,
                 attendRotateDevice,

@@ -283,6 +283,11 @@
         "file": "092_attend_night.sql",
         "table": "attend_night",
         "col": null
+      },
+      {
+        "file": "093_attend_night_note.sql",
+        "table": "attend_night",
+        "col": "note"
       }
     ],
     "unverifiable": [

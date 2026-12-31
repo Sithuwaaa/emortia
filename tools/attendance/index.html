@@ -38,7 +38,7 @@
 <script src="../_lib/owner-config.js?v=1"></script>
 <script src="../_lib/owner.js?v=1"></script>
 <script src="../_lib/supabase-config.js?v=1"></script>
-<script src="../_lib/db.js?v=30"></script>
+<script src="../_lib/db.js?v=31"></script>
 <script src="../_lib/access-config.js?v=1"></script>
 <script src="../_lib/access.js?v=1"></script>
 <!-- The QR codes are drawn here rather than fetched from a drawing service:
@@ -667,6 +667,11 @@ let DYM = A.dstr(new Date()).slice(0, 7), DDAYS = null, DSHAPE = 'grid', DBUSY =
    WEDIT is the note being written, kept here so a repaint mid-sentence does not lose it. */
 let WORK = {}, WORKDAY = '', WEDIT = null, RMENU = '';
 let NIGHTS = [];                                   // night-shift marks for the day on screen (092)
+/* The night's own note (093), by person, for the day on screen; NEDIT is the
+   one being written. Kept apart from WORK and WEDIT rather than shared: a
+   person can have both notes open on the same row, and one editor between
+   them would make writing the night wipe the day out of the box. */
+let NWORK = {}, NEDIT = null;
 let Q = '';                                     // the name search, shared by the log and the team
 let ROLEF = '';                                 // which role chip is on
 let SITES = [];                                 // the places, for naming a photograph's coordinates
@@ -1274,7 +1279,25 @@ function nightLine(r){
     '<span class="lg-h">' + (n.hours === '—' ? '&#8212;' : esc(n.hours)) + '</span>' +
     '<span class="lg-st nt">' + (n.in && !n.out ? 'On site' : 'Night') + '</span>' +
     '<span class="lg-ref">' + (n.inId && recOf(n.inId) ? esc(refOf(n.inId)) : '&#8212;') + '</span>' +
-    (window.CAN_EDIT ? '<span class="lg-rm"><button type="button" class="lg-rmb" data-nightoff="' + esc(r.id) + '" title="Remove the night shift">&#215;</button></span>' : '<span></span>') + '</div>';
+    (window.CAN_EDIT
+      ? '<span class="lg-rm"><button type="button" class="lg-rmb nw" data-nnote="' + esc(r.id) + '" title="' +
+          (NWORK[r.id] ? 'Edit the note for the night' : 'Write a note for the night') + '">&#9998;</button>' +
+        '<button type="button" class="lg-rmb" data-nightoff="' + esc(r.id) + '" title="Remove the night shift">&#215;</button></span>'
+      : '<span></span>') +
+    nightWork(r) + '</div>';
+}
+/* What the person did on the night, under the night row - the day's note is
+   workLine() and sits under the day's. The pencil beside the x opens it,
+   because the row's own menu belongs to the day; there is no empty line
+   standing under every night shift waiting to be filled in. */
+function nightWork(r){
+  if (NEDIT && NEDIT.person === r.id && NEDIT.day === DAY)
+    return '<div class="lg-work ed nt"><span class="wk-ic"></span><textarea id="nwText" rows="2" maxlength="1000" placeholder="What did ' + esc(String(r.name).split(' ')[0]) + ' do on the night?">' + esc(NEDIT.text) + '</textarea>' +
+      '<span class="wk-acts"><button type="button" class="wk-save" data-nsave="' + esc(r.id) + '">Save</button><button type="button" class="wk-can" data-ncan="1">Cancel</button></span></div>';
+  const t = NWORK[r.id];
+  if (!t) return '';
+  return '<div class="lg-work nt"><span class="wk-ic"></span><span class="wk-t">' + esc(t) + '</span>' +
+    (window.CAN_EDIT ? '<button type="button" class="wk-ed" data-nnote="' + esc(r.id) + '">Edit</button>' : '') + '</div>';
 }
 /* What the person did that day, under the row; or the box to write it in. */
 function workLine(r){
@@ -1913,6 +1936,24 @@ function wireOffice(sheet, late){
     try { await window.DB.attendSetWork(WEDIT.day, WEDIT.person, text);
       if (text) WORK[WEDIT.person] = { day: WEDIT.day, person: WEDIT.person, note: text }; else delete WORK[WEDIT.person];
       WEDIT = null; paint(); toast(text ? 'Work note saved for ' + (p.name || '') : 'Work note removed'); }
+    catch (e){ b.disabled = false; toast(e.message, 5000); }
+  });
+  /* the night's note, the same three handlers as the day's but on its own
+     state, so opening one does not close or overwrite the other */
+  document.querySelectorAll('[data-nnote]').forEach(b => b.onclick = () => {
+    RMENU = ''; NEDIT = { person: b.dataset.nnote, day: DAY, text: NWORK[b.dataset.nnote] || '' }; paint();
+    const t = $('nwText'); if (t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
+  const nwt = $('nwText');
+  if (nwt){ nwt.oninput = () => { if (NEDIT) NEDIT.text = nwt.value; };
+    nwt.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); const s = document.querySelector('[data-nsave]'); if (s) s.click(); }
+                           if (e.key === 'Escape'){ NEDIT = null; paint(); } }; }
+  document.querySelectorAll('[data-ncan]').forEach(b => b.onclick = () => { NEDIT = null; paint(); });
+  document.querySelectorAll('[data-nsave]').forEach(b => b.onclick = async () => {
+    if (!NEDIT) return; const text = NEDIT.text.trim(), p = personOf(NEDIT.person) || {};
+    b.disabled = true;
+    try { await window.DB.attendSetNightNote(NEDIT.day, NEDIT.person, text);
+      if (text) NWORK[NEDIT.person] = text; else delete NWORK[NEDIT.person];
+      NEDIT = null; paint(); toast(text ? 'Night note saved for ' + (p.name || '') : 'Night note removed'); }
     catch (e){ b.disabled = false; toast(e.message, 5000); }
   });
   document.querySelectorAll('[data-wdel]').forEach(b => b.onclick = async () => {
@@ -3203,6 +3244,7 @@ async function refresh(){
   SITES = si.sites || [];
   WORK = {}; WORKDAY = DAY;
   NIGHTS = ((await (window.DB.attendNights ? window.DB.attendNights(DAY, DAY).catch(() => ({ nights: [] })) : Promise.resolve({ nights: [] }))).nights) || [];
+  NWORK = {}; NIGHTS.forEach(n => { if (n.note) NWORK[n.person] = n.note; });
   if (window.DB.attendWork){ try { const w = await window.DB.attendWork(DAY, DAY);
     (w.notes || []).forEach(n => { WORK[n.person] = n; }); } catch (e){} }
 
@@ -4723,6 +4765,20 @@ html:not(#_):not(#__) .wk-acts{display:flex;flex-direction:column;gap:6px;flex:n
 html:not(#_):not(#__) .wk-save,html:not(#_):not(#__) .wk-can{height:34px;padding:0 16px;border-radius:999px;font:700 13px 'Hanken Grotesk',sans-serif;cursor:pointer}
 html:not(#_):not(#__) .wk-save{background:var(--accent);color:var(--accent-ink);border:0}
 html:not(#_):not(#__) .wk-can{background:transparent;color:var(--muted);border:1px solid var(--line3)}
+/* THE NIGHT'S NOTE (093) wears the night's indigo, not the page's accent, so
+   the two notes under one person are told apart at a glance rather than by
+   which row they happen to sit under. Same armour as the rules above, or a
+   plain .nt class would lose every longhand they set - the .att-rbar lesson. */
+html:not(#_):not(#__) .lg-work.nt{--nt:#5b48b4;background:color-mix(in srgb,#5b48b4 14%,var(--card-2));border-color:color-mix(in srgb,#5b48b4 34%,transparent)}
+html:not(#_):not(#__) .lg-work.nt .wk-ic{background:#8f7ef0}
+html:not(#_):not(#__) .lg-work.nt .wk-ed{color:#8f7ef0}
+html[data-theme="light"]:not(#_):not(#__) .lg-work.nt .wk-ic{background:#5b48b4}
+html[data-theme="light"]:not(#_):not(#__) .lg-work.nt .wk-ed{color:#5b48b4}
+html:not(#_):not(#__) .lg-work.nt .wk-ed:hover{background:color-mix(in srgb,#5b48b4 22%,transparent)}
+html:not(#_):not(#__) .lg-work.ed.nt{border-color:#5b48b4}
+html:not(#_):not(#__) .lg-work.ed.nt .wk-save{background:#5b48b4;color:#fff}
+html:not(#_):not(#__) .lg-night .lg-rmb.nw:hover{color:#8f7ef0}
+html[data-theme="light"]:not(#_):not(#__) .lg-night .lg-rmb.nw:hover{color:#5b48b4}
 /* the Inbox line for a work note */
 html:not(#_):not(#__) .ai-it.c-work .ai-ic{--ic:#2fb3a6}
 @media (prefers-reduced-motion:reduce){html:not(#_):not(#__) .lg-menu{animation:none}}
