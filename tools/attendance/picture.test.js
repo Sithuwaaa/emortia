@@ -178,5 +178,17 @@ console.log('\nthe picker is wired to the panel');
      /\.xp-crew\.on\{[^}]*accentRGB/.test(PAGE), false);
 }
 
+
+console.log('\nthe pictures chosen 31 Dec');
+{
+  is('one person opens with the E1 ring', /ringPicture\(g, 28, 106, 150, t, dayRows\.length\);/.test(PAGE), true);
+  is('day off and holiday share one tile', /'not working', PIC\.D, 1, 1, 2\]/.test(PAGE), true);
+  is('the person picture carries no locations', /row\.filter\(\(v, j\) => j !== 3 && j !== 5\)/.test(PAGE), true);
+  is('the status column is found by name', /const stCol = Math\.max\(0, x\.head\.indexOf\('Status'\)\);/.test(PAGE), true);
+  is('the team picture is the grid and the days', /showPicture\(teamDaysPicture\(T, x\.title\)/.test(PAGE), true);
+  is('a day off is a leave type', /'No pay','Day off'\]/.test(PAGE), true);
+  is('and draws as OFF', /t === 'OFF' \? 'D'/.test(PAGE), true);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

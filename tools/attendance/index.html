@@ -1509,7 +1509,7 @@ function viewLeaveNew(){
   const nameOf = id => (PEOPLE.find(p => p.id === id) || {}).name || id;
   const days = runs.reduce((a, r) => a + r.n, 0);
 
-  const TYPES = ['Annual','Casual','Medical','Half day','No pay'];
+  const TYPES = ['Annual','Casual','Medical','Half day','No pay','Day off'];
   let h = '<div class="lv-wrap">';
 
   if (window.CAN_EDIT){
@@ -2680,7 +2680,11 @@ async function exportXlsx(asImage){
     if (window.DB.attendWork){ try { const w = await window.DB.attendWork(span.from, span.to); const by = {};
       (w.notes || []).forEach(n => { if (n.person === who.id) by[n.day] = n.note; });
       x.rows.forEach(row => { const wn = by[row[0]]; if (wn) row[8] = row[8] ? row[8] + ' \u00b7 ' + wn : wn; }); } catch (e){} }
-    if (asImage){ showPicture(tablePicture(x), tidy('Attendance – ' + who.name + ' – ' + span.words) + '.png', x.title); return; }
+    if (asImage){
+      /* the picture goes to a chat, so it carries no locations (31 Dec) */
+      const keep = (row) => row.filter((v, j) => j !== 3 && j !== 5);
+      const px = Object.assign({}, x, { head: keep(x.head), rows: x.rows.map(keep) });
+      showPicture(tablePicture(px), tidy('Attendance – ' + who.name + ' – ' + span.words) + '.png', x.title); return; }
     /* the Note column is 26 characters wide and a note is a sentence, so
        in Excel it ran under the next cell or stopped at the edge. 64 is
        what a site and a job actually take. */
@@ -2702,7 +2706,16 @@ async function exportXlsx(asImage){
   const cols = [{wch:22},{wch:14}].concat(
     new Array(x.days).fill({wch:6}), [{wch:9},{wch:7},{wch:10},{wch:8},{wch:9},{wch:9}]);
   const stem = 'Attendance – ' + label + ' – ' + span.words;
-  if (asImage){ showPicture(tablePicture(x), tidy(stem) + '.png', x.title); return; }
+  if (asImage){
+    /* the team picture is the grid and then each day (G7): no Role, no
+       totals, no locations, and what each person did that day */
+    const T = A.rangeTeamDays(folk, r.records, leave, span.from, span.to, late, today, hols);
+    T.late = A.hm ? A.hm(late) : '';
+    if (window.DB.attendWork){ try { const w = await window.DB.attendWork(span.from, span.to); const by = {};
+      (w.notes || []).forEach(n => { by[n.person + '|' + n.day] = n.note; });
+      T.days.forEach(d => d.rows.forEach(rw => { const wn = by[rw.id + '|' + d.date];
+        if (wn) rw.note = rw.note ? rw.note + ' \u00b7 ' + wn : wn; })); } catch (e){} }
+    showPicture(teamDaysPicture(T, x.title), tidy(stem) + '.png', x.title); return; }
   writeXlsx(x, cols, 'Attendance', tidy(stem) + '.xlsx');
 }
 
@@ -2713,7 +2726,7 @@ async function exportXlsx(asImage){
    shows - nothing is photographed off the screen - and shown first, so what is
    downloaded is what was looked at. Always on white: it is read on phones. */
 const PIC = { ink:'#1f1630', dim:'#6c6578', line:'#e6e1ee', band:'#2a0d4a', band2:'#4b1f7a',
-  P:'#3fae6f', L:'#e8a33d', LV:'#c25b7a', A:'#e2607a', H:'#8a7bd1', off:'#eeeaf4', gap:'#f7f5fa' };
+  P:'#3fae6f', L:'#e8a33d', LV:'#c25b7a', A:'#e2607a', H:'#8a7bd1', D:'#5f7fa8', off:'#eeeaf4', gap:'#f7f5fa' };
 const PICF = "'Hanken Grotesk',system-ui,sans-serif";
 function picCanvas(w, h){
   const k = 2, c = document.createElement('canvas');
@@ -2736,7 +2749,7 @@ function picBand(g, w, h, title, sub){
 /* the state a sheet cell is in, from the code the export writes (P, L, LV, A, H, with a dot for no clock-out) */
 function picState(v){
   const t = String(v == null ? '' : v).replace(/[^A-Z]/g, '');
-  return t === 'LV' ? 'LV' : t === 'L' ? 'L' : t === 'P' ? 'P' : t === 'A' ? 'A' : t === 'H' ? 'H' : '';
+  return t === 'LV' ? 'LV' : t === 'L' ? 'L' : t === 'P' ? 'P' : t === 'A' ? 'A' : t === 'H' ? 'H' : t === 'OFF' ? 'D' : '';
 }
 
 /* one person's month, from the sheet the dashboard drew */
@@ -2797,10 +2810,11 @@ function tablePicture(x){
     g0.font = font; x.rows.forEach(r => { w = Math.max(w, g0.measureText(String(r[j] == null ? '' : r[j])).width); });
     return Math.min(j === noteCol ? 430 : 260, Math.ceil(w) + 22); });
   const person = !team && x.totals;
-  if (person) widths[7] = Math.max(widths[7], 118);
+  const stCol = Math.max(0, x.head.indexOf('Status'));
+  if (person) widths[stCol] = Math.max(widths[stCol], 118);
   const dayRows = person ? x.rows.filter(r => /^\d{4}-/.test(String(r[0]))) : [];
   const W = Math.max(person ? Math.max(760, dayRows.length * 34 + 56) : 560, widths.reduce((a, b) => a + b, 0) + 56), rowH = 32;
-  const top = person ? 296 : 112;
+  const top = person ? 344 : 112;
 
   /* how many lines each row's note needs, and therefore how tall it is */
   const NOTE_LH = 16, NOTE_MAX = 3;
@@ -2819,27 +2833,36 @@ function tablePicture(x){
   g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 12.5px ' + PICF;
   wrapText(g, x.note, 28, 66, W - 56, 16, 1);
   if (person){
-    /* one person's stretch opens with its four numbers, each on its own colour */
-    const t = x.totals, tiles = [[t.present, 'present', PIC.P], [t.late, 'late', PIC.L], [t.leave, 'on leave', PIC.LV], [t.absent, 'absent', PIC.A]];
-    const tw = (W - 56 - 3 * 14) / 4;
-    tiles.forEach((k, i) => { const tx = 28 + i * (tw + 14), ty = 106;
-      const gr = g.createLinearGradient(tx, ty, tx + tw, ty + 86);
-      gr.addColorStop(0, k[2]); gr.addColorStop(1, shade(k[2], -.25));
-      rr(g, tx, ty, tw, 86, 18); g.fillStyle = gr; g.fill();
-      g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(tx + tw - 10, ty + 86, 46, Math.PI, 2 * Math.PI); g.fill();
-      g.fillStyle = '#fff'; g.font = '800 34px ' + PICF; g.fillText(String(k[0]), tx + 18, ty + 48);
-      g.font = '700 13px ' + PICF; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(k[1].toUpperCase(), tx + 18, ty + 72); });
+    /* ONE PERSON'S STRETCH OPENS WITH THE RING AND FIVE TILES (E1 + V2,
+       chosen 31 Dec). The ring is every day of the stretch by status, the
+       colours blended into one another, with the attendance in the middle:
+       present against present plus absent - leave, a day off and a holiday
+       are not held against anybody. Day off and holiday share one tile. */
+    const t = x.totals;
+    ringPicture(g, 28, 106, 150, t, dayRows.length);
+    const gx0 = 28 + 150 + 22, gw = W - 28 - gx0, tg = 12, tw = (gw - 2 * tg) / 3, th = 66;
+    const tiles = [[t.present, 'present', PIC.P, 0, 0, 1], [t.late, 'late', PIC.L, 1, 0, 1], [t.leave, 'on leave', PIC.LV, 2, 0, 1],
+                   [t.absent, 'absent', PIC.A, 0, 1, 1], [(t.dayoff || 0) + t.holiday, 'not working', PIC.D, 1, 1, 2]];
+    tiles.forEach(k => { const tx = gx0 + k[3] * (tw + tg), ty = 106 + 9 + k[4] * (th + tg), ww = tw * k[5] + tg * (k[5] - 1);
+      const gr = g.createLinearGradient(tx, ty, tx + ww, ty + th);
+      if (k[1] === 'not working'){ gr.addColorStop(0, '#6b84b4'); gr.addColorStop(1, '#7a6fc8'); }
+      else { gr.addColorStop(0, k[2]); gr.addColorStop(1, shade(k[2], -.22)); }
+      rr(g, tx, ty, ww, th, 14); g.fillStyle = gr; g.fill();
+      g.fillStyle = '#fff'; g.font = '800 26px ' + PICF; g.textAlign = 'left'; g.fillText(String(k[0]), tx + 14, ty + 31);
+      g.font = '800 11.5px ' + PICF; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(k[1].toUpperCase(), tx + 14, ty + 50);
+      if (k[1] === 'not working'){ g.font = '600 11.5px ' + PICF; g.fillStyle = 'rgba(255,255,255,.85)';
+        g.textAlign = 'right'; g.fillText((t.dayoff || 0) + ' day off \u00b7 ' + t.holiday + ' holiday', tx + ww - 14, ty + 50); g.textAlign = 'left'; } });
     /* and the stretch at a glance: one chip a day, the way the team sheet draws a row */
     const sw = Math.min(34, (W - 56) / Math.max(1, dayRows.length));
-    dayRows.forEach((r, i) => { const dx = 28 + i * sw, dy = 212;
-      const sun = /^Sun/.test(String(r[1])), k = personState(r[7]);
+    dayRows.forEach((r, i) => { const dx = 28 + i * sw, dy = 272;
+      const sun = /^Sun/.test(String(r[1])), k = personState(r[stCol]);
       g.textAlign = 'center'; g.fillStyle = sun ? PIC.A : PIC.dim; g.font = '700 10.5px ' + PICF;
       g.fillText(String(r[1]).slice(0, 2), dx + sw / 2, dy + 10);
       g.fillStyle = sun ? PIC.A : PIC.ink; g.font = '700 12px ' + PICF;
       g.fillText(String(parseInt(String(r[0]).slice(8), 10)), dx + sw / 2, dy + 25);
       rr(g, dx + 3, dy + 34, sw - 6, 24, 7);
       if (k){ g.fillStyle = PIC[k]; g.fill(); g.fillStyle = '#fff'; g.font = '800 10px ' + PICF;
-        g.fillText(k, dx + sw / 2, dy + 50); }
+        g.fillText(k === 'D' ? 'OFF' : k, dx + sw / 2, dy + 50); }
       else { g.fillStyle = sun ? PIC.off : PIC.gap; g.fill(); }
     });
     g.textAlign = 'left';
@@ -2853,10 +2876,10 @@ function tablePicture(x){
   x.rows.forEach((r, i) => {
     const y = rowYs[i], hRow = rowHs[i]; cx = 28;
     if (i % 2) { g.fillStyle = '#faf8fc'; g.fillRect(20, y, W - 40, hRow); }
-    const st = person && /^\d{4}-/.test(String(r[0])) ? personState(r[7]) : '';
+    const st = person && /^\d{4}-/.test(String(r[0])) ? personState(r[stCol]) : '';
     if (st && PIC[st]){ g.fillStyle = PIC[st]; rr(g, 22, y + 6, 4, hRow - 12, 2); g.fill(); }
     r.forEach((v, j) => {
-      if (person && j === 7 && v && /^\d{4}-/.test(String(r[0]))){
+      if (person && j === stCol && v && /^\d{4}-/.test(String(r[0]))){
         const k = personState(v), col = PIC[k] || '#b8b0c4', txt = clip(g, String(v), widths[j] - 26);
         g.font = '700 12px ' + PICF; const w = Math.min(widths[j] - 10, g.measureText(txt).width + 22);
         rr(g, cx + 4, y + 6, w, 20, 10); g.fillStyle = k ? col : '#efeaf5'; g.fill();
@@ -2881,9 +2904,107 @@ function tablePicture(x){
   g.fillText('Emortia \u00b7 Daily Attendance', 28, H - 18);
   return c;
 }
+/* THE E1 RING: every day of a stretch by status, each colour melting into
+   the next, attendance in the middle. Present against present plus absent -
+   leave, a day off and a holiday are not held against anybody. */
+function ringPicture(g, x, y, sz, t, n){
+  const cx = x + sz / 2, cy = y + sz / 2, R = sz / 2, hole = sz * .32;
+  const parts = [[PIC.P, t.present - t.late], [PIC.L, t.late], [PIC.LV, t.leave], [PIC.A, t.absent],
+                 [PIC.D, t.dayoff || 0], [PIC.H, t.holiday]];
+  const used = parts.reduce((a, p) => a + p[1], 0), span = Math.max(n || 0, used, 1);
+  parts.push(['#e4dfeb', span - used]);
+  const seg = parts.filter(p => p[1] > 0);
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.arc(cx, cy, hole, 0, 2 * Math.PI, true); g.clip();
+  if (g.createConicGradient && seg.length){
+    const gr = g.createConicGradient(-Math.PI / 2, cx, cy); let acc = 0;
+    gr.addColorStop(0, seg[0][0]);
+    seg.forEach(p => { const a0 = acc / span, a1 = (acc + p[1]) / span;
+      gr.addColorStop(a0 + (a1 - a0) * .25, p[0]); gr.addColorStop(a0 + (a1 - a0) * .75, p[0]); acc += p[1]; });
+    gr.addColorStop(1, seg[0][0]);
+    g.fillStyle = gr; g.fillRect(x, y, sz, sz);
+  } else { let acc = 0;
+    seg.forEach(p => { const a0 = -Math.PI / 2 + acc / span * 2 * Math.PI; acc += p[1];
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0, -Math.PI / 2 + acc / span * 2 * Math.PI); g.closePath(); g.fillStyle = p[0]; g.fill(); }); }
+  g.restore();
+  const att = t.present + t.absent, pc = att ? Math.round(t.present / att * 100) : null;
+  g.textAlign = 'center'; g.fillStyle = PIC.ink; g.font = '800 ' + Math.round(sz * .19) + 'px ' + PICF;
+  g.fillText(pc == null ? '\u2014' : pc + '%', cx, cy + sz * .02);
+  g.fillStyle = PIC.dim; g.font = '500 ' + Math.max(9, Math.round(sz * .07)) + 'px ' + PICF;
+  g.fillText('attendance', cx, cy + sz * .13);
+  g.fillText(t.present + ' of ' + att + ' days', cx, cy + sz * .21);
+  g.textAlign = 'left';
+}
+
+/* THE TEAM PICTURE (G7, chosen 31 Dec): a grid of status chips, one row a
+   person and no totals, then every day with what each person clocked and
+   did. No Role and no locations - it goes to a group chat. Days not yet
+   reached, or with nothing filed by anybody, are left out of the list. */
+function teamDaysPicture(T, title){
+  const g0 = document.createElement('canvas').getContext('2d');
+  const days = T.days, people = days.length ? days[0].rows : [];
+  g0.font = '700 13px ' + PICF;
+  const nameW = Math.max(110, ...people.map(p => g0.measureText(p.name).width + 30));
+  const chipW = 44, colW = Math.max(52, chipW + 10);
+  const W = Math.max(900, 28 + nameW + days.length * colW + 28);
+  const gridTop = 112, headH = 46, rowH = 38;
+  const list = days.filter(d => !d.fut && !d.noData);
+  const cols = [['Name', 150], ['In', 80], ['Out', 80], ['Hours', 74], ['Status', 140], ['Work', 0]];
+  const workW = W - 56 - cols.slice(0, 5).reduce((a, c) => a + c[1], 0) - 12;
+  const NOTE_LH = 16;
+  g0.font = '600 13px ' + PICF;
+  const blocks = list.map(d => d.rows.map(r => wrapLines(g0, r.note || '', workW, 3)));
+  const rowHs = blocks.map(b => b.map(ls => ls.length > 1 ? 14 + ls.length * NOTE_LH : 32));
+  const listTop = gridTop + headH + people.length * rowH + 24;
+  const listH = rowHs.reduce((a, hs) => a + 34 + 34 + hs.reduce((x, y) => x + y, 0) + 12, 0);
+  const H = listTop + listH + 50;
+  const { c, g } = picCanvas(W, H);
+  picBand(g, W, 90, title, '');
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '500 12.5px ' + PICF;
+  wrapText(g, 'P present \u00b7 L late \u00b7 LV on leave \u00b7 A absent \u00b7 OFF day off \u00b7 H holiday \u00b7 late is any clock-in after ' + T.late + ' \u00b7 hours are h:mm.', 28, 66, W - 56, 16, 1);
+  /* the grid */
+  g.fillStyle = '#f3eff8'; rr(g, 20, gridTop, W - 40, headH, 12); g.fill();
+  g.fillStyle = PIC.dim; g.font = '700 12px ' + PICF; g.textAlign = 'left'; g.fillText('Staff', 34, gridTop + 28);
+  days.forEach((d, i) => { const x = 28 + nameW + i * colW + colW / 2;
+    g.textAlign = 'center'; g.fillStyle = PIC.dim; g.font = '600 11px ' + PICF; g.fillText(d.wd.slice(0, 2), x, gridTop + 19);
+    g.fillStyle = d.sun ? PIC.A : PIC.ink; g.font = '800 13px ' + PICF; g.fillText(String(parseInt(d.date.slice(8), 10)), x, gridTop + 35); });
+  people.forEach((p, pi) => { const y = gridTop + headH + pi * rowH;
+    g.fillStyle = PIC.line; g.fillRect(20, y + rowH - 1, W - 40, 1);
+    g.textAlign = 'left'; g.fillStyle = PIC.ink; g.font = '700 13px ' + PICF; g.fillText(clip(g, p.name, nameW - 16), 34, y + 24);
+    days.forEach((d, i) => { const r = d.rows[pi], k = picState(r.code), x = 28 + nameW + i * colW + (colW - chipW) / 2;
+      rr(g, x, y + 7, chipW, 24, 7); g.fillStyle = k ? PIC[k] : '#efeaf5'; g.fill();
+      if (k){ g.fillStyle = '#fff'; g.font = '800 10px ' + PICF; g.textAlign = 'center';
+        g.fillText(k === 'D' ? 'OFF' : k, x + chipW / 2, y + 23); } }); });
+  /* the days */
+  let y = listTop;
+  list.forEach((d, di) => {
+    g.textAlign = 'left'; g.fillStyle = PIC.ink; g.font = '800 15px ' + PICF;
+    g.fillText(d.wd + ', ' + parseInt(d.date.slice(8), 10) + ' ' + A.monthLabel(d.date.slice(0, 7)).split(' ')[0].slice(0, 3), 28, y + 22);
+    y += 34;
+    g.fillStyle = '#f3eff8'; rr(g, 20, y, W - 40, 30, 10); g.fill();
+    let cx = 34; g.fillStyle = PIC.dim; g.font = '700 12px ' + PICF;
+    cols.forEach(cl => { g.fillText(cl[0], cx, y + 20); cx += cl[1]; });
+    y += 34;
+    d.rows.forEach((r, ri) => { const hRow = rowHs[di][ri]; cx = 34;
+      g.fillStyle = PIC.line; g.fillRect(20, y + hRow - 1, W - 40, 1);
+      g.fillStyle = PIC.ink; g.font = '700 13px ' + PICF; g.fillText(clip(g, r.name, cols[0][1] - 12), cx, y + 21); cx += cols[0][1];
+      g.font = '600 13px ' + PICF; g.fillStyle = r.late ? PIC.L : '#3b3346'; g.fillText(r.in || '\u2014', cx, y + 21); cx += cols[1][1];
+      g.fillStyle = '#3b3346'; g.fillText(r.out || '\u2014', cx, y + 21); cx += cols[2][1];
+      g.fillText(r.hours || '\u2014', cx, y + 21); cx += cols[3][1];
+      const k = personState(r.status), txt = clip(g, r.status || 'No record', cols[4][1] - 30);
+      g.font = '700 12px ' + PICF; const pw = Math.min(cols[4][1] - 10, g.measureText(txt).width + 22);
+      rr(g, cx - 2, y + 6, pw, 20, 10); g.fillStyle = k ? PIC[k] : '#efeaf5'; g.fill();
+      g.fillStyle = k ? '#fff' : PIC.dim; g.fillText(txt, cx + 9, y + 20); cx += cols[4][1];
+      g.fillStyle = '#3b3346'; g.font = '600 13px ' + PICF;
+      blocks[di][ri].forEach((ln, k2) => g.fillText(ln, cx, y + 21 + k2 * NOTE_LH));
+      y += hRow; });
+    y += 12; });
+  g.textAlign = 'left'; g.fillStyle = '#a49db0'; g.font = '500 11px ' + PICF;
+  g.fillText('Emortia \u00b7 Daily Attendance', 28, H - 18);
+  return c;
+}
 /* a status as the sheet words it, to one of the picture's colours */
 function personState(v){ const t = String(v || '');
-  return /absent/i.test(t) ? 'A' : /leave/i.test(t) ? 'LV' : /late/i.test(t) ? 'L' : /holiday|poya/i.test(t) ? 'H'
+  return /^day\s*off/i.test(t) ? 'D' : /absent/i.test(t) ? 'A' : /leave/i.test(t) ? 'LV' : /late/i.test(t) ? 'L' : /holiday|poya/i.test(t) ? 'H'
        : /on time|present|on site/i.test(t) ? 'P' : ''; }
 function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k))));
   return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
@@ -3722,6 +3843,7 @@ html:not(#_):not(#__) .k-casual,html:not(#_):not(#__) .t-casual{--lc:#2fb3a6}
 html:not(#_):not(#__) .k-medical,html:not(#_):not(#__) .t-medical{--lc:#4f8ff0}
 html:not(#_):not(#__) .k-halfday,html:not(#_):not(#__) .t-halfday{--lc:#e8a33d}
 html:not(#_):not(#__) .k-nopay,html:not(#_):not(#__) .t-nopay{--lc:#e2607a}
+html:not(#_):not(#__) .k-dayoff,html:not(#_):not(#__) .t-dayoff{--lc:#5f7fa8}
 
 /* leave list: B2 by kind (chosen 17 Dec) */
 html:not(#_):not(#__) .lv-row .lv-date{background-image:linear-gradient(160deg,var(--lc,#e2607a),color-mix(in srgb,var(--lc,#e2607a) 62%,black)) !important}

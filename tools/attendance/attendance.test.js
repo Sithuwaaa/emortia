@@ -867,5 +867,41 @@ console.log('\nleave marked in advance');
      page.indexOf("(r.who.role ? ' \\u00b7 ' + esc(r.who.role) : '')") > -1, true);
 }
 
+
+/* ------------------------------------------------------------- a day off
+
+   A day off is written down the way leave is - a mark for a person and a
+   day - but it is unpaid and not worked by arrangement, so it must never be
+   counted as leave, and never as an absence. (31 Dec) */
+console.log('\na day off is its own thing');
+{
+  const PPL = [{ id:'p1', name:'Nilruk' }, { id:'p2', name:'Ama' }];
+  const at = (d, h, m) => new Date(2026, 11, d, h, m, 0).getTime();
+  const RECS = [
+    { id:'r1', date:'2026-12-15', kind:'in',  ts:at(15, 8, 50), members:['p1','p2'], geo:'', ref:'' },
+    { id:'r2', date:'2026-12-15', kind:'out', ts:at(15,17, 0),  members:['p1','p2'], geo:'', ref:'' },
+    { id:'r3', date:'2026-12-16', kind:'in',  ts:at(16, 8, 50), members:['p2'], geo:'', ref:'' }
+  ];
+  const LV = [{ day:'2026-12-16', person:'p1', label:'Day off', note:'' }];
+  const sheet = A.buildSheet(PPL, RECS, '2026-12-16', 555, LV);
+  is('the row says day off',            sheet[0].status, 'Day off');
+  is('it is flagged as a day off',      sheet[0].dayoff, true);
+  const w = A.rangePersonRows(PPL[0], RECS, LV, '2026-12-15', '2026-12-16', 555, '2026-12-20');
+  is('it is counted as a day off',      w.totals.dayoff, 1);
+  is('and not as leave',                w.totals.leave, 0);
+  is('and not as an absence',           w.totals.absent, 0);
+  is('the total line says so',          /1 day off/.test(w.rows[w.rows.length - 1][8]), true);
+  const T = A.rangeTeamDays(PPL, RECS, LV, '2026-12-15', '2026-12-16', 555, '2026-12-20');
+  is('the team picture gets OFF',       T.days[1].rows[0].code, 'OFF');
+  is('and the times for everybody',     T.days[0].rows[1].in !== '—', true);
+  is('the team tally counts it once',   T.tallies.p1.dayoff, 1);
+  /* a photograph still outranks it - somebody who came in on a day off was here */
+  const LV2 = [{ day:'2026-12-16', person:'p2', label:'Day off', note:'' }];
+  is('a photo outranks a day off',      A.buildSheet(PPL, RECS, '2026-12-16', 555, LV2)[1].present, true);
+  is('ordinary leave is still leave',
+     A.rangePersonRows(PPL[0], RECS, [{ day:'2026-12-16', person:'p1', label:'Annual', note:'' }],
+       '2026-12-15', '2026-12-16', 555, '2026-12-20').totals.leave, 1);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

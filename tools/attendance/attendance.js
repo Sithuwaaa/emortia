@@ -192,6 +192,10 @@
         status: status, tagClass: tag, late: late, present: !!i, closed: !!(i && o),
         /* on leave and not here: the one case an empty row is accounted for */
         leave: !!(mark && !i), note: mark ? (mark.note || '') : '',
+        /* A DAY OFF IS NOT LEAVE. It is a mark like leave - the office wrote it
+           down - but the day is unpaid and not worked by arrangement, so it is
+           counted on its own and never as leave or as an absence. */
+        dayoff: !!(mark && !i && /^day\s*off$/i.test(String(mark.label || '').trim())),
         /* Nothing was filed that day by anybody, so this row is a gap in the
            record rather than a statement about this person. Everything that
            counts days has to skip it or the figures are fiction. A leave mark
@@ -509,6 +513,7 @@
       if (row.hours !== '—') { t.mins += (row.mins || 0); t.counted++; }
       return dayCode(row); }
     if (row.noData) { t.nodata++; return ''; }
+    if (row.dayoff) { t.dayoff++; return 'OFF'; }
     if (row.leave)  { t.leave++;  return dayCode(row); }
     if (day.holiday){ t.holiday++; return 'H'; }
     if (day.sun)    { t.off++;    return ''; }
@@ -531,7 +536,7 @@
     return c + ' of ' + span + ' days';
   }
   function blankTally() {
-    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0,
+    return { present: 0, late: 0, leave: 0, absent: 0, holiday: 0, off: 0, nodata: 0, dayoff: 0,
              mins: 0, counted: 0 };
   }
 
@@ -565,6 +570,36 @@
     };
   }
 
+  /* THE TEAM, A DAY AT A TIME, FOR THE PICTURE.
+
+     The team picture is a grid of status chips and then, under it, each day
+     with everybody's clock-in, clock-out, hours, status and what they did.
+     rangeTeamRows gives the grid's codes but not the times, so this returns
+     the same days with every person's row kept whole. A day not yet reached
+     or with nothing filed by anybody is marked so the picture can leave it
+     out of the list below the grid. */
+  function rangeTeamDays(people, records, leave, from, to, lateMins, today, holidays) {
+    var la = lateMins == null ? lateAfter() : lateMins;
+    var days = rangeSheets(people, records, leave, from, to, la, today, holidays);
+    var tallies = {};
+    (people || []).forEach(function (p) { tallies[p.id] = blankTally(); });
+    var out = days.map(function (d) {
+      var rows = (people || []).map(function (p) {
+        var r = null;
+        d.sheet.forEach(function (x) { if (x.id === p.id) r = x; });
+        var code = tallyInto(tallies[p.id], r, d);
+        return { id: p.id, name: p.name, code: code,
+                 in: r ? r.in : '—', out: r ? r.out : '—', hours: r ? r.hours : '—',
+                 status: d.fut ? 'Not yet' : (r ? r.status : ''),
+                 late: !!(r && r.late), dayoff: !!(r && r.dayoff),
+                 note: d.holiday || (r ? r.note : '') };
+      });
+      return { date: d.date, wd: weekdayOf(d.date, 'team days ' + from + '..' + to),
+               sun: d.sun, fut: d.fut, noData: d.noData, holiday: d.holiday, rows: rows };
+    });
+    return { days: out, tallies: tallies };
+  }
+
   function rangePersonRows(person, records, leave, from, to, lateMins, today, holidays, title) {
     var la = lateMins == null ? lateAfter() : lateMins;
     var days = rangeSheets([person], records, leave, from, to, la, today, holidays);
@@ -582,7 +617,7 @@
                dur(t.mins),
                t.present + ' present · ' + t.late + ' late · ' + t.leave +
                ' on leave · ' + t.absent + ' absent',
-               t.holiday + ' holiday · ' + t.nodata + ' with nothing filed']);
+               (t.dayoff ? t.dayoff + ' day off · ' : '') + t.holiday + ' holiday · ' + t.nodata + ' with nothing filed']);
     return {
       title: title || ('Daily attendance – ' + s(person && person.name) + ' – ' + rangeLabel(from, to)),
       note: (person && person.role ? person.role + ' · ' : '') +
@@ -829,7 +864,7 @@
     parseGeo: parseGeo, metresBetween: metresBetween, placeOf: placeOf,
     daysWithRecords: daysWithRecords, holidayOn: holidayOn,
     weekOf: weekOf, rangeLabel: rangeLabel, rangeSheets: rangeSheets,
-    rangeTeamRows: rangeTeamRows, rangePersonRows: rangePersonRows,
+    rangeTeamRows: rangeTeamRows, rangePersonRows: rangePersonRows, rangeTeamDays: rangeTeamDays,
     monthTeamRows: monthTeamRows, monthPersonRows: monthPersonRows,
     cleanPerson: cleanPerson, sortPeople: sortPeople,
     crewOfPerson: crewOfPerson, crewRank: crewRank,
