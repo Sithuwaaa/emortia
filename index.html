@@ -8238,16 +8238,53 @@ class Component extends DCLogic {
      over it and must be left alone: Christmas's sleigh (.hm-sky, z 6 against
      the panel's 5) crosses in front by design, and clipping it would be a
      regression dressed up as a fix. So the test is a comparison, not a name,
-     and a scene added later is covered without anyone editing this. */
+     and a scene added later is covered without anyone editing this.
+
+     BELOW THE PANEL WAS TOO WIDE A NET, and it cost the hero its sky. Being
+     a fixed layer under z 5 caught the site's own background as well as the
+     season's: .music-bg, .ground and .dust-layer are under every page, and
+     they were being cut away too. The panel is glass, so what showed behind
+     it was not the starfield but flat page colour, and 11 of the 26 drifting
+     motes were inside the rectangle at rest, clipped out of existence. The
+     feature only ever asked for one thing: that snow not fall through the
+     glass. Nothing asked for the sky to be removed from behind it.
+
+     So two measured facts now, and still no names.
+
+     WHOSE LAYER IT IS. The walk stops after the panel's own <section>. Layers
+     found at or below that belong to the scene the panel is part of; anything
+     found above it is site chrome that every page carries and no single scene
+     may cut. This is still where it paints, read off the tree.
+
+     WHETHER ANYTHING IS MOVING IN IT. A layer earns the hole by having
+     something travelling through it - getAnimations({subtree:true}) is a
+     running count, not a guess, and it costs one call. A season's static
+     wash has none and keeps its whole box; a season's particle field has
+     one per particle.
+
+     Today that is .hm-snow and nothing else, which is exactly what the
+     feature was for. It still generalises: every non-Christmas season is
+     injected into the [data-szf] slot, which is .hm-sz.hm-szf, a fixed layer
+     at z 3 inside the same section - so Eid's glitter is picked up by the
+     same two tests the day it renders, with nobody editing this. Under
+     Christmas that slot is empty, has nothing running in it, and is left
+     alone rather than being punched through for no reason. */
+  function moves(el){
+    /* no subtree support is not a reason to go back to clipping everything:
+       the section test above has already excluded the site's own layers */
+    try { return el.getAnimations({ subtree: true }).length > 0; } catch (e){ return true; }
+  }
   function fallLayers(mid){
     var mz = parseFloat(getComputedStyle(mid).zIndex);
     if (isNaN(mz)) return [];
-    var out = [];
+    var out = [], sec = mid.closest ? mid.closest('section') : null;
     for (var host = mid.parentNode; host && host.nodeType === 1; host = host.parentNode){
       for (var i = 0; i < host.children.length; i++){
         var el = host.children[i], c = getComputedStyle(el), z = parseFloat(c.zIndex);
-        if (c.position === 'fixed' && !isNaN(z) && z < mz && out.indexOf(el) < 0) out.push(el);
+        if (c.position !== 'fixed' || isNaN(z) || z >= mz || out.indexOf(el) >= 0) continue;
+        if (moves(el)) out.push(el);
       }
+      if (host === sec) break;
     }
     return out;
   }
@@ -8276,24 +8313,53 @@ class Component extends DCLogic {
     var mid = document.querySelector('.hm-mid');
     return (mid && getComputedStyle(mid).visibility !== 'hidden') ? mid : null;
   }
+  /* THE HOLE CLOSES, IT DOES NOT VANISH.
+
+     clip-path cannot transition to none - CSS will not interpolate a path()
+     into nothing - so switching the clip off can only ever pop, and it did.
+     The hole is collapsed to zero area at the panel's own centre instead,
+     through the same five commands at both ends, which is what makes the two
+     paths interpolable at all: a pair that differs in command count snaps,
+     and does it silently.
+
+     What drives the collapse is the panel's own fade, read each frame, not a
+     CSS transition. A transition would be timed against nothing - the fade
+     belongs to the scroll, and the user owns the scroll - so it would lag the
+     panel on the way out and overshoot it on the way back. Reading the fade
+     keeps the hole and the glass in step to the frame, in both directions.
+
+     The hole only begins to close over the last third of the fade. Above
+     that it matches the panel exactly, because that is the whole feature:
+     while there is still glass to see, snow must not be falling through it.
+     By 35% opacity the panel is faint enough that the few flakes crossing its
+     edge cannot be made out, and the close has the rest of the fade to run.
+
+     At nought it is dropped rather than kept at zero area. The two are the
+     same picture - an empty hole clips nothing - and dropping it spares five
+     fixed layers a clip they would otherwise carry down the whole page. */
+  var FADE = 0.35;
   function snowHole(){
     var mid = livePanel();
-    var layers = mid ? fallLayers(mid) : [];
+    var k = mid ? Math.min(1, (parseFloat(getComputedStyle(mid).opacity) || 0) / FADE) : 0;
+    var layers = k > 0 ? fallLayers(mid) : [];
     for (var j = 0; j < holed.length; j++) if (layers.indexOf(holed[j]) < 0) holed[j].style.clipPath = '';
     holed = layers;
     if (!layers.length) return;
     var r = mid.getBoundingClientRect();
     var p = '';
     if (r.width && r.height){
-      var R = Math.min(parseFloat(getComputedStyle(mid).borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
-          l = r.left, t = r.top, x = r.right, b = r.bottom, a = 'A' + R + ' ' + R + ' 0 0 1 ';
+      var cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2,
+          R = Math.min(parseFloat(getComputedStyle(mid).borderTopLeftRadius) || 0, r.width / 2, r.height / 2) * k,
+          l = cx + (r.left - cx) * k, t = cy + (r.top - cy) * k,
+          x = cx + (r.right - cx) * k, b = cy + (r.bottom - cy) * k,
+          a = 'A' + R + ' ' + R + ' 0 0 1 ';
       p = 'path(evenodd,"M0 0H' + innerWidth + 'V' + innerHeight + 'H0Z'
         + 'M' + (l + R) + ' ' + t + 'H' + (x - R) + a + x + ' ' + (t + R)
         + 'V' + (b - R) + a + (x - R) + ' ' + b
         + 'H' + (l + R) + a + l + ' ' + (b - R)
         + 'V' + (t + R) + a + (l + R) + ' ' + t + 'Z")';
     }
-    for (var k = 0; k < layers.length; k++) layers[k].style.clipPath = p;
+    for (var m = 0; m < layers.length; m++) layers[m].style.clipPath = p;
   }
   var holeQ = false;
   function holeSoon(){ if (holeQ) return; holeQ = true; requestAnimationFrame(function(){ holeQ = false; snowHole(); }); }
