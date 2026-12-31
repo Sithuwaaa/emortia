@@ -1080,6 +1080,10 @@ html:not(#_) .ibx-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:a
 html:not(#_) .ibx-body::-webkit-scrollbar{display:none}
 html:not(#_) .ibx-list{list-style:none;margin:0;padding:0}
 html:not(#_) .ibx-day{padding:16px 22px 6px;font:700 12.5px 'Hanken Grotesk',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+/* where the recorded history runs out and the worked-out one begins (094) */
+html:not(#_) .ibx-cut{margin:18px 16px 8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line3);background:rgba(233,185,121,.07)}
+html:not(#_) .ibx-cut span{display:block;font:700 12.5px 'Hanken Grotesk',sans-serif;color:#e9b979}
+html:not(#_) .ibx-cut small{display:block;margin-top:4px;font:400 12px/1.5 'Hanken Grotesk',sans-serif;color:var(--muted)}
 html:not(#_) .ibx-it{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr) auto;
   column-gap:14px;align-items:center;padding:12px 22px;position:relative;transition:background .2s ease}
 html:not(#_) .ibx-it::after{content:'';position:absolute;left:82px;right:0;bottom:0;height:1px;background:var(--line)}
@@ -2400,6 +2404,9 @@ async function loadAll(hold){
 let CHECKED = null;
 async function refreshChecked(){
   try { CHECKED = await window.DB.wh24Checked(); } catch(e){ CHECKED = null; }
+  /* the written-down history comes with it: same moment, same redraw, and
+     the one call that already runs at startup and after every sync (094) */
+  await loadLog();
   drawWhen();
 }
 /* the newest write across the rows; what "updated" means */
@@ -2525,8 +2532,36 @@ const storedWin = () => {
 };
 let NEWS_WIN = storedWin() || W.NEWS_DAYS;
 let FEED = [], DIGEST = { syncs: [], byHand: [] }, SEEN_BEFORE = null, SHEET = null;
+/* THE RECORDED HISTORY (094), kept beside the derived one rather than
+   replacing it. ok stays false on a database without the tables and on any
+   read that fails, and then everything below behaves exactly as it did -
+   this must not be able to take the Inbox down. since is the oldest thing
+   in the log: at and after it the feed is what was written down, before it
+   the feed is still being worked out from the tickets and is incomplete. */
+let LOG = { ok: false, moves: [], runs: [], since: null };
+async function loadLog(){
+  if (!window.DB || !window.DB.wh24Moves) return;
+  try {
+    const [m, r] = await Promise.all([window.DB.wh24Moves(), window.DB.wh24Runs()]);
+    LOG = { ok: !!(m && m.ok), moves: (m && m.moves) || [], runs: (r && r.runs) || [],
+            since: (m && m.since) || null };
+  } catch (e){ LOG = { ok: false, moves: [], runs: [], since: null }; }
+}
 function drawFeed(){
-  FEED = W.news(TICKETS, MARKS, { days: NEWS_WIN });
+  /* TWO SOURCES, AND THE FEED SAYS WHERE ONE STOPS. The log is authoritative
+     from its first row onwards, so the derived sync events for that stretch
+     are dropped - keeping both would show every movement twice, and the
+     derived copy is the one that goes stale. Marks are kept whatever the
+     date: writing a collection date is not a sync, nothing overwrites it,
+     and deriving those stays complete. Before the log's first row there is
+     nothing recorded and never will be, so the derived feed is all there is
+     and the list says so where it crosses over. */
+  const derived = W.news(TICKETS, MARKS, { days: NEWS_WIN });
+  if (LOG.ok && LOG.since && W.newsLogged){
+    const cut = Date.parse(LOG.since);
+    FEED = W.newsLogged(LOG.moves, LOG.runs, { days: NEWS_WIN })
+      .concat(derived.filter(e => e.kind === 'mark' || !(e.ms >= cut)));
+  } else FEED = derived;
   DIGEST = W.newsDigest(FEED);
   const unseen = W.newsUnseen(FEED, seenAt());
   const n = $('newsN');
@@ -2619,11 +2654,22 @@ function inboxHTML(d){
     return `<li class="ibx-empty"><span class="ibx-ic">${'<svg viewBox="0 0 24 24" aria-hidden="true">' + IBX_ICON.ok + '</svg>'}</span>` +
       `<b>You're all caught up</b><span>Nothing has changed in the last ${NEWS_WIN} days.</span></li>`;
   const seen = SEEN_BEFORE ? Date.parse(SEEN_BEFORE) : NaN;
+  /* where the written-down history runs out. Everything below this line was
+     worked out from the tickets as they stand, and a ticket remembers only
+     its latest move - so a quiet-looking day down there may not have been */
+  const recorded = (LOG.ok && LOG.since) ? Date.parse(LOG.since) : NaN;
+  let crossed = isNaN(recorded);
   let last = '';
   return lines.map(L => {
     IBX[L.key] = L;
     const day = ibxDay(L.at);
-    const head = day !== last ? `<li class="ibx-day">${day}</li>` : '';
+    let head = day !== last ? `<li class="ibx-day">${day}</li>` : '';
+    if (!crossed && Date.parse(L.at) < recorded){
+      crossed = true;
+      head = `<li class="ibx-cut"><span>Before this, what moved was not recorded</span>` +
+             `<small>These lines are worked out from the tickets as they stand now. A ticket ` +
+             `remembers only its most recent move, so a sync shown here as quiet may not have been.</small></li>` + head;
+    }
     last = day;
     const fresh = !isNaN(seen) && Date.parse(L.at) > seen;
     return head + `<li><button type="button" class="ibx-it k-${esc(L.kind)}${fresh ? ' fresh' : ''}" data-k="${esc(L.key)}">` +
