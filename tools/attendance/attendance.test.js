@@ -942,6 +942,26 @@ console.log('\na night shift is a second pair');
   is('the team grid says N for a night only', T.days[1].rows[1].code, 'N');
   is('and carries the night pair',       T.days[0].rows[0].night.in, '22:05');
   is('a night only counts as present',   T.tallies.p2.present, 2);
+
+  /* THE NIGHT'S OWN NOTE (093). The Note column is one cell, so the night's
+     words and the day's share it; the colon is what says the words belong
+     to the night rather than to the day that follows the separator. */
+  const NN = [{ day:'2026-12-15', person:'p1', night:true, note:'Handover to the Jaffna bus' },
+              { day:'2026-12-17', person:'p2', night:true }];
+  const HPOYA = [{ day:'2026-12-15', name:'Unduvap Full Moon Poya', kind:'poya' }];
+  is('the night carries its own note',   A.buildSheet(PPL, RECS, '2026-12-15', 555, NN)[0].night.note,
+     'Handover to the Jaffna bus');
+  is('a night without one says so',      A.buildSheet(PPL, RECS, '2026-12-17', 555, NN)[1].night.note, '');
+  is('a colon ties the words to the night',
+     A.rangePersonRows(PPL[0], RECS, NN, '2026-12-15', '2026-12-16', 555, '2026-12-20').rows[0][8],
+     'Night 22:05\u201306:10 (8:05): Handover to the Jaffna bus');
+  is('without one the times stand alone', w.rows[0][8], 'Night 22:05\u201306:10 (8:05)');
+  is('the day\u2019s own note still follows after it',
+     A.rangePersonRows(PPL[0], RECS, NN, '2026-12-15', '2026-12-16', 555, '2026-12-20', HPOYA).rows[0][8],
+     'Night 22:05\u201306:10 (8:05): Handover to the Jaffna bus \u00b7 Unduvap Full Moon Poya');
+  is('and the team days carry it too',
+     A.rangeTeamDays(PPL, RECS, NN, '2026-12-15', '2026-12-16', 555, '2026-12-20').days[0].rows[0].night.note,
+     'Handover to the Jaffna bus');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');

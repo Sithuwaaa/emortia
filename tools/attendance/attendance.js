@@ -125,7 +125,7 @@
        It is not leave: it never changes the day's status. (31 Dec) */
     (leave || []).forEach(function (l) {
       if (!l || l.day !== date) return;
-      if (l.night) nightMark[l.person] = true; else marks[l.person] = l;
+      if (l.night) nightMark[l.person] = l; else marks[l.person] = l;
     });
     /* Night stamps are typed by the office with an N: reference. They are
        a second pair - the day's clock in and out are read without them. */
@@ -152,7 +152,8 @@
         inId: ni ? ni.id : '', outId: no ? no.id : '',
         mins: ni && no && no.ts > ni.ts ? Math.round((no.ts - ni.ts) / 60000) : null,
         hours: ni && no && no.ts > ni.ts ? dur(Math.round((no.ts - ni.ts) / 60000)) : '—',
-        worked: !!ni, closed: !!(ni && no) } : null;
+        worked: !!ni, closed: !!(ni && no),
+        note: (nightMark[p.id] && nightMark[p.id].note) || '' } : null;
 
       var late = !!i && minsOf(i.ts) > la;
       var mark = marks[p.id] || null;
@@ -610,11 +611,19 @@
      the same days with every person's row kept whole. A day not yet reached
      or with nothing filed by anybody is marked so the picture can leave it
      out of the list below the grid. */
-  /* the night pair, in words, in front of whatever the note already says */
+  /* THE NIGHT PAIR AND THE NIGHT'S OWN NOTE, in front of whatever the note
+     already says. The Note column is one cell in the spreadsheet and one
+     wrapped block in the picture, so the night cannot have a column of its
+     own here the way it has a line of its own on the sheet - the two notes
+     share the cell and the punctuation has to say which is which. The
+     night's words are tied to its times with a colon, so they read as part
+     of the night; the day's note follows after the separator, where it has
+     always been. (093) */
   function nightNote(r, rest) {
     var n = r && r.night;
     if (!n || (!n.in && !n.marked)) return rest || '';
     var w = 'Night ' + (n.in || '—') + '\u2013' + (n.out || '—') + (n.mins ? ' (' + n.hours + ')' : '');
+    if (n.note) w += ': ' + n.note;
     return rest ? w + ' \u00b7 ' + rest : w;
   }
   function rangeTeamDays(people, records, leave, from, to, lateMins, today, holidays) {
