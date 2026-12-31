@@ -194,7 +194,14 @@ console.log('\nday off and night shift on the sheet (N1)');
 {
   is('the row menu marks a day off', /it\('data-doff', r\.id,/.test(PAGE), true);
   is('and adds a night shift', /it\('data-nighton', r\.id, 'Add a night shift'/.test(PAGE), true);
-  is('a night line opens under the row', /rowMenu\(r\) \+ workLine\(r\) \+\n      '<\/div>' \+ nightLine\(r\);/.test(PAGE), true);
+  /* \r?\n, not \n: this is the one assertion in the file matched against the
+     page's bytes across a line break, and the checkout decides what those
+     bytes are. core.autocrlf=true gives CRLF on Windows, so \n alone went red
+     here while staying green on CI's Linux clone forever - a guard that can
+     only fail on the one machine the work is done on teaches you to stop
+     trusting a local red. \r?\n asserts the same thing either way: on LF it
+     matches strictly less than \n did, on CRLF it matches what is there. */
+  is('a night line opens under the row', /rowMenu\(r\) \+ workLine\(r\) \+\r?\n      '<\/div>' \+ nightLine\(r\);/.test(PAGE), true);
   is('night times are typed as night stamps', /attendManual\(DAY, kind, b\.dataset\.nadd, at, by, true\)/.test(PAGE), true);
   is('night marks ride with the leave marks', /LEAVE\.concat\(NIGHTS\)/.test(PAGE), true);
   is('the dashboard puts a moon on a night', /c\.t \+= '<i class="dsh-moon"/.test(PAGE), true);
