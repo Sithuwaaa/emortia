@@ -671,5 +671,85 @@ is('localDay still lets it through',   W.localDay('2026-09-31'), '2026-09-31');
   is('it redraws instead', /drawFeed\(\)/.test(handler), true);
 }
 
+/* ---- the feed as it was RECORDED (094) --------------------------------
+
+   THE BUG THIS EXISTS FOR. news() reads the tickets as they stand, and a
+   ticket carries one prev_state. So one ticket could account for exactly
+   one event - its latest - and a sync that rewrote a ticket silently took
+   that ticket out of every earlier sync's group. Older runs emptied out
+   and read \u201cNothing moved\u201d. The 31 Dec 2026 run wrote 614 rows in one
+   pass and flattened a month behind it.
+
+   The assertion that matters is the first one below: ONE TICKET, TWO RUNS,
+   BOTH STILL THERE. The derived feed cannot do it at all - that is not a
+   tuning difference, it is the whole reason the log exists.
+
+   Synthetic ids and site codes throughout: the repo is public. */
+{
+  const NOW = '2026-12-31T12:00:00Z';
+  const ago = h => new Date(Date.parse(NOW) - h * 3600000).toISOString();
+  const LOG = (m, r, o) => W.newsLogged(m, r, Object.assign({ now: NOW }, o));
+  const mv = (ticket, at, from, to, kind) => ({ ticket: ticket, at: at, stream: '',
+    site: 'ZZ0007', site_name: 'Test_Site', kind: kind || 'move', from_state: from, to_state: to });
+  const runA = ago(2), runB = ago(30), runQ = ago(50);
+
+  console.log('\n  one ticket moving twice is two events, not one');
+  {
+    const f = LOG([mv(7001, runA, 'ready', 'collected'), mv(7001, runB, 'reserving', 'ready')], []);
+    is('both runs kept it', f.map(e => [e.id, e.prev, e.state]),
+       [[7001, 'ready', 'collected'], [7001, 'reserving', 'ready']]);
+    is('each under its own run', f.map(e => e.batch), [runA, runB]);
+    /* the whole list, not f[0] against f[1]: if the second event goes
+       missing - which is the exact failure this block is here to catch -
+       indexing crashes the file and the assertions after it report
+       nothing at all. */
+    is('newest first', f.map(e => e.at), [runA, runB]);
+  }
+
+  console.log('\n  the shapes the digest relies on');
+  {
+    const f = LOG([mv(7002, runA, null, 'reserving', 'new'), mv(7003, runA, 'ready', 'collected')], []);
+    const n = f.filter(e => e.id === 7002)[0], m = f.filter(e => e.id === 7003)[0];
+    is('an arrival has no before', [n.kind, n.prev, n.state], ['new', null, 'reserving']);
+    is('a move has one', [m.kind, m.prev, m.state], ['move', 'ready', 'collected']);
+    is('neither is quiet', [n.same, m.same], [false, false]);
+    is('both know how big their run was', [n.batchSize, m.batchSize], [2, 2]);
+    is('the key is ticket and stream, as it is everywhere else', n.key, '7002|');
+  }
+
+  console.log('\n  a run that moved nothing still says so');
+  {
+    const f = LOG([], [{ at: runQ, tickets: 24, moved: 0, quiet: 24 }]);
+    is('it is one entry, and not an event', f.map(e => e.kind), ['run']);
+    const d = W.newsDigest(f);
+    is('the digest shows the run', d.syncs.length, 1);
+    is('with nothing moved', d.syncs[0].moved, 0);
+    is('and the count it actually compared', d.syncs[0].quiet, 24);
+  }
+
+  console.log('\n  a busy run reads as the places its tickets landed');
+  {
+    const d = W.newsDigest(LOG(
+      [mv(7010, runA, 'ready', 'collected'), mv(7011, runA, 'ready', 'collected'),
+       mv(7012, runA, 'reserving', 'shortage')],
+      [{ at: runA, tickets: 40, moved: 3, quiet: 37 }]));
+    is('one run', d.syncs.length, 1);
+    is('biggest landing first', d.syncs[0].groups.map(g => [g.state, g.n]),
+       [['collected', 2], ['shortage', 1]]);
+    is('three moved', d.syncs[0].moved, 3);
+    is('and the re-synced count comes from the run, not from counting rows',
+       d.syncs[0].quiet, 37);
+  }
+
+  console.log('\n  the window still applies');
+  {
+    is('six days in, eight days out',
+       LOG([mv(7020, ago(24 * 6), 'ready', 'collected'), mv(7021, ago(24 * 8), 'ready', 'collected')], [])
+         .map(e => e.id), [7020]);
+    is('and a quiet run outside it is gone too',
+       LOG([], [{ at: ago(24 * 9), tickets: 5, moved: 0, quiet: 5 }]).length, 0);
+  }
+}
+
 console.log(pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

@@ -288,6 +288,11 @@
         "file": "093_attend_night_note.sql",
         "table": "attend_night",
         "col": "note"
+      },
+      {
+        "file": "094_wh24_activity.sql",
+        "table": "wh24_tickets",
+        "col": "state"
       }
     ],
     "unverifiable": [

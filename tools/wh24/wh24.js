@@ -1675,6 +1675,57 @@
        byHand  a collection date somebody typed is not part of any sync
                and has no publish stamp, so it is not bucketed into one.
                It is its own list. */
+  /* ---- the feed as it was RECORDED, not as it is worked out (094) -------
+
+     news() above infers what happened from the tickets as they stand now.
+     A ticket carries one prev_state - one transition - so it can only ever
+     account for its most recent event, and a later sync that rewrote it
+     took it out of every earlier sync's group. That is how a month of real
+     movements came to read as a month of \u201cNothing moved\u201d. This reads the
+     log instead, which no later sync can reach.
+
+     SAME ENTRY SHAPE, so newsDigest groups either without knowing which it
+     was handed - with one addition. A run that moved nothing still has to
+     produce something, because \u201cthis sync compared 24 rows and none of them
+     moved\u201d is a sentence the Inbox says and no movement row can carry it.
+     That is kind 'run', and it is the only entry here that is not an event.
+
+     MARKS ARE NOT IN HERE. Somebody writing a collection date is not a
+     sync, and a mark is never overwritten by one, so deriving those from
+     the marks themselves stays complete and stays where it was. */
+  function newsLogged(moves, runs, opt) {
+    opt = opt || {};
+    var now = opt.now != null ? new Date(opt.now).getTime() : Date.now();
+    var days = opt.days == null ? NEWS_DAYS : opt.days;
+    var cut = now - days * 86400000;
+    var size = {};
+    (moves || []).forEach(function (m) { if (m && m.at) size[m.at] = (size[m.at] || 0) + 1; });
+    var out = [];
+    (moves || []).forEach(function (m) {
+      if (!m || !m.at) return;
+      var ms = Date.parse(m.at); if (isNaN(ms) || !(ms > cut)) return;
+      var isNew = m.kind === 'new';
+      out.push({
+        key: String(m.ticket) + '|' + s(m.stream), id: m.ticket, stream: s(m.stream),
+        site: s(m.site), siteName: s(m.site_name),
+        at: m.at, ms: ms, state: m.to_state,
+        /* prev only where there IS a before. A logged move whose from_state
+           is null is a row first seen by the log, not a transition. */
+        prev: isNew ? null : (m.from_state || null),
+        kind: isNew ? 'new' : 'move',
+        same: false, by: null, batch: m.at, batchSize: size[m.at] || 0
+      });
+    });
+    (runs || []).forEach(function (r) {
+      if (!r || !r.at) return;
+      var ms = Date.parse(r.at); if (isNaN(ms) || !(ms > cut)) return;
+      out.push({ kind: 'run', at: r.at, ms: ms, batch: r.at,
+                 quiet: Number(r.quiet) || 0, tickets: Number(r.tickets) || 0 });
+    });
+    out.sort(function (a, b) { return b.ms - a.ms; });
+    return out;
+  }
+
   function newsDigest(entries) {
     var flat = [];
     (entries || []).forEach(function (e) {
@@ -1690,6 +1741,11 @@
       if (!k) return;
       var S = syncs[k];
       if (!S) { S = syncs[k] = { at: k, ms: Date.parse(k), moved: 0, quiet: 0, g: {}, order: [] }; order.push(k); }
+      /* A RUN'S OWN LINE (094). It is not an event and must not be counted
+         as one: it exists so a sync that moved nothing still appears, and
+         so the re-synced count comes from what the run actually compared
+         rather than from how many quiet rows happened to be written. */
+      if (e.kind === 'run') { S.quiet = e.quiet || 0; S.ran = true; return; }
       if (e.same) { S.quiet++; return; }
       S.moved++;
       /* grouped by where it LANDED, which is the thing being scanned for.
@@ -1710,7 +1766,7 @@
          not swap places between renders */
       groups.sort(function (a, b) { return b.n - a.n || (a.key < b.key ? -1 : 1); });
       groups.forEach(function (g) { g.items.sort(newest); });
-      return { at: S.at, ms: S.ms, moved: S.moved, quiet: S.quiet, groups: groups };
+      return { at: S.at, ms: S.ms, moved: S.moved, quiet: S.quiet, groups: groups, ran: !!S.ran };
     }).filter(function (S) { return !isNaN(S.ms); }).sort(newest);
 
     byHand.sort(newest);
@@ -1730,7 +1786,7 @@
   return { splitTask: splitTask, current: current, doneTimes: doneTimes, num: num, ginDate: ginDate,
            reservations: reservations,
            freshness: freshness, FRESH_WARN: FRESH_WARN, FRESH_BAD: FRESH_BAD,
-           news: news, newsDigest: newsDigest, newsUnseen: newsUnseen, NEWS_DAYS: NEWS_DAYS, NEWS_BULK: NEWS_BULK,
+           news: news, newsLogged: newsLogged, newsDigest: newsDigest, newsUnseen: newsUnseen, NEWS_DAYS: NEWS_DAYS, NEWS_BULK: NEWS_BULK,
            stem: stem, stems: stems, key: key, markOf: markOf,
            rowsFor: rowsFor, ph2Ready: ph2Ready, readyBy: readyBy, ph2Issued: ph2Issued, ph2Material: ph2Material, attachDocs: attachDocs,
            bulkApproved: bulkApproved, bulkState: bulkState, bulkStatus: bulkStatus,

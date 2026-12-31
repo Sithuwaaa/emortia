@@ -35,13 +35,13 @@
 <script src="../_lib/owner-config.js?v=1"></script>
 <script src="../_lib/owner.js?v=1"></script>
 <script src="../_lib/supabase-config.js?v=1"></script>
-<script src="../_lib/db.js?v=31"></script>
+<script src="../_lib/db.js?v=33"></script>
 <script src="../_lib/relog.js"></script>
 <script src="../_lib/access-config.js?v=1"></script>
 <script src="../_lib/access.js?v=1"></script>
 <script>Access.protect({ feature: 'tool:wh24' });</script>
 <script src="../_lib/sapdocs.js"></script>
-<script src="wh24.js?v=3"></script>
+<script src="wh24.js?v=4"></script>
 <style>
   /* [hidden] IS NOT A TOGGLE ONCE CSS SETS display ON THE SAME ELEMENT.
      The attribute works through one user-agent rule, [hidden]{display:none},
@@ -2953,6 +2953,9 @@ let PENDING = null;
    publish happens in a different handler from the comparison, and the
    count recorded against the sync has to be the one a person can use. */
 let PENDING_MOVED = 0;
+/* what the run compared, kept for wh24_runs: the rows it found unchanged
+   are never written, so nothing downstream can count them afterwards */
+let PENDING_INFO = null;
 /* Every row the last sync produced, changed or not, and the bytes it brought
    back. The upload pass needs both: a document can belong to a row that did
    not otherwise change, and uploading only what is in PENDING would leave
@@ -3036,7 +3039,7 @@ function syncView(v){
     (land.length ? `<ul class="sv-bars">${landBars}</ul>` : '') +
     (issueRows ? `<div class="sv-rows">${issueRows}</div>` : '') + tail + `</div>`;
 }
-$('syncClose').onclick = () => { $('syncDlg').classList.remove('on'); PENDING = null; PENDING_MOVED = 0; };
+$('syncClose').onclick = () => { $('syncDlg').classList.remove('on'); PENDING = null; PENDING_MOVED = 0; PENDING_INFO = null; };
 
 async function receive(data){
   if (!OWNER){ dlg('Only Sithara can sync from WorkHub24.'); return; }
@@ -3282,6 +3285,13 @@ async function receive(data){
          null is reserved for "unknown", which is what a row written before
          migration 044 has, and the two must not read alike. */
       rec.prev_state = old ? was : '';
+      /* AND WHERE IT LANDED (094). prev_state alone told the trigger where a
+         ticket came from and never where it went, because the Inbox's
+         vocabulary is computed here and the database has never held it. The
+         same value, written at the same moment from the same function, is
+         what lets the log record the move without SQL reimplementing the
+         mapping and drifting from this copy of it. */
+      rec.state = now;
       out.push(rec);
       const who = '#' + rec.id + (rec.stream ? ' ' + esc(rec.stream) : '');
       /* "updated" was said for a row whose only difference was WorkHub's
@@ -3326,6 +3336,7 @@ async function receive(data){
   }
   PENDING = out;
   PENDING_MOVED = acc.fresh + acc.changed;
+  PENDING_INFO = { tickets: acc.rows, moved: PENDING_MOVED, quiet: acc.touched || 0 };
   PRODUCED = produced;
   const ready = out.filter(r => W.state(r, mk(r)) === 'ready').length;
   /* LEADS WITH WHAT MOVED, not with how many rows get written: "689 rows to
@@ -3391,11 +3402,17 @@ $('syncGo').onclick = async () => {
            happened. This is the whole reason prev_state is written rather
            than inferred. */
         t.prev_state = W.state(t, mk(t));
+        t.state = t.prev_state;   /* same value both sides: it did not move (094) */
         PENDING.push(t);
       }
     });
 
-    await window.DB.wh24Publish(PENDING, (n, of) => dlg(`Publishing ${n} of ${of}…`, { pct: n / of }));
+    const pub = await window.DB.wh24Publish(PENDING, (n, of) => dlg(`Publishing ${n} of ${of}…`, { pct: n / of }));
+    /* The run's own line, under the same stamp its rows carry, so the
+       Inbox can say what a quiet sync compared as well as what a busy one
+       moved. Never allowed to fail the sync - the rows are already in. */
+    if (window.DB.wh24NoteRun && pub && pub.at)
+      await window.DB.wh24NoteRun(pub.at, Object.assign({ by: ME || null }, PENDING_INFO || {})).catch(() => {});
     /* published:true moves BOTH times - this is the one case where checking
        and changing happened together */
     await window.DB.wh24NoteCheck({ tickets: TICKETS.length, changed: PENDING_MOVED,

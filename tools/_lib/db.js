@@ -1511,7 +1511,7 @@
     'confirmations','confirmed_on','docs_failed','done_at','grn','id',
     'initiation_status','initiation_status_a','initiation_status_b','lines',
     'notes','order_no','phase','prev_state','removed','reservation','site',
-    'site_name','stage','status','status_agree','status_from','stream',
+    'site_name','stage','state','status','status_agree','status_from','stream',
     'synced_at','team','title','unattributed','wh_collected_at',
     'wh_created_at','wh_updated_at','wo','workflow'
   ].join(',');
@@ -1680,7 +1680,13 @@
         ? 'Only Sithara can sync from WorkHub24.' : wh24Why(error.message));
       if (onProgress) onProgress(Math.min(i + CHUNK, rows.length), rows.length);
     }
-    return rows.length;
+    /* THE STAMP COMES BACK, not just the count. Nothing read the count,
+       and the stamp is the one thing the caller cannot work out for
+       itself: it is made in here, every written row carries it, and it is
+       what ties a run's record to the movements the trigger logged under
+       it. An object, not a bare string, so the two are not mistaken for
+       one another. (094) */
+    return { rows: rows.length, at: stamp };
   }
 
   /* The day it was collected, by whom, and a note. An empty date is "not
@@ -1730,6 +1736,63 @@
        id. Checked rather than changed by reflex. */
     const { data, error } = await c.from(WH24S).upsert(row, { onConflict: 'id' }).select().maybeSingle();
     if (error) return null;                       /* never fail a sync over its own timestamp */
+    return data || null;
+  }
+
+  /* ------------------------------------------- what each sync moved (094)
+
+     THE RECORDED HISTORY, as against the one the feed works out. Until 094
+     the Inbox re-derived every past sync from the tickets as they stand
+     now, and a ticket carries one prev_state - one transition - so a later
+     sync rewriting a ticket took that ticket out of the older run's group
+     and the older run decayed to 'Nothing moved'. These two read what was
+     written down at the time instead, which no later sync can touch.
+
+     BOTH ARE OPTIONAL. A database without 094 returns ok:false and the page
+     carries on deriving, exactly as it did - this must not be able to break
+     a tool that was working. */
+  const WH24A = 'wh24_activity', WH24R = 'wh24_runs';
+  function wh24Missing(e){
+    return !!e && /does not exist|schema cache|could not find the table|relation .* does not exist/i.test(e.message || '');
+  }
+  async function wh24Moves(sinceISO){
+    const c = await client(); if (!c) return { ok: false, moves: [], since: null };
+    let q = c.from(WH24A).select('at,ticket,stream,site,site_name,kind,from_state,to_state')
+             .order('at', { ascending: false }).order('id', { ascending: false }).limit(4000);
+    if (sinceISO) q = q.gte('at', sinceISO);
+    const { data, error } = await q;
+    if (error) return { ok: !wh24Missing(error), moves: [], since: null, error: error.message };
+    const rows = data || [];
+    /* THE OLDEST THING IN THE LOG IS WHERE THE RECORD BEGINS, and the page
+       needs it to say where its derived guesses stop being guesses. Asked
+       for separately, because the list above is windowed and capped and its
+       last row is the oldest IN THE WINDOW, not the oldest there is. */
+    const first = await c.from(WH24A).select('at').order('at', { ascending: true }).limit(1);
+    return { ok: true, moves: rows,
+             since: (!first.error && first.data && first.data[0]) ? first.data[0].at : null };
+  }
+  /* What a run COMPARED - including the rows it found unchanged, which are
+     never written and so cannot be counted from the log. */
+  async function wh24Runs(sinceISO){
+    const c = await client(); if (!c) return { ok: false, runs: [] };
+    let q = c.from(WH24R).select('at,tickets,moved,quiet,by').order('at', { ascending: false }).limit(400);
+    if (sinceISO) q = q.gte('at', sinceISO);
+    const { data, error } = await q;
+    if (error) return { ok: !wh24Missing(error), runs: [], error: error.message };
+    return { ok: true, runs: data || [] };
+  }
+  /* Written after a publish, with the stamp the publish itself used so the
+     run and its movements line up. Never throws: a sync is not failed over
+     its own bookkeeping, the same rule wh24NoteCheck follows. */
+  async function wh24NoteRun(at, info){
+    if (!at) return null;
+    const c = await client(); if (!c) return null;
+    const s = await session(); if (!s) return null;
+    const n = k => (info && info[k] != null ? Number(info[k]) : 0);
+    const row = { at: at, tickets: n('tickets'), moved: n('moved'), quiet: n('quiet'),
+                  by: (info && info.by) || null };
+    const { data, error } = await c.from(WH24R).upsert(row, { onConflict: 'at' }).select().maybeSingle();
+    if (error) return null;
     return data || null;
   }
 
@@ -3458,6 +3521,7 @@
                 puSaveProject, puSaveReport, puDeleteProject, puDeleteReports, puSubscribe,
                 PU_PROJ_COLS: PU_PROJ_COLS, PU_REP_META: PU_REP_META,
                 wh24Load, wh24Publish, wh24Mark, wh24Subscribe, wh24Checked, wh24NoteCheck,
+                wh24Moves, wh24Runs, wh24NoteRun,
                 wh24PutDoc, wh24DocLink, wh24DocPath,
                 lyricList, lyricGet, lyricSave, lyricDelete, lyricUpload, lyricLink, LYRIC_MAX,
                 load, publish, subscribe,
