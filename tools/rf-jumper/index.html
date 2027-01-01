@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-cat="field" data-look="glass">
+<html lang="en" data-cat="field" data-look="glass" data-th="f2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -422,6 +422,184 @@
     border:1px solid rgba(170,195,255,.28) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 30px 70px rgba(0,0,0,.45) !important;
     -webkit-backdrop-filter:blur(22px) saturate(160%) !important;backdrop-filter:blur(22px) saturate(160%) !important}
 </style>
+<style id="rf-field-f2">
+/* F2 FIELD BLUE, chosen 1 Jan 2027: the Material Codes treatment in the field-operations blue -
+   no nav band, round bell and sun/moon buttons, white/ink cards, a dark blue search band,
+   the tabs as a pill switch with a sliding capsule. Light and dark both follow the theme button. */
+html[data-th]:not(#_):not(#__){--b1:#1b0626;--b2:#2a0d3d;--b3:#140419;--pg1:#f1e9fb;--pg2:#e7d9f6;--thcard:#fff;--thtext:#1f1630;--dim:#6c6578;--acc:#4b1d7d;--accB:#7b3fc4;--chip:#f3eef9;--edge:rgba(75,29,125,.08)}
+html[data-th]:not(#_):not(#__) body,html[data-th]:not(#_):not(#__){background:var(--pg2) !important}
+html[data-th]:not(#_):not(#__) .scene{background:radial-gradient(70% 50% at 10% 0%,rgba(255,255,255,.35),transparent 60%),linear-gradient(180deg,var(--pg1),var(--pg2)) !important}
+/* the nav bar */
+html[data-th]:not(#_):not(#__) header.hdr{margin:14px 24px 0 !important;border-radius:26px !important;padding:12px 16px 12px 18px !important;
+  background:linear-gradient(100deg,var(--b1),var(--b2) 55%,var(--b3)) !important;background-attachment:scroll !important;color:#fff !important;
+  box-shadow:0 18px 40px -24px rgba(20,10,40,.7) !important;position:sticky !important;top:10px !important;overflow:hidden !important}
+html[data-th]:not(#_):not(#__) header.hdr::before{content:"" !important;display:block !important;position:absolute;right:30%;top:0;bottom:0;width:180px;background:rgba(255,255,255,.05);transform:skewX(-30deg);pointer-events:none}
+html[data-th]:not(#_):not(#__) header.hdr::after{content:none !important}
+html[data-th]:not(#_):not(#__) .hdr h1,html[data-th]:not(#_):not(#__) .hdr .bname{color:#fff !important}
+html[data-th]:not(#_):not(#__) .hdr .hsep{background:rgba(255,255,255,.22) !important}
+html[data-th]:not(#_):not(#__) .hdr .pill{background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.18) !important;color:#e8deff !important}
+html[data-th]:not(#_):not(#__) .hdr .pill b{color:#fff}
+html[data-th]:not(#_):not(#__) .th-bell,html[data-th]:not(#_):not(#__) .hdr .theme{width:42px;height:42px;border-radius:50% !important;background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.2) !important;color:#fff !important;display:grid;place-items:center;cursor:pointer;margin-left:6px}
+html[data-th]:not(#_):not(#__) .th-bell{margin-left:auto}
+/* cards */
+html[data-th]:not(#_):not(#__) main{padding-top:16px !important}
+html[data-th]:not(#_):not(#__) .gl,html[data-th]:not(#_):not(#__) .group,html[data-th]:not(#_):not(#__) .sc{background:var(--thcard) !important;border:1px solid var(--edge) !important;border-radius:24px !important;
+  box-shadow:0 12px 32px -24px rgba(30,10,60,.45) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-th]:not(#_):not(#__) .kick{color:var(--accB) !important}
+html[data-th]:not(#_):not(#__) .ttl,html[data-th]:not(#_):not(#__) .ghead h3,html[data-th]:not(#_):not(#__) .scenTitle{color:var(--thtext) !important;font-family:'Bricolage Grotesque','Hanken Grotesk',sans-serif !important}
+html[data-th]:not(#_):not(#__) .lede,html[data-th]:not(#_):not(#__) .status,html[data-th]:not(#_):not(#__) .ghead span{color:var(--dim) !important}
+/* tabs: a dark pill bar like the attendance tabs */
+html[data-th]:not(#_):not(#__) .intro .tabs{display:inline-flex !important;gap:4px;padding:5px !important;border-radius:999px;background:linear-gradient(100deg,var(--b1),var(--b2)) !important;border:0 !important}
+html[data-th]:not(#_):not(#__) .tab{display:inline-flex !important;align-items:center;gap:8px;border:0 !important;color:#e4dbf4 !important;background:transparent !important;padding:10px 18px !important;border-radius:999px !important;font-weight:600 !important}
+html[data-th]:not(#_):not(#__) .tab i{background:rgba(255,255,255,.16);color:#fff;opacity:1 !important;padding:1px 8px;border-radius:999px}
+html[data-th]:not(#_):not(#__) .tab.on{background:#fff !important;color:var(--b1) !important;font-weight:800 !important}
+html[data-th]:not(#_):not(#__) .tab.on i{background:var(--chip);color:var(--b1)}
+/* search, chips, buttons */
+html[data-th]:not(#_):not(#__) #q{background:var(--chip) !important;border:1px solid var(--edge) !important;border-radius:999px !important;color:var(--thtext) !important;height:46px}
+html[data-th]:not(#_):not(#__) .band{background:var(--chip) !important;border:1px solid var(--edge) !important;color:var(--thtext) !important;border-radius:999px !important}
+html[data-th]:not(#_):not(#__) .band.on{background:var(--acc) !important;color:#fff !important;border-color:var(--acc) !important}
+html[data-th]:not(#_):not(#__) .btn{border-radius:999px !important;font-weight:700 !important}
+html[data-th]:not(#_):not(#__) #xlsBtn,html[data-th]:not(#_):not(#__) #scenXls{background:linear-gradient(135deg,#21a366,#107c41) !important;color:#fff !important;border:0 !important}
+html[data-th]:not(#_):not(#__) #pngBtn,html[data-th]:not(#_):not(#__) #scenPng{background:linear-gradient(135deg,#a592e6,#7a62cc) !important;color:#fff !important;border:0 !important}
+html[data-th]:not(#_):not(#__) .combo{background:var(--thcard) !important;border:1px solid var(--edge) !important;border-radius:18px !important;box-shadow:0 8px 20px -16px rgba(30,10,60,.4)}
+html[data-th]:not(#_):not(#__) .combo .cname{color:var(--thtext) !important}
+html[data-th]:not(#_):not(#__) .combo:hover{border-color:var(--accB) !important;transform:translateY(-2px) !important}
+html[data-th]:not(#_):not(#__) table.grid th{background:var(--b1) !important;border-color:var(--b1) !important}
+html[data-th]:not(#_):not(#__) .ghead{border-bottom-color:var(--edge) !important}
+html[data-th]:not(#_):not(#__) .totop span{background:var(--acc) !important;color:#fff !important}
+
+
+html[data-th^="f"]:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 48%,rgba(0,0,0,.26) 86%,rgba(0,0,0,.44) 100%),linear-gradient(90deg,rgba(23,45,95,.38) 0%,rgba(23,45,95,.16) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#111c37 0%,#0c1428 45%,#080d1a 75%,#050911 100%);
+  --fcard:#0e1730;--fcard2:#142042;--ftext:#eef2ff;--fdim:#a9b4d6;--fline:rgba(255,255,255,.09);--fline3:rgba(255,255,255,.16);--facc:#8fa8ff;--fband1:#0f1f4d;--fband2:#16307a}
+html[data-th^="f"][data-theme="light"]:not(#_){--gbg:radial-gradient(130% 98% at 50% 36%,transparent 55%,rgba(20,40,110,.05) 100%),linear-gradient(90deg,rgba(60,90,200,.10) 0%,rgba(60,90,200,.03) 50%,rgba(0,0,0,0) 100%),linear-gradient(180deg,#f1f4fc 0%,#e8eefa 45%,#e1e8f7 75%,#dbe3f4 100%);
+  --fcard:#ffffff;--fcard2:#f2f5fc;--ftext:#0d1530;--fdim:#56617f;--fline:rgba(20,40,110,.08);--fline3:rgba(20,40,110,.16);--facc:#16207A;--fband1:#0f1f4d;--fband2:#1c3a8f}
+html[data-th^="f"]:not(#_):not(#__),html[data-th^="f"]:not(#_):not(#__) body{background:var(--gbg) fixed !important}
+html[data-th^="f"]:not(#_):not(#__) .scene{display:none !important}
+/* the nav bar: no band - logo, line, title on the page itself; round buttons on the right */
+html[data-th^="f"]:not(#_):not(#__) header.hdr{height:64px;margin:0 !important;padding:0 24px !important;gap:16px !important;border-radius:0 !important;
+  background:var(--gbg) !important;background-attachment:fixed !important;border:0 !important;box-shadow:none !important;overflow:visible !important;position:sticky !important;top:0 !important}
+html[data-th^="f"]:not(#_):not(#__) header.hdr::before{content:none !important}
+html[data-th^="f"]:not(#_):not(#__) .hdr .logo{width:34px !important;height:34px !important;background:#b03a56 !important;box-shadow:none !important}
+html[data-th^="f"]:not(#_):not(#__) .hdr .bname,html[data-th^="f"]:not(#_):not(#__) .hdr h1{font:700 20px 'Bricolage Grotesque',sans-serif !important;color:var(--ftext) !important}
+html[data-th^="f"]:not(#_):not(#__) .hdr .hsep{width:1px !important;height:26px !important;background:var(--fline3) !important}
+html[data-th^="f"]:not(#_):not(#__) header.hdr #pill{display:none !important}
+html[data-th^="f"]:not(#_):not(#__) .th-bell,html[data-th^="f"]:not(#_):not(#__) .hdr .theme{width:50px;height:50px;border-radius:50% !important;margin-left:auto;display:grid;place-items:center;cursor:pointer;position:relative;
+  background:#0a0f1e !important;border:1px solid rgba(255,255,255,.08) !important;color:#fff !important;font-size:18px}
+html[data-th^="f"]:not(#_):not(#__) .hdr .theme{margin-left:12px}
+html[data-th^="f"]:not(#_):not(#__) .th-bell::after{content:"";position:absolute;right:8px;bottom:8px;width:11px;height:11px;border-radius:50%;background:#3fbf7f;box-shadow:0 0 0 2px #0a0f1e}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .th-bell,html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .hdr .theme{background:#fff !important;border-color:transparent !important;color:#0d1530 !important;box-shadow:0 8px 22px -10px rgba(20,40,110,.35),0 0 0 1px rgba(20,40,110,.06)}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .th-bell::after{box-shadow:0 0 0 2px #fff}
+/* cards */
+html[data-th^="f"]:not(#_):not(#__) main{max-width:none !important;padding:22px clamp(16px,2.4vw,40px) 40px !important}
+html[data-th^="f"]:not(#_):not(#__) .gl,html[data-th^="f"]:not(#_):not(#__) .group,html[data-th^="f"]:not(#_):not(#__) .sc{background:var(--fcard) !important;border:1px solid var(--fline) !important;border-radius:22px !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:0 14px 30px -22px rgba(0,0,0,.8) !important}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .gl,html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .group{box-shadow:0 2px 6px -3px rgba(20,40,110,.14),0 14px 30px -22px rgba(20,40,110,.35) !important}
+html[data-th^="f"]:not(#_):not(#__) .kick{font:700 12.5px 'Space Mono',monospace !important;letter-spacing:.12em !important;color:var(--fdim) !important}
+html[data-th^="f"]:not(#_):not(#__) .ttl,html[data-th^="f"]:not(#_):not(#__) .ghead h3,html[data-th^="f"]:not(#_):not(#__) .scenTitle,html[data-th^="f"]:not(#_):not(#__) .combo .cname{color:var(--ftext) !important;font-family:'Bricolage Grotesque','Hanken Grotesk',sans-serif !important}
+html[data-th^="f"]:not(#_):not(#__) .lede,html[data-th^="f"]:not(#_):not(#__) .ghead span{color:var(--fdim) !important}
+html[data-th^="f"]:not(#_):not(#__) body{text-shadow:none !important}
+/* tabs: segmented, like All / Active / Disposed */
+html[data-th^="f"]:not(#_):not(#__) .intro .tabs{display:inline-flex !important;gap:4px;padding:5px !important;border-radius:999px;background:var(--fcard2) !important;border:1px solid var(--fline3) !important}
+html[data-th^="f"]:not(#_):not(#__) .tab{display:inline-flex !important;align-items:center;gap:8px;border:0 !important;color:var(--ftext) !important;background:transparent !important;padding:10px 20px !important;border-radius:999px !important;font-weight:600 !important}
+html[data-th^="f"]:not(#_):not(#__) .tab i{opacity:.7 !important}
+html[data-th^="f"]:not(#_):not(#__) .tab.on{background:linear-gradient(135deg,var(--fband2),var(--fband1)) !important;color:#fff !important;font-weight:800 !important}
+/* the search card: a dark blue band on top, like Material Codes' search band */
+html[data-th^="f"]:not(#_):not(#__) .ctl{padding:0 !important;overflow:hidden}
+html[data-th^="f"]:not(#_):not(#__) .ctl .tools{position:relative;padding:18px 18px 16px !important;margin:0 !important;background:linear-gradient(110deg,var(--fband1),var(--fband2) 60%,var(--fband1)) !important;overflow:hidden}
+html[data-th^="f"]:not(#_):not(#__) .ctl .tools::after{content:"";position:absolute;right:30%;top:0;bottom:0;width:200px;background:rgba(255,255,255,.05);transform:skewX(-30deg);pointer-events:none}
+html[data-th^="f"]:not(#_):not(#__) .ctl .bands,html[data-th^="f"]:not(#_):not(#__) .ctl .status{padding-left:18px !important;padding-right:18px !important}
+html[data-th^="f"]:not(#_):not(#__) .ctl .bands{padding-top:14px !important}html[data-th^="f"]:not(#_):not(#__) .ctl .status{padding-bottom:14px !important}
+html[data-th^="f"]:not(#_):not(#__) #q{height:52px;border-radius:999px !important;background:rgba(255,255,255,.08) !important;border:1.5px solid rgba(255,255,255,.2) !important;color:#fff !important;font:500 16px 'Hanken Grotesk',sans-serif !important}
+html[data-th^="f"]:not(#_):not(#__) #q::placeholder{color:rgba(225,232,255,.65)}
+html[data-th^="f"]:not(#_):not(#__) .searchwrap .ic{color:rgba(225,232,255,.8) !important}
+html[data-th^="f"]:not(#_):not(#__) .btn{border-radius:999px !important;font-weight:700 !important;height:46px}
+html[data-th^="f"]:not(#_):not(#__) #xlsBtn,html[data-th^="f"]:not(#_):not(#__) #scenXls{background:#fff !important;color:#0f1f4d !important;border:0 !important}
+html[data-th^="f"]:not(#_):not(#__) #pngBtn,html[data-th^="f"]:not(#_):not(#__) #scenPng{background:#8fa8ff !important;color:#0b1330 !important;border:0 !important}
+html[data-th^="f"]:not(#_):not(#__) .band{background:var(--fcard2) !important;border:1px solid var(--fline3) !important;color:var(--ftext) !important;border-radius:999px !important}
+html[data-th^="f"]:not(#_):not(#__) .band.on{background:var(--facc) !important;color:#fff !important;border-color:var(--facc) !important}
+html[data-th^="f"]:not(#_):not(#__) .status{color:var(--fdim) !important}
+html[data-th^="f"]:not(#_):not(#__) .combo{background:var(--fcard2) !important;border:1px solid var(--fline) !important;border-radius:16px !important}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .combo{background:#fff !important}
+html[data-th^="f"]:not(#_):not(#__) .combo:hover{border-color:var(--facc) !important}
+html[data-th^="f"]:not(#_):not(#__) .ghead{border-bottom-color:var(--fline) !important}
+html[data-th^="f"]:not(#_):not(#__) .scen .tools{background:linear-gradient(110deg,var(--fband1),var(--fband2)) !important}
+html[data-th^="f"]:not(#_):not(#__) .scen .scenTitle{color:#fff !important}
+
+html[data-th^="f"]:not(#_):not(#__) .hdr .theme{display:grid !important}
+html[data-th^="f"]:not(#_):not(#__) .hdr .acc-chip{display:none !important}
+html[data-th^="f"]:not(#_):not(#__) table.grid th{background:#16203F !important;border-color:#16203F !important}
+html[data-th^="f"]:not(#_):not(#__) .tab i{background:var(--fline3) !important;color:inherit !important;padding:1px 8px;border-radius:999px}
+html[data-th^="f"]:not(#_):not(#__) .tab.on i{background:rgba(255,255,255,.2) !important}
+/* dark mode: the active tab stands out - bright blue pill with a glow, the idle one lifted */
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .intro .tabs{background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.16) !important}
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .tab.on{background:linear-gradient(135deg,#8fa8ff,#5f7fe8) !important;color:#0b1330 !important;box-shadow:0 6px 18px -6px rgba(143,168,255,.65),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .tab.on i{background:rgba(11,19,48,.18) !important;color:#0b1330 !important}
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .tab:not(.on){color:#dfe6ff !important}
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .tab:not(.on):hover{background:rgba(255,255,255,.08) !important}
+/* sliding pill */
+html[data-th^="f"]:not(#_):not(#__) .intro .tabs{position:relative !important}
+html[data-th^="f"]:not(#_):not(#__) .tab-bub{position:absolute;left:0;top:5px;bottom:5px;border-radius:999px;z-index:0;pointer-events:none;
+  background:linear-gradient(135deg,var(--fband2),var(--fband1));box-shadow:0 6px 16px -8px rgba(15,31,77,.6)}
+html[data-th^="f"]:not([data-theme="light"]):not(#_):not(#__) .tab-bub{background:linear-gradient(135deg,#8fa8ff,#5f7fe8);box-shadow:0 6px 18px -6px rgba(143,168,255,.65),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-th^="f"]:not(#_):not(#__) .bub-ready .tab-bub{transition:transform .42s cubic-bezier(.22,.9,.24,1),width .42s cubic-bezier(.22,.9,.24,1)}
+html[data-th^="f"]:not(#_):not(#__) .intro .tab{position:relative;z-index:1;transition:color .3s ease}
+html[data-th^="f"]:not(#_):not(#__) .intro .tab.on{background:transparent !important;box-shadow:none !important}
+html:not([data-th^="f"]) .tab-bub{display:none}
+@media (prefers-reduced-motion:reduce){html[data-th^="f"]:not(#_):not(#__) .bub-ready .tab-bub{transition:none}}
+/* the scenarios' title card gets the same dark blue band as the search */
+html[data-th^="f"]:not(#_):not(#__) #scen > .tools.ctl{position:relative;padding:16px 18px !important;border:0 !important;overflow:hidden;
+  background:linear-gradient(110deg,var(--fband1),var(--fband2) 60%,var(--fband1)) !important}
+html[data-th^="f"]:not(#_):not(#__) #scen > .tools.ctl::after{content:"";position:absolute;right:30%;top:0;bottom:0;width:200px;background:rgba(255,255,255,.05);transform:skewX(-30deg);pointer-events:none}
+html[data-th^="f"]:not(#_):not(#__) #scen .scenTitle{color:#fff !important;font:800 20px 'Bricolage Grotesque',sans-serif !important}
+html[data-th^="f"]:not(#_):not(#__) .scen .sc,html[data-th^="f"]:not(#_):not(#__) #scenBox > *{border-radius:22px !important}
+/* the two round buttons, drawn as Material Codes draws them */
+html[data-th^="f"]:not(#_):not(#__){--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6'/%3E%3C/svg%3E");
+  --moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.6A8.6 8.6 0 1 1 10.4 3.5a6.7 6.7 0 0 0 10.1 10.1z'/%3E%3C/svg%3E")}
+html[data-th^="f"]:not(#_):not(#__) .th-bell,html[data-th^="f"]:not(#_):not(#__) .hdr .theme{width:44px !important;height:44px !important;padding:0 !important;border-radius:999px !important;font-size:0 !important;color:var(--ftext) !important;
+  background:var(--fcard) !important;border:1px solid var(--fline3) !important;box-shadow:0 8px 20px -10px rgba(0,0,0,.55) !important;position:relative;display:inline-flex !important;align-items:center;justify-content:center;
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),box-shadow .25s ease}
+html[data-th^="f"]:not(#_):not(#__) .hdr .theme{margin-left:14px !important}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .th-bell,html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .hdr .theme{background:#fff !important;border-color:transparent !important;box-shadow:0 8px 22px -10px rgba(20,40,110,.35),0 0 0 1px rgba(20,40,110,.06) !important}
+html[data-th^="f"]:not(#_):not(#__) .th-bell:hover,html[data-th^="f"]:not(#_):not(#__) .hdr .theme:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.6),0 0 0 3px rgba(143,168,255,.25) !important}
+html[data-th^="f"]:not(#_):not(#__) .th-bell:active,html[data-th^="f"]:not(#_):not(#__) .hdr .theme:active{transform:scale(.94)}
+html[data-th^="f"]:not(#_):not(#__) .th-bell::before{content:'';width:21px;height:21px;background:currentColor;-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;transform-origin:50% 12%}
+html[data-th^="f"]:not(#_):not(#__) .th-bell::after{content:'';position:absolute;right:1px !important;bottom:1px !important;width:11px;height:11px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 2.5px #0c1428 !important}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .th-bell::after{box-shadow:0 0 0 2.5px #fff !important}
+html[data-th^="f"]:not(#_):not(#__) .th-bell:hover::before,html[data-th^="f"]:not(#_):not(#__) .th-bell[aria-expanded="true"]::before{animation:rfBell .7s ease}
+@keyframes rfBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+html[data-th^="f"]:not(#_):not(#__) .hdr .theme::before{content:'';width:20px;height:20px;background:currentColor;-webkit-mask:var(--moon) center/contain no-repeat;mask:var(--moon) center/contain no-repeat;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+html[data-th^="f"][data-theme="light"]:not(#_):not(#__) .hdr .theme::before{-webkit-mask-image:var(--sun);mask-image:var(--sun);transform:rotate(90deg);color:#d97706}
+/* the inbox panel, in the field blue */
+html[data-th^="f"]:not(#_):not(#__) .mpop{position:fixed;z-index:70;width:380px;max-width:calc(100vw - 24px);border-radius:26px;overflow:hidden;color:var(--ftext);background:var(--fcard);
+  box-shadow:0 30px 70px -18px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14);animation:rfPopIn .42s cubic-bezier(.22,.8,.24,1) both}
+html[data-th^="f"]:not(#_):not(#__) .mpop[hidden]{display:none}
+@keyframes rfPopIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+html[data-th^="f"]:not(#_):not(#__) .mpop-top{position:relative;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h x" "st n";align-items:center;column-gap:12px;row-gap:16px;padding:20px 20px 44px;
+  background:linear-gradient(118deg,transparent 0 46%,rgba(255,255,255,.07) 46% 62%,transparent 62%),linear-gradient(118deg,transparent 0 70%,rgba(0,0,0,.14) 70%),linear-gradient(135deg,#1c3a8f,#0f1f4d)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-h{grid-area:h;margin:0;font:800 30px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#fff}
+html[data-th^="f"]:not(#_):not(#__) .mpop-x{grid-area:x;justify-self:end;position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;padding:0;font-size:0;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);transition:background .2s ease,transform .3s cubic-bezier(.22,.8,.24,1)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-x::before,html[data-th^="f"]:not(#_):not(#__) .mpop-x::after{content:'';position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-x::after{transform:rotate(-45deg)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-x:hover{background:rgba(255,255,255,.26);transform:rotate(90deg)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-st,html[data-th^="f"]:not(#_):not(#__) .mpop-n{display:inline-flex;align-items:center;height:38px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font:500 14px 'Hanken Grotesk',sans-serif;color:rgba(255,255,255,.92)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-st{grid-area:st;justify-self:start;gap:7px;padding:0 14px 0 12px}
+html[data-th^="f"]:not(#_):not(#__) .mpop-st i{width:8px;height:8px;border-radius:50%;background:#3fd47f;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-st em{font-style:normal;color:rgba(255,255,255,.72)}
+html[data-th^="f"]:not(#_):not(#__) .mpop-st em::before{content:'· '}
+html[data-th^="f"]:not(#_):not(#__) .mpop-n{grid-area:n;justify-self:end;gap:9px;padding:0 15px 0 5px;font-weight:700;color:#fff}
+html[data-th^="f"]:not(#_):not(#__) .mpop-n b{min-width:28px;height:28px;border-radius:999px;display:grid;place-items:center;padding:0 8px;background:#fff;color:#0f1f4d;font:800 14px 'Hanken Grotesk',sans-serif}
+html[data-th^="f"]:not(#_):not(#__) .mpop-body{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--fcard);padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px}
+html[data-th^="f"]:not(#_):not(#__) .nt-i{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:10px 8px;border-radius:16px}
+html[data-th^="f"]:not(#_):not(#__) .nt-i:hover{background:var(--fcard2)}
+html[data-th^="f"]:not(#_):not(#__) .nt-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#8fa8ff,#5f7fe8);color:#0b1330;font-size:16px;font-weight:800}
+html[data-th^="f"]:not(#_):not(#__) .nt-i b{display:block;font:700 14.5px 'Hanken Grotesk',sans-serif;color:var(--ftext)}
+html[data-th^="f"]:not(#_):not(#__) .nt-i span{display:block;font-size:12.5px;color:var(--fdim);line-height:1.35}
+html[data-th^="f"]:not(#_):not(#__) .nt-i em{font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--fdim);font-style:normal}
+html[data-th^="f"]:not(#_):not(#__) .nt-i .nt-ic{display:grid !important;color:#0b1330 !important;font-size:17px !important;line-height:1}
+html[data-th^="f"]:not(#_):not(#__) .mpop{width:420px}
+
+</style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -434,7 +612,8 @@
   <span class="hsep" aria-hidden="true"></span>
   <h1>RF Jumper Codes</h1>
   <span class="pill" id="pill"><b>49</b> combinations · <b>4</b> scenarios</span>
-  <button class="theme" id="themeBtn" type="button" aria-label="Toggle theme">☾</button>
+  <button class="th-bell" id="rfBell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="rfPop" title="Inbox" aria-label="Inbox"></button>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle theme"></button>
 </header>
 
 <main>
@@ -445,8 +624,8 @@
     labelling scenarios. Pick the bands a site carries – or type them – and the grid for it comes up.</p>
 
   <div class="tabs" role="tablist">
-    <button class="tab on" data-tab="codes" type="button" role="tab">Colour codes<i id="nCodes">48</i></button>
-    <button class="tab" data-tab="scen" type="button" role="tab">Labelling scenarios<i>4</i></button>
+    <button class="tab on" data-tab="codes" type="button" role="tab"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Colour codes<i id="nCodes">48</i></button>
+    <button class="tab" data-tab="scen" type="button" role="tab"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Labelling scenarios<i>4</i></button>
   </div>
   </div>
 
@@ -484,6 +663,34 @@
   </section>
 </main>
 
+<div class="mpop" id="rfPop" role="dialog" aria-labelledby="rfPopH" hidden><div class="mpop-top"><h2 class="mpop-h" id="rfPopH">Inbox</h2><button class="mpop-x" id="rfPopX" type="button" aria-label="Close"></button><span class="mpop-st"><i></i>Last update <em>1 Jan 2027</em></span><span class="mpop-n"><b id="rfPopN">49</b><span>combinations</span></span></div>
+<div class="mpop-body"><div class="nt-i"><span class="nt-ic">&#10022;</span><div><b>A new look</b><span>Field-operations blue, the same nav and buttons as Material Codes.</span></div><em>new</em></div>
+<div class="nt-i"><span class="nt-ic">&#9638;</span><div><b>The chart</b><span>Huawei SOP 2024 · v6.0 · RF Jumpers Label Narration, pp. 88–89</span></div><em>source</em></div>
+<div class="nt-i"><span class="nt-ic">&#8801;</span><div><b>4 labelling scenarios</b><span>One antenna to two sectors, each with its port-by-port labels.</span></div><em>tab</em></div></div></div>
+<script id="rf-f2">
+/* F2, 1 Jan 2027: the Material Codes header in field blue - a round bell that
+   opens the Inbox, the sun/moon button - and the tabs' sliding pill. */
+(function(){
+  var pop = document.getElementById('rfPop'), bell = document.getElementById('rfBell');
+  var n = (window.RFJ && RFJ.combos || []).length; if (n) document.getElementById('rfPopN').textContent = n;
+  function place(){ var r = bell.getBoundingClientRect(); pop.style.top = (r.bottom + 12) + 'px'; pop.style.right = Math.max(12, innerWidth - r.right) + 'px'; }
+  function open(o){ pop.hidden = !o; bell.setAttribute('aria-expanded', String(o)); if (o) place(); }
+  bell.addEventListener('click', function(e){ e.stopPropagation(); open(pop.hidden); });
+  document.getElementById('rfPopX').addEventListener('click', function(){ open(false); });
+  document.addEventListener('click', function(e){ if (!pop.hidden && !e.target.closest('#rfPop')) open(false); });
+  addEventListener('keydown', function(e){ if (e.key === 'Escape') open(false); });
+  addEventListener('resize', function(){ if (!pop.hidden) place(); });
+  /* the sliding pill: one capsule behind the tabs glides to the tab chosen */
+  var box = document.querySelector('.intro .tabs');
+  function bub(){ if (!box) return; var b = box.querySelector('.tab-bub');
+    if (!b){ b = document.createElement('span'); b.className = 'tab-bub'; box.insertBefore(b, box.firstChild); }
+    var on = box.querySelector('.tab.on'); if (!on) return;
+    b.style.width = on.offsetWidth + 'px'; b.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+  if (box){ bub(); new MutationObserver(bub).observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ box.classList.add('bub-ready'); }); });
+    addEventListener('resize', bub); if (document.fonts && document.fonts.ready) document.fonts.ready.then(bub); }
+})();
+</script>
 <footer id="foot"></footer>
 <div id="modalHost"></div>
 <div id="toastHost"></div>
